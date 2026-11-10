@@ -192,7 +192,8 @@ GoRouter createAppRouter({
         AppRouteNames.guideArticle,
         const GuideArticleScreen(),
       ),
-      if (includeDevRoutes) ...[
+      // kDebugMode is a compile-time constant, so release builds drop this code.
+      if (kDebugMode && includeDevRoutes) ...[
         _page(
           AppPaths.gallery,
           AppRouteNames.gallery,

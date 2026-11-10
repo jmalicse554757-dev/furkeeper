@@ -1,0 +1,11 @@
+title = "FurKeeper Gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Dev-only Firebase client config. Public by design; Security Rules protect the data."
+paths = [
+  '''^app/android/app/src/dev/google-services\.json$''',
+  '''^app/lib/firebase_options_dev\.dart$''',
+]
