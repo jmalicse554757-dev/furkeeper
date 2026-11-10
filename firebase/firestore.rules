@@ -1,0 +1,10 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Deny by default. Each module adds its own rules and tests.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

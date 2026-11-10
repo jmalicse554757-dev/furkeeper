@@ -1,0 +1,1 @@
+{"flutter":{"platforms":{"android":{"buildConfigurations":{"android\\app\\src\\dev":{"projectId":"furkeeper-dev","appId":"1:158368221649:android:7d712682e3cb3753e778f0","fileOutput":"android/app/src/dev/google-services.json"}}},"dart":{"lib/firebase_options_dev.dart":{"projectId":"furkeeper-dev","configurations":{"android":"1:158368221649:android:7d712682e3cb3753e778f0"}}}}}}
