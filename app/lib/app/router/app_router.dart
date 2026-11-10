@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/router/route_guards.dart';
+import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/ui/auth/consent_screen.dart';
 import 'package:furkeeper/ui/auth/forgot_password_screen.dart';
 import 'package:furkeeper/ui/auth/log_in_screen.dart';
@@ -23,7 +25,8 @@ import 'package:furkeeper/ui/onboarding/splash_screen.dart';
 import 'package:furkeeper/ui/onboarding/welcome_screen.dart';
 import 'package:furkeeper/ui/pets/add_pet_screen.dart';
 import 'package:furkeeper/ui/pets/pet_details_screen.dart';
-import 'package:furkeeper/ui/pets/pets_screen.dart';
+import 'package:furkeeper/ui/pets/my_pets_screen.dart';
+import 'package:furkeeper/ui/pets/my_pets_viewmodel.dart';
 import 'package:furkeeper/ui/profile/delete_account_screen.dart';
 import 'package:furkeeper/ui/profile/edit_profile_screen.dart';
 import 'package:furkeeper/ui/profile/privacy_data_screen.dart';
@@ -65,7 +68,12 @@ GoRouter createAppRouter({
               GoRoute(
                 path: AppPaths.pets,
                 name: AppRouteNames.pets,
-                builder: (_, _) => const PetsScreen(),
+                builder: (_, _) => ChangeNotifierProvider(
+                  create: (context) => MyPetsViewModel(
+                    petRepository: context.read<PetRepository>(),
+                  ),
+                  child: const MyPetsScreen(),
+                ),
                 routes: [
                   _page(
                     AppPaths.petDetails,

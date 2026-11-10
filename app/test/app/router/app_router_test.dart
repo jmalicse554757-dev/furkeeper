@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
+import 'package:furkeeper/app/di/providers.dart';
 import 'package:furkeeper/app/router/app_router.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/router/route_guards.dart';
@@ -29,7 +31,10 @@ Future<GoRouter> _pumpApp(
   );
   addTearDown(router.dispose);
   await tester.pumpWidget(
-    MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+    MultiProvider(
+      providers: appProviders,
+      child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+    ),
   );
   await tester.pumpAndSettle();
   return router;
@@ -92,7 +97,8 @@ void main() {
     expect(find.text('Screen 6'), findsOneWidget);
 
     await _tapTab(tester, 'Pets');
-    expect(find.text('Not in prototype'), findsOneWidget);
+    expect(find.text('Bantay'), findsOneWidget);
+    expect(find.text('Muning'), findsOneWidget);
     expect(find.text('Screen 6'), findsNothing);
 
     await _tapTab(tester, 'Vets');
