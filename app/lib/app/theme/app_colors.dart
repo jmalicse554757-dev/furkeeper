@@ -1,0 +1,26 @@
+import 'package:flutter/material.dart';
+
+/// Every FurKeeper brand color.
+abstract final class AppColors {
+  /// Icons, active tab, large headings (24 px+) and decoration.
+  static const Color teal = Color(0xFF0D9488);
+
+  /// Primary button fill, secondary button outline/text, text links,
+  /// and "done / up to date" states.
+  static const Color teal700 = Color(0xFF0F766E);
+
+  static const Color teal900 = Color(0xFF134E4A);
+  static const Color coral = Color(0xFFFB7185);
+  static const Color veryLightTeal = Color(0xFFF0FDFA);
+  static const Color cardGray = Color(0xFFF5F6F7);
+  static const Color ink = Color(0xFF111827);
+  static const Color gray = Color(0xFF6B7280);
+
+  /// Due soon.
+  static const Color amber = Color(0xFFB45309);
+
+  /// Overdue, emergency and delete only.
+  static const Color red = Color(0xFFB91C1C);
+
+  static const Color white = Color(0xFFFFFFFF);
+}
