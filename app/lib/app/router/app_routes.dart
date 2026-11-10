@@ -1,0 +1,84 @@
+/// Every route path. Nested routes are noted; the rest are full paths.
+abstract final class AppPaths {
+  static const String splash = '/splash';
+  static const String welcome = '/welcome';
+  static const String signUp = '/sign-up';
+  static const String consent = '/consent';
+  static const String logIn = '/log-in';
+  static const String forgotPassword = '/forgot-password';
+
+  static const String home = '/home';
+  static const String pets = '/pets';
+
+  /// Relative: nested under [pets].
+  static const String petDetails = ':${AppRouteParams.petId}';
+  static const String vets = '/vets';
+  static const String profile = '/profile';
+
+  static const String addPet = '/add-pet';
+  static const String addRecord = '/add-record';
+  static const String recordDetails =
+      '/records/:${AppRouteParams.petId}/:${AppRouteParams.recordId}';
+  static const String shareRecord = '$recordDetails/share';
+  static const String clinicDetails = '/clinics/:${AppRouteParams.clinicId}';
+  static const String allowNotifications = '/allow-notifications';
+  static const String allowLocation = '/allow-location';
+  static const String notifications = '/notifications';
+  static const String chooseBuddy = '/buddies';
+  static const String buddyPlayground = '/buddies/playground';
+  static const String reportProblem = '/report-problem';
+  static const String myReports = '/my-reports';
+  static const String sendFeedback = '/send-feedback';
+  static const String editProfile = '/edit-profile';
+  static const String privacyData = '/privacy-data';
+  static const String deleteAccount = '/delete-account';
+  static const String guide = '/guide';
+  static const String guideArticle = '/guide/:${AppRouteParams.articleId}';
+
+  // Debug builds only.
+  static const String gallery = '/dev/gallery';
+  static const String themePreview = '/dev/theme';
+}
+
+/// Every route name, for `goNamed` and `pushNamed`.
+abstract final class AppRouteNames {
+  static const String splash = 'splash';
+  static const String welcome = 'welcome';
+  static const String signUp = 'signUp';
+  static const String consent = 'consent';
+  static const String logIn = 'logIn';
+  static const String forgotPassword = 'forgotPassword';
+  static const String home = 'home';
+  static const String pets = 'pets';
+  static const String petDetails = 'petDetails';
+  static const String vets = 'vets';
+  static const String profile = 'profile';
+  static const String addPet = 'addPet';
+  static const String addRecord = 'addRecord';
+  static const String recordDetails = 'recordDetails';
+  static const String shareRecord = 'shareRecord';
+  static const String clinicDetails = 'clinicDetails';
+  static const String allowNotifications = 'allowNotifications';
+  static const String allowLocation = 'allowLocation';
+  static const String notifications = 'notifications';
+  static const String chooseBuddy = 'chooseBuddy';
+  static const String buddyPlayground = 'buddyPlayground';
+  static const String reportProblem = 'reportProblem';
+  static const String myReports = 'myReports';
+  static const String sendFeedback = 'sendFeedback';
+  static const String editProfile = 'editProfile';
+  static const String privacyData = 'privacyData';
+  static const String deleteAccount = 'deleteAccount';
+  static const String guide = 'guide';
+  static const String guideArticle = 'guideArticle';
+  static const String gallery = 'gallery';
+  static const String themePreview = 'themePreview';
+}
+
+/// Path parameter keys.
+abstract final class AppRouteParams {
+  static const String petId = 'petId';
+  static const String recordId = 'recordId';
+  static const String clinicId = 'clinicId';
+  static const String articleId = 'articleId';
+}

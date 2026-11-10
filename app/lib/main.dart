@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import 'package:furkeeper/app/router/app_router.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
-import 'package:furkeeper/ui/core/theme_preview_screen.dart';
+
+final GoRouter _router = createAppRouter();
 
 void main() {
   runApp(const FurKeeperApp());
@@ -12,10 +15,10 @@ class FurKeeperApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp.router(
       title: 'FurKeeper',
       theme: AppTheme.light,
-      home: const ThemePreviewScreen(),
+      routerConfig: _router,
     );
   }
 }

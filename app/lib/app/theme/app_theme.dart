@@ -49,6 +49,24 @@ abstract final class AppTheme {
         foregroundColor: AppColors.ink,
         titleTextStyle: AppTextStyles.title,
       ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: AppColors.white,
+        indicatorColor: AppColors.veryLightTeal,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? AppColors.teal
+                : AppColors.gray,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => AppTextStyles.caption.copyWith(
+            color: states.contains(WidgetState.selected)
+                ? AppColors.teal
+                : AppColors.gray,
+          ),
+        ),
+      ),
       cardTheme: CardThemeData(
         color: AppColors.cardGray,
         elevation: 0,

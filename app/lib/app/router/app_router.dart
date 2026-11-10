@@ -1,0 +1,201 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:furkeeper/app/router/app_routes.dart';
+import 'package:furkeeper/app/router/route_guards.dart';
+import 'package:furkeeper/ui/auth/consent_screen.dart';
+import 'package:furkeeper/ui/auth/forgot_password_screen.dart';
+import 'package:furkeeper/ui/auth/log_in_screen.dart';
+import 'package:furkeeper/ui/auth/sign_up_screen.dart';
+import 'package:furkeeper/ui/buddy/buddy_playground_screen.dart';
+import 'package:furkeeper/ui/buddy/choose_buddy_screen.dart';
+import 'package:furkeeper/ui/clinics/allow_location_screen.dart';
+import 'package:furkeeper/ui/clinics/clinic_details_screen.dart';
+import 'package:furkeeper/ui/clinics/vet_map_screen.dart';
+import 'package:furkeeper/ui/core/app_shell.dart';
+import 'package:furkeeper/ui/core/theme_preview_screen.dart';
+import 'package:furkeeper/ui/dev/screen_gallery_screen.dart';
+import 'package:furkeeper/ui/guide/guide_article_screen.dart';
+import 'package:furkeeper/ui/guide/guide_screen.dart';
+import 'package:furkeeper/ui/home/home_screen.dart';
+import 'package:furkeeper/ui/onboarding/splash_screen.dart';
+import 'package:furkeeper/ui/onboarding/welcome_screen.dart';
+import 'package:furkeeper/ui/pets/add_pet_screen.dart';
+import 'package:furkeeper/ui/pets/pet_details_screen.dart';
+import 'package:furkeeper/ui/pets/pets_screen.dart';
+import 'package:furkeeper/ui/profile/delete_account_screen.dart';
+import 'package:furkeeper/ui/profile/edit_profile_screen.dart';
+import 'package:furkeeper/ui/profile/privacy_data_screen.dart';
+import 'package:furkeeper/ui/profile/profile_screen.dart';
+import 'package:furkeeper/ui/records/add_record_screen.dart';
+import 'package:furkeeper/ui/records/record_details_screen.dart';
+import 'package:furkeeper/ui/records/share_record_screen.dart';
+import 'package:furkeeper/ui/reminders/allow_notifications_screen.dart';
+import 'package:furkeeper/ui/reminders/notifications_screen.dart';
+import 'package:furkeeper/ui/reports/my_reports_screen.dart';
+import 'package:furkeeper/ui/reports/report_problem_screen.dart';
+import 'package:furkeeper/ui/reports/send_feedback_screen.dart';
+
+GoRoute _page(String path, String name, Widget screen) {
+  return GoRoute(path: path, name: name, builder: (_, _) => screen);
+}
+
+/// Builds the app router. Screens with the tab bar live in the shell; all
+/// others are full-screen and opened with `push`.
+GoRouter createAppRouter({
+  RouteGuards guards = const StubRouteGuards(),
+  bool includeDevRoutes = kDebugMode,
+}) {
+  return GoRouter(
+    initialLocation: AppPaths.home,
+    redirect: (_, state) => redirectForGuards(guards, state.matchedLocation),
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, navigationShell) =>
+            AppShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              _page(AppPaths.home, AppRouteNames.home, const HomeScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppPaths.pets,
+                name: AppRouteNames.pets,
+                builder: (_, _) => const PetsScreen(),
+                routes: [
+                  _page(
+                    AppPaths.petDetails,
+                    AppRouteNames.petDetails,
+                    const PetDetailsScreen(),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              _page(AppPaths.vets, AppRouteNames.vets, const VetMapScreen()),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              _page(
+                AppPaths.profile,
+                AppRouteNames.profile,
+                const ProfileScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      _page(AppPaths.splash, AppRouteNames.splash, const SplashScreen()),
+      _page(AppPaths.welcome, AppRouteNames.welcome, const WelcomeScreen()),
+      _page(AppPaths.signUp, AppRouteNames.signUp, const SignUpScreen()),
+      _page(AppPaths.consent, AppRouteNames.consent, const ConsentScreen()),
+      _page(AppPaths.logIn, AppRouteNames.logIn, const LogInScreen()),
+      _page(
+        AppPaths.forgotPassword,
+        AppRouteNames.forgotPassword,
+        const ForgotPasswordScreen(),
+      ),
+      _page(AppPaths.addPet, AppRouteNames.addPet, const AddPetScreen()),
+      _page(
+        AppPaths.addRecord,
+        AppRouteNames.addRecord,
+        const AddRecordScreen(),
+      ),
+      _page(
+        AppPaths.recordDetails,
+        AppRouteNames.recordDetails,
+        const RecordDetailsScreen(),
+      ),
+      _page(
+        AppPaths.shareRecord,
+        AppRouteNames.shareRecord,
+        const ShareRecordScreen(),
+      ),
+      _page(
+        AppPaths.clinicDetails,
+        AppRouteNames.clinicDetails,
+        const ClinicDetailsScreen(),
+      ),
+      _page(
+        AppPaths.allowNotifications,
+        AppRouteNames.allowNotifications,
+        const AllowNotificationsScreen(),
+      ),
+      _page(
+        AppPaths.allowLocation,
+        AppRouteNames.allowLocation,
+        const AllowLocationScreen(),
+      ),
+      _page(
+        AppPaths.notifications,
+        AppRouteNames.notifications,
+        const NotificationsScreen(),
+      ),
+      _page(
+        AppPaths.chooseBuddy,
+        AppRouteNames.chooseBuddy,
+        const ChooseBuddyScreen(),
+      ),
+      _page(
+        AppPaths.buddyPlayground,
+        AppRouteNames.buddyPlayground,
+        const BuddyPlaygroundScreen(),
+      ),
+      _page(
+        AppPaths.reportProblem,
+        AppRouteNames.reportProblem,
+        const ReportProblemScreen(),
+      ),
+      _page(
+        AppPaths.myReports,
+        AppRouteNames.myReports,
+        const MyReportsScreen(),
+      ),
+      _page(
+        AppPaths.sendFeedback,
+        AppRouteNames.sendFeedback,
+        const SendFeedbackScreen(),
+      ),
+      _page(
+        AppPaths.editProfile,
+        AppRouteNames.editProfile,
+        const EditProfileScreen(),
+      ),
+      _page(
+        AppPaths.privacyData,
+        AppRouteNames.privacyData,
+        const PrivacyDataScreen(),
+      ),
+      _page(
+        AppPaths.deleteAccount,
+        AppRouteNames.deleteAccount,
+        const DeleteAccountScreen(),
+      ),
+      _page(AppPaths.guide, AppRouteNames.guide, const GuideScreen()),
+      _page(
+        AppPaths.guideArticle,
+        AppRouteNames.guideArticle,
+        const GuideArticleScreen(),
+      ),
+      if (includeDevRoutes) ...[
+        _page(
+          AppPaths.gallery,
+          AppRouteNames.gallery,
+          const ScreenGalleryScreen(),
+        ),
+        _page(
+          AppPaths.themePreview,
+          AppRouteNames.themePreview,
+          const ThemePreviewScreen(),
+        ),
+      ],
+    ],
+  );
+}
