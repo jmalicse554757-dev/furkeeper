@@ -62,7 +62,33 @@ jobs:
             fi
           done
 
-      # TODO(week2): add the Firestore Security Rules tests (Firebase Emulator).
+  rules:
+    name: Security Rules tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firebase
+    steps:
+      - uses: actions/checkout@v7
+
+      # Node 24: @firebase/rules-unit-testing 6.x needs >= 24.12.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: firebase/package-lock.json
+
+      # The Firestore Emulator needs Java 21+.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Run Rules tests in the Firestore Emulator
+        run: npm run test:rules
 
   gitleaks:
     name: Gitleaks
