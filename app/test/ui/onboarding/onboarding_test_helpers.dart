@@ -20,6 +20,5 @@ class HangingOnboardingRepository implements OnboardingRepository {
   Future<Result<bool>> isOnboardingSeen() => Completer<Result<bool>>().future;
 
   @override
-  Future<Result<void>> markOnboardingSeen() =>
-      Completer<Result<void>>().future;
+  Future<Result<void>> markOnboardingSeen() => Completer<Result<void>>().future;
 }
