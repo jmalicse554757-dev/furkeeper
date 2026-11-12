@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/router/route_guards.dart';
+import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/ui/auth/consent_screen.dart';
 import 'package:furkeeper/ui/auth/forgot_password_screen.dart';
@@ -22,7 +23,9 @@ import 'package:furkeeper/ui/guide/guide_article_screen.dart';
 import 'package:furkeeper/ui/guide/guide_screen.dart';
 import 'package:furkeeper/ui/home/home_screen.dart';
 import 'package:furkeeper/ui/onboarding/splash_screen.dart';
+import 'package:furkeeper/ui/onboarding/splash_viewmodel.dart';
 import 'package:furkeeper/ui/onboarding/welcome_screen.dart';
+import 'package:furkeeper/ui/onboarding/welcome_viewmodel.dart';
 import 'package:furkeeper/ui/pets/add_pet_screen.dart';
 import 'package:furkeeper/ui/pets/pet_details_screen.dart';
 import 'package:furkeeper/ui/pets/my_pets_screen.dart';
@@ -46,12 +49,15 @@ GoRoute _page(String path, String name, Widget screen) {
 
 /// Builds the app router. Screens with the tab bar live in the shell; all
 /// others are full-screen and opened with `push`.
+///
+/// [splashMinDisplay] is only changed by tests.
 GoRouter createAppRouter({
   RouteGuards guards = const StubRouteGuards(),
   bool includeDevRoutes = kDebugMode,
+  Duration splashMinDisplay = SplashViewModel.defaultMinDisplay,
 }) {
   return GoRouter(
-    initialLocation: AppPaths.home,
+    initialLocation: AppPaths.splash,
     redirect: (_, state) => redirectForGuards(guards, state.matchedLocation),
     routes: [
       StatefulShellRoute.indexedStack(
@@ -100,8 +106,27 @@ GoRouter createAppRouter({
           ),
         ],
       ),
-      _page(AppPaths.splash, AppRouteNames.splash, const SplashScreen()),
-      _page(AppPaths.welcome, AppRouteNames.welcome, const WelcomeScreen()),
+      GoRoute(
+        path: AppPaths.splash,
+        name: AppRouteNames.splash,
+        builder: (_, _) => ChangeNotifierProvider(
+          create: (context) => SplashViewModel(
+            onboardingRepository: context.read<OnboardingRepository>(),
+            minDisplay: splashMinDisplay,
+          ),
+          child: const SplashScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppPaths.welcome,
+        name: AppRouteNames.welcome,
+        builder: (_, _) => ChangeNotifierProvider(
+          create: (context) => WelcomeViewModel(
+            onboardingRepository: context.read<OnboardingRepository>(),
+          ),
+          child: const WelcomeScreen(),
+        ),
+      ),
       _page(AppPaths.signUp, AppRouteNames.signUp, const SignUpScreen()),
       _page(AppPaths.consent, AppRouteNames.consent, const ConsentScreen()),
       _page(AppPaths.logIn, AppRouteNames.logIn, const LogInScreen()),

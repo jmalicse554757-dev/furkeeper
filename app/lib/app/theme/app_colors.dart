@@ -23,4 +23,10 @@ abstract final class AppColors {
   static const Color red = Color(0xFFB91C1C);
 
   static const Color white = Color(0xFFFFFFFF);
+
+  /// Light coral circle behind the reminders art (prototype screen 2).
+  static const Color lightCoral = Color(0xFFFFF1F2);
+
+  /// Hairlines and inactive page dots.
+  static const Color lineGray = Color(0xFFE5E7EB);
 }
