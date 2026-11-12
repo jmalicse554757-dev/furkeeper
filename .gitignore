@@ -39,3 +39,8 @@ firebase-debug.log
 # Local only
 CLAUDE.md
 docs/
+
+# Firebase
+firebase/node_modules/
+.firebase/
+*-debug.log
