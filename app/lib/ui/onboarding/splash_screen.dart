@@ -21,6 +21,8 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  static const Duration _fadeDuration = Duration(milliseconds: 400);
+
   static const TextStyle _wordmarkStyle = TextStyle(
     fontFamily: AppTextStyles.fontFamily,
     fontSize: 40,
@@ -32,7 +34,11 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _start();
+    // Count the 2 s from the first frame on screen, not from initState:
+    // a cold start can take a while to draw that frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _start();
+    });
   }
 
   Future<void> _start() async {
@@ -52,6 +58,9 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // BR-30: with reduce motion on, everything is shown at once.
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+
     return Scaffold(
       backgroundColor: AppColors.white,
       body: SafeArea(
@@ -62,63 +71,78 @@ class _SplashScreenState extends State<SplashScreen> {
             AppSpacing.gutter,
             AppSpacing.s48,
           ),
-          child: Column(
-            children: [
-              Expanded(
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Semantics(
-                        image: true,
-                        label: 'FurKeeper logo',
-                        child: SvgPicture.asset(
-                          AppAssets.logo,
-                          width: 128,
-                          height: 128,
-                          excludeFromSemantics: true,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.s24),
-                      const Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: 'Fur',
-                              style: TextStyle(color: AppColors.teal),
-                            ),
-                            TextSpan(
-                              text: 'Keeper',
-                              style: TextStyle(color: AppColors.teal900),
-                            ),
-                          ],
-                        ),
-                        style: _wordmarkStyle,
-                      ),
-                      const SizedBox(height: AppSpacing.s8),
-                      Text(
-                        "Your pet's health, always on time.",
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.body.copyWith(
-                          color: AppColors.gray,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const BuddyImage(height: 72),
-              const SizedBox(height: AppSpacing.s16),
-              Text(
-                'Mochi is ready to help.',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.gray),
-              ),
-            ],
+          child: TweenAnimationBuilder<double>(
+            key: const ValueKey('splashFade'),
+            tween: Tween<double>(begin: reduceMotion ? 1 : 0, end: 1),
+            duration: reduceMotion ? Duration.zero : _fadeDuration,
+            // Screen readers get the content from the first frame.
+            builder: (context, opacity, child) => Opacity(
+              opacity: opacity,
+              alwaysIncludeSemantics: true,
+              child: child,
+            ),
+            child: _content(),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _content() {
+    return Column(
+      children: [
+        Expanded(
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Semantics(
+                  image: true,
+                  label: 'FurKeeper logo',
+                  child: SvgPicture.asset(
+                    AppAssets.logo,
+                    width: 128,
+                    height: 128,
+                    excludeFromSemantics: true,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.s24),
+                const Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: 'Fur',
+                        style: TextStyle(color: AppColors.teal),
+                      ),
+                      TextSpan(
+                        text: 'Keeper',
+                        style: TextStyle(color: AppColors.teal900),
+                      ),
+                    ],
+                  ),
+                  style: _wordmarkStyle,
+                ),
+                const SizedBox(height: AppSpacing.s8),
+                Text(
+                  "Your pet's health, always on time.",
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.body.copyWith(
+                    color: AppColors.gray,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const BuddyImage(height: 72),
+        const SizedBox(height: AppSpacing.s16),
+        Text(
+          'Mochi is ready to help.',
+          textAlign: TextAlign.center,
+          style: AppTextStyles.bodySmall.copyWith(color: AppColors.gray),
+        ),
+      ],
     );
   }
 }

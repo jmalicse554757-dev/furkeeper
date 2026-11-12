@@ -8,9 +8,10 @@ enum SplashDestination { welcome, home }
 
 /// Decides where the app goes after Splash (M1).
 ///
-/// Only reads a flag on the phone, never the network, and is done within
-/// [readTimeout] at most. The auth guards (2C) then send signed-out users
-/// on to Log in.
+/// Only reads a flag on the phone, never the network. The read and the
+/// minimum display run side by side, so the Splash lasts [minDisplay]
+/// (or [readTimeout], if longer) and never more than [maxTotal].
+/// The auth guards (2C) then send signed-out users on to Log in.
 class SplashViewModel extends ChangeNotifier {
   SplashViewModel({
     required this._onboardingRepository,
@@ -20,11 +21,14 @@ class SplashViewModel extends ChangeNotifier {
     start = Command0<SplashDestination>(_start);
   }
 
-  /// Long enough to see the logo.
-  static const Duration defaultMinDisplay = Duration(seconds: 1);
+  /// Long enough to see the logo and Mochi.
+  static const Duration defaultMinDisplay = Duration(seconds: 2);
+
+  /// A stuck read gives up after this.
+  static const Duration defaultReadTimeout = Duration(milliseconds: 1200);
 
   /// The Splash never stays longer than this.
-  static const Duration defaultReadTimeout = Duration(milliseconds: 1200);
+  static const Duration maxTotal = Duration(milliseconds: 2500);
 
   final OnboardingRepository _onboardingRepository;
   final Duration minDisplay;
