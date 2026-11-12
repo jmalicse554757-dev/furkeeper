@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
-import 'package:furkeeper/app/di/providers.dart';
-import 'package:furkeeper/app/router/app_router.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/router/route_guards.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
 import 'package:furkeeper/ui/dev/screen_gallery_screen.dart';
+
+import '../../helpers/pump_app.dart';
 
 class _FakeGuards implements RouteGuards {
   const _FakeGuards({required this.isSignedIn, required this.hasConsented});
@@ -20,24 +19,18 @@ class _FakeGuards implements RouteGuards {
   final bool hasConsented;
 }
 
+/// Screens that are built (no longer placeholders) and a text each shows.
+const Map<int, String> _builtScreenText = {
+  1: "Your pet's health, always on time.",
+  2: "Your pet's vet booklet, now in your pocket",
+};
+
 Future<GoRouter> _pumpApp(
   WidgetTester tester, {
   RouteGuards guards = const StubRouteGuards(),
   bool includeDevRoutes = true,
-}) async {
-  final GoRouter router = createAppRouter(
-    guards: guards,
-    includeDevRoutes: includeDevRoutes,
-  );
-  addTearDown(router.dispose);
-  await tester.pumpWidget(
-    MultiProvider(
-      providers: appProviders,
-      child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
-    ),
-  );
-  await tester.pumpAndSettle();
-  return router;
+}) {
+  return pumpApp(tester, guards: guards, includeDevRoutes: includeDevRoutes);
 }
 
 Future<void> _tapTab(WidgetTester tester, String label) async {
@@ -61,12 +54,21 @@ void main() {
         router.go(
           router.namedLocation(entry.routeName!, pathParameters: entry.params),
         );
-        await tester.pumpAndSettle();
+        await tester.pump();
 
+        // Checked on the first frame: the Splash moves on by itself.
+        final String? builtText = _builtScreenText[entry.number];
+        if (builtText != null) {
+          expect(find.text(builtText), findsWidgets);
+        }
+
+        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(find.text(entry.name), findsWidgets);
-        if (entry.number != null) {
-          expect(find.text('Screen ${entry.number}'), findsOneWidget);
+        if (builtText == null) {
+          expect(find.text(entry.name), findsWidgets);
+          if (entry.number != null) {
+            expect(find.text('Screen ${entry.number}'), findsOneWidget);
+          }
         }
       });
     }
@@ -156,7 +158,7 @@ void main() {
       guards: const _FakeGuards(isSignedIn: false, hasConsented: false),
     );
 
-    expect(find.text('Screen 2'), findsOneWidget);
+    expect(find.text(_builtScreenText[2]!), findsOneWidget);
   });
 
   testWidgets('a user without consent goes to Privacy consent', (tester) async {
