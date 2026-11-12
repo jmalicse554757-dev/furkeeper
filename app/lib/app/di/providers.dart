@@ -13,6 +13,7 @@ List<SingleChildWidget> get appProviders => [
   Provider<LocalPrefsService>(create: (_) => LocalPrefsService()),
   Provider<OnboardingRepository>(
     create: (context) =>
-        OnboardingRepositoryLocal(prefs: context.read<LocalPrefsService>()),  ),
+        OnboardingRepositoryLocal(prefs: context.read<LocalPrefsService>()),
+  ),
   Provider<PetRepository>(create: (_) => PetRepositoryFake()),
 ];
