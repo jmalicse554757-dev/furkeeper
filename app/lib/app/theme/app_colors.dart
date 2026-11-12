@@ -27,6 +27,6 @@ abstract final class AppColors {
   /// Light coral circle behind the reminders art (prototype screen 2).
   static const Color lightCoral = Color(0xFFFFF1F2);
 
-  /// Hairlines and inactive page dots.
-  static const Color lineGray = Color(0xFFE5E7EB);
+  /// Inactive page dots.
+  static const Color dotGray = Color(0xFFD1D5DB);
 }

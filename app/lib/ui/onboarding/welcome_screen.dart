@@ -79,8 +79,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     super.dispose();
   }
 
-  void _next(WelcomeViewModel viewModel) {
-    final int target = viewModel.slide + 1;
+  void _goTo(int target) {
+    if (target < 0 || target >= WelcomeViewModel.slideCount) return;
     // BR-30: no slide animation when the phone asks for less motion.
     if (MediaQuery.disableAnimationsOf(context)) {
       _pageController.jumpToPage(target);
@@ -143,14 +143,23 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 child: PageView(
                   controller: _pageController,
                   onPageChanged: viewModel.onSlideChanged,
-                  children: [for (final _Slide slide in _slides) _SlideView(slide)],
+                  children: [
+                    for (final _Slide slide in _slides) _SlideView(slide),
+                  ],
                 ),
               ),
               const SizedBox(height: AppSpacing.s24),
               _SlideDots(
-                index: viewModel.slide,
+                controller: _pageController,
+                slide: viewModel.slide,
                 count: WelcomeViewModel.slideCount,
                 reduceMotion: reduceMotion,
+                onNext: viewModel.isLastSlide
+                    ? null
+                    : () => _goTo(viewModel.slide + 1),
+                onPrevious: viewModel.slide == 0
+                    ? null
+                    : () => _goTo(viewModel.slide - 1),
               ),
               const SizedBox(height: AppSpacing.s24),
               if (viewModel.isLastSlide)
@@ -161,7 +170,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               else
                 PrimaryButton(
                   label: 'Next',
-                  onPressed: () => _next(viewModel),
+                  onPressed: () => _goTo(viewModel.slide + 1),
                 ),
               const SizedBox(height: AppSpacing.s16),
               Row(
@@ -259,44 +268,89 @@ class _SlideView extends StatelessWidget {
   }
 }
 
-/// Page dots. Not tappable (as in the prototype); read as one label.
+/// Page dots: an indicator only, not tappable.
+///
+/// The teal dot follows the swipe live and stays a circle. Screen readers
+/// get one "Slide N of 3" node; swipe up or down on it to change slides.
 class _SlideDots extends StatelessWidget {
   const _SlideDots({
-    required this.index,
+    required this.controller,
+    required this.slide,
     required this.count,
     required this.reduceMotion,
+    required this.onNext,
+    required this.onPrevious,
   });
 
-  final int index;
+  static const double _size = 8;
+  static const double _pitch = _size + 8;
+
+  final PageController controller;
+
+  /// Used until the PageView is laid out.
+  final int slide;
   final int count;
   final bool reduceMotion;
+  final VoidCallback? onNext;
+  final VoidCallback? onPrevious;
+
+  /// Where the teal dot sits, in slides (0.0 to count - 1).
+  double _position() {
+    double page = slide.toDouble();
+    if (controller.hasClients && controller.position.hasContentDimensions) {
+      page = controller.page ?? page;
+    }
+    // BR-30: with reduce motion, the dot jumps instead of sliding.
+    if (reduceMotion) page = page.roundToDouble();
+    return page.clamp(0, count - 1).toDouble();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       container: true,
-      label: 'Slide ${index + 1} of $count',
+      label: 'Slide ${slide + 1} of $count',
+      onIncrease: onNext,
+      onDecrease: onPrevious,
       child: ExcludeSemantics(
-        child: Row(
-          children: [
-            for (int i = 0; i < count; i++)
-              Padding(
-                padding: EdgeInsets.only(right: i < count - 1 ? 6 : 0),
-                child: AnimatedContainer(
-                  // BR-30: jump straight to the new size with reduce motion.
-                  duration: reduceMotion
-                      ? Duration.zero
-                      : const Duration(milliseconds: 250),
-                  width: i == index ? 24 : 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: i == index ? AppColors.teal : AppColors.lineGray,
-                    borderRadius: BorderRadius.circular(3),
+        child: SizedBox(
+          width: _size + _pitch * (count - 1),
+          height: _size,
+          child: ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) => Stack(
+              children: [
+                for (int i = 0; i < count; i++)
+                  Positioned(
+                    key: ValueKey('welcomeDot$i'),
+                    left: i * _pitch,
+                    child: const _Dot(color: AppColors.dotGray),
                   ),
+                Positioned(
+                  key: const ValueKey('welcomeActiveDot'),
+                  left: _position() * _pitch,
+                  child: const _Dot(color: AppColors.teal),
                 ),
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class _Dot extends StatelessWidget {
+  const _Dot({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: _SlideDots._size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
       ),
     );
   }
