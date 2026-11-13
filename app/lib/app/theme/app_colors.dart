@@ -29,4 +29,17 @@ abstract final class AppColors {
 
   /// Inactive page dots.
   static const Color dotGray = Color(0xFFD1D5DB);
+
+  /// Form field labels.
+  static const Color fieldLabel = Color(0xFF374151);
+
+  /// Round Back button background, light dividers.
+  static const Color buttonGray = Color(0xFFF3F4F6);
+
+  /// Divider lines ("or").
+  static const Color divider = Color(0xFFE5E7EB);
+
+  /// Google sign-in button, Light theme (Google branding guidelines).
+  static const Color googleStroke = Color(0xFF747775);
+  static const Color googleText = Color(0xFF1F1F1F);
 }
