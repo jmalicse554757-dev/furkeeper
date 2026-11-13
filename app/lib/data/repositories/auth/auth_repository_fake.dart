@@ -22,6 +22,26 @@ class AuthRepositoryFake implements AuthRepository {
   /// The Google account the next [signInWithGoogle] picks; null = cancel.
   AppUser? googleAccount;
 
+  /// Makes the next call fail with this error (then it's cleared).
+  AuthError? failNext;
+
+  /// While set, calls wait for it (to see busy states in tests).
+  Completer<void>? gate;
+
+  /// How many times each method was called.
+  final Map<String, int> calls = {};
+
+  /// Counts the call, waits for [gate], then returns [failNext] if set.
+  Future<Result<void>?> _enter(String method) async {
+    calls.update(method, (n) => n + 1, ifAbsent: () => 1);
+    final Completer<void>? waitFor = gate;
+    if (waitFor != null) await waitFor.future;
+    final AuthError? error = failNext;
+    if (error == null) return null;
+    failNext = null;
+    return Result.error(AuthException(error));
+  }
+
   void _set(AppUser? user) {
     _current = user;
     _changes.add(user);
@@ -42,6 +62,8 @@ class AuthRepositoryFake implements AuthRepository {
     required bool terms,
     required bool dataProcessing,
   }) async {
+    final Result<void>? stop = await _enter('signUpWithEmail');
+    if (stop != null) return stop;
     if (!terms || !dataProcessing) {
       return const Result.error(AuthException(AuthError.missingConsent));
     }
@@ -71,6 +93,8 @@ class AuthRepositoryFake implements AuthRepository {
     required bool terms,
     required bool dataProcessing,
   }) async {
+    final Result<void>? stop = await _enter('completeProfile');
+    if (stop != null) return stop;
     final AppUser? user = _current;
     if (user == null || user.email == null) {
       return const Result.error(AuthException(AuthError.unknown));
@@ -93,6 +117,8 @@ class AuthRepositoryFake implements AuthRepository {
     required String email,
     required String password,
   }) async {
+    final Result<void>? stop = await _enter('signInWithEmail');
+    if (stop != null) return stop;
     final account = _accounts[email.trim().toLowerCase()];
     if (account == null || account.password != password) {
       return const Result.error(AuthException(AuthError.wrongCredentials));
@@ -103,6 +129,8 @@ class AuthRepositoryFake implements AuthRepository {
 
   @override
   Future<Result<void>> signInWithGoogle() async {
+    final Result<void>? stop = await _enter('signInWithGoogle');
+    if (stop != null) return stop;
     final AppUser? account = googleAccount;
     if (account == null) {
       return const Result.error(AuthException(AuthError.cancelled));
@@ -112,14 +140,19 @@ class AuthRepositoryFake implements AuthRepository {
   }
 
   @override
-  Future<Result<void>> sendPasswordReset(String email) async =>
-      const Result.ok(null);
+  Future<Result<void>> sendPasswordReset(String email) async {
+    final Result<void>? stop = await _enter('sendPasswordReset');
+    if (stop != null) return stop;
+    return const Result.ok(null);
+  }
 
   @override
   Future<Result<AppUser?>> reloadUser() async => Result.ok(_current);
 
   @override
   Future<Result<void>> signOut() async {
+    final Result<void>? stop = await _enter('signOut');
+    if (stop != null) return stop;
     _set(null);
     return const Result.ok(null);
   }

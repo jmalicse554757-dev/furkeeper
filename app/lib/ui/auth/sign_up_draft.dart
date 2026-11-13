@@ -9,9 +9,21 @@ class SignUpDraft extends ChangeNotifier {
   String? _name;
   String? _email;
   String? _password;
+  bool _finishing = false;
 
   /// The guards allow /consent for signed-out users only while this is true.
   bool get hasDraft => _email != null && _password != null;
+
+  /// True while Consent's Create account runs. The guards then keep a user
+  /// who just became ready on /consent, so Consent can go to Add pet
+  /// without Home flashing first. Always reset (success, error, leaving).
+  bool get finishing => _finishing;
+
+  set finishing(bool value) {
+    if (value == _finishing) return;
+    _finishing = value;
+    notifyListeners();
+  }
 
   String? get name => _name;
   String? get email => _email;
@@ -28,11 +40,15 @@ class SignUpDraft extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Drops the typed values and ends [finishing].
   void clear() {
-    if (_name == null && _email == null && _password == null) return;
+    if (_name == null && _email == null && _password == null && !_finishing) {
+      return;
+    }
     _name = null;
     _email = null;
     _password = null;
+    _finishing = false;
     notifyListeners();
   }
 

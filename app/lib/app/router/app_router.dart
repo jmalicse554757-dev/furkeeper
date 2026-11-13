@@ -7,7 +7,14 @@ import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/router/route_guards.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
+import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
+import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/ui/auth/consent_screen.dart';
+import 'package:furkeeper/ui/auth/consent_viewmodel.dart';
+import 'package:furkeeper/ui/auth/forgot_password_viewmodel.dart';
+import 'package:furkeeper/ui/auth/log_in_viewmodel.dart';
+import 'package:furkeeper/ui/auth/sign_up_viewmodel.dart';
+import 'package:furkeeper/ui/legal/legal_screen.dart';
 import 'package:furkeeper/ui/auth/forgot_password_screen.dart';
 import 'package:furkeeper/ui/auth/log_in_screen.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
@@ -66,6 +73,7 @@ GoRouter createAppRouter({
     redirect: (_, state) => redirectFor(
       session,
       hasSignUpDraft: signUpDraft.hasDraft,
+      signUpFinishing: signUpDraft.finishing,
       location: state.matchedLocation,
     ),
     routes: [
@@ -134,13 +142,58 @@ GoRouter createAppRouter({
           child: const WelcomeScreen(),
         ),
       ),
-      _page(AppPaths.signUp, AppRouteNames.signUp, const SignUpScreen()),
-      _page(AppPaths.consent, AppRouteNames.consent, const ConsentScreen()),
-      _page(AppPaths.logIn, AppRouteNames.logIn, const LogInScreen()),
+      GoRoute(
+        path: AppPaths.signUp,
+        name: AppRouteNames.signUp,
+        builder: (_, _) => ChangeNotifierProvider(
+          create: (context) => SignUpViewModel(
+            authRepository: context.read<AuthRepository>(),
+            draft: signUpDraft,
+          ),
+          child: const SignUpScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppPaths.consent,
+        name: AppRouteNames.consent,
+        builder: (_, _) => ChangeNotifierProvider(
+          create: (context) => ConsentViewModel(
+            session: session,
+            authRepository: context.read<AuthRepository>(),
+            userRepository: context.read<UserRepository>(),
+            draft: signUpDraft,
+          ),
+          child: const ConsentScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppPaths.logIn,
+        name: AppRouteNames.logIn,
+        builder: (_, _) => ChangeNotifierProvider(
+          create: (context) =>
+              LogInViewModel(authRepository: context.read<AuthRepository>()),
+          child: const LogInScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppPaths.forgotPassword,
+        name: AppRouteNames.forgotPassword,
+        builder: (_, _) => ChangeNotifierProvider(
+          create: (context) => ForgotPasswordViewModel(
+            authRepository: context.read<AuthRepository>(),
+          ),
+          child: const ForgotPasswordScreen(),
+        ),
+      ),
       _page(
-        AppPaths.forgotPassword,
-        AppRouteNames.forgotPassword,
-        const ForgotPasswordScreen(),
+        AppPaths.legalTerms,
+        AppRouteNames.legalTerms,
+        const LegalScreen(document: LegalDocument.terms),
+      ),
+      _page(
+        AppPaths.legalPrivacy,
+        AppRouteNames.legalPrivacy,
+        const LegalScreen(document: LegalDocument.privacy),
       ),
       _page(AppPaths.addPet, AppRouteNames.addPet, const AddPetScreen()),
       _page(
