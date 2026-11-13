@@ -43,8 +43,9 @@ void main() {
   });
 
   group('Utf16LengthLimitingFormatter', () {
-    const Utf16LengthLimitingFormatter formatter =
-        Utf16LengthLimitingFormatter(50);
+    const Utf16LengthLimitingFormatter formatter = Utf16LengthLimitingFormatter(
+      50,
+    );
 
     TextEditingValue value(String text) => TextEditingValue(
       text: text,
@@ -52,8 +53,10 @@ void main() {
     );
 
     test('lets text up to the limit through', () {
-      expect(formatter.formatEditUpdate(value(''), value('a' * 50)).text,
-          'a' * 50);
+      expect(
+        formatter.formatEditUpdate(value(''), value('a' * 50)).text,
+        'a' * 50,
+      );
     });
 
     test('a paste over the limit is cut at whole characters', () {

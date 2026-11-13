@@ -93,8 +93,7 @@ class _AppTextFieldState extends State<AppTextField> {
             onSubmitted: widget.onSubmitted,
             onChanged: widget.onChanged,
             inputFormatters: [
-              if (maxUnits != null)
-                Utf16LengthLimitingFormatter(maxUnits),
+              if (maxUnits != null) Utf16LengthLimitingFormatter(maxUnits),
             ],
             style: AppTextStyles.body,
             decoration: InputDecoration(
