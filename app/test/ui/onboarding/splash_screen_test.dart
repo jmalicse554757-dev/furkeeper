@@ -3,28 +3,35 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:furkeeper/app/router/app_routes.dart';
-import 'package:furkeeper/data/repositories/onboarding/onboarding_repository_fake.dart';
+import 'package:furkeeper/ui/core/session/session_state.dart';
 
+import '../../helpers/fake_session.dart';
 import '../../helpers/pump_app.dart';
-import 'onboarding_test_helpers.dart';
+
+const String _welcomeSlide1 = "Your pet's vet booklet, now in your pocket";
+
+/// A session that stays loading, so the Splash stays up.
+FakeSession _loading() => FakeSession(status: SessionStatus.loading);
+
+/// Lets the Splash finish so no timer or listener is left running.
+Future<void> _finish(WidgetTester tester, FakeSession session) async {
+  session.status = SessionStatus.signedOut;
+  await tester.pump(const Duration(seconds: 3));
+  await tester.pumpAndSettle();
+}
 
 void main() {
   testWidgets('shows the logo, name, tagline and Mochi', (tester) async {
     final SemanticsHandle semantics = tester.ensureSemantics();
-    await pumpApp(
-      tester,
-      onboardingRepository: HangingOnboardingRepository(),
-      settle: false,
-    );
+    final FakeSession session = _loading();
+    await pumpApp(tester, session: session, settle: false);
 
     expect(find.bySemanticsLabel('FurKeeper logo'), findsOneWidget);
     expect(find.text('FurKeeper', findRichText: true), findsOneWidget);
     expect(find.text("Your pet's health, always on time."), findsOneWidget);
     expect(find.text('Mochi is ready to help.'), findsOneWidget);
 
-    // Let the read time out so no timer is left running.
-    await tester.pump(const Duration(seconds: 2));
-    await tester.pumpAndSettle();
+    await _finish(tester, session);
     semantics.dispose();
   });
 
@@ -41,11 +48,8 @@ void main() {
         .opacity;
 
     testWidgets('fades in over 400 ms', (tester) async {
-      await pumpApp(
-        tester,
-        onboardingRepository: HangingOnboardingRepository(),
-        settle: false,
-      );
+      final FakeSession session = _loading();
+      await pumpApp(tester, session: session, settle: false);
 
       expect(opacity(tester), 0);
       await tester.pump(const Duration(milliseconds: 200));
@@ -53,8 +57,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       expect(opacity(tester), 1);
 
-      await tester.pump(const Duration(seconds: 3));
-      await tester.pumpAndSettle();
+      await _finish(tester, session);
     });
 
     testWidgets('BR-30: no fade with reduce motion', (tester) async {
@@ -63,67 +66,77 @@ void main() {
       addTearDown(
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
       );
-      await pumpApp(
-        tester,
-        onboardingRepository: HangingOnboardingRepository(),
-        settle: false,
-      );
+      final FakeSession session = _loading();
+      await pumpApp(tester, session: session, settle: false);
 
       expect(opacity(tester), 1);
 
-      await tester.pump(const Duration(seconds: 3));
-      await tester.pumpAndSettle();
+      await _finish(tester, session);
     });
   });
 
-  testWidgets('first launch goes to Welcome', (tester) async {
-    await pumpApp(tester, onboardingRepository: OnboardingRepositoryFake());
+  group('where the Splash goes', () {
+    testWidgets('first launch, signed out → Welcome', (tester) async {
+      await pumpApp(
+        tester,
+        session: FakeSession(
+          status: SessionStatus.signedOut,
+          onboardingSeen: false,
+        ),
+      );
+      expect(find.text(_welcomeSlide1), findsOneWidget);
+    });
 
-    expect(
-      find.text("Your pet's vet booklet, now in your pocket"),
-      findsOneWidget,
-    );
+    testWidgets('signed out after Welcome → Log in', (tester) async {
+      await pumpApp(
+        tester,
+        session: FakeSession(status: SessionStatus.signedOut),
+      );
+      expect(find.text('Screen 13'), findsOneWidget);
+    });
+
+    testWidgets('needsConsent → Consent', (tester) async {
+      await pumpApp(
+        tester,
+        session: FakeSession(status: SessionStatus.needsConsent),
+      );
+      expect(find.text('Screen 4'), findsOneWidget);
+    });
+
+    testWidgets('ready → Home', (tester) async {
+      await pumpApp(tester, session: FakeSession());
+      expect(find.text('Screen 6'), findsOneWidget);
+    });
   });
 
-  testWidgets('onboarding already seen goes to Home', (tester) async {
-    await pumpApp(
-      tester,
-      onboardingRepository: OnboardingRepositoryFake(seen: true),
-    );
-
-    expect(find.text('Screen 6'), findsOneWidget);
-  });
-
-  testWidgets('a stuck read still leaves the Splash for Welcome', (
+  testWidgets('a loading session keeps the Splash up, then moves on', (
     tester,
   ) async {
-    await pumpApp(
-      tester,
-      onboardingRepository: HangingOnboardingRepository(),
-      settle: false,
-    );
+    final FakeSession session = _loading();
+    await pumpApp(tester, session: session, settle: false);
 
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 10));
+    expect(find.text('Mochi is ready to help.'), findsOneWidget);
+
+    session.status = SessionStatus.ready;
     await tester.pumpAndSettle();
-
-    expect(
-      find.text("Your pet's vet booklet, now in your pocket"),
-      findsOneWidget,
-    );
+    expect(find.text('Screen 6'), findsOneWidget);
   });
 
   testWidgets('leaving the Splash early does not navigate later', (
     tester,
   ) async {
+    final FakeSession session = _loading();
     final GoRouter router = await pumpApp(
       tester,
-      onboardingRepository: HangingOnboardingRepository(),
+      session: session,
       settle: false,
     );
 
     router.go(AppPaths.profile);
     await tester.pumpAndSettle();
-    await tester.pump(const Duration(seconds: 2));
+    session.status = SessionStatus.ready;
+    await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);

@@ -6,6 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository_fake.dart';
 
+import 'package:furkeeper/ui/core/session/session_state.dart';
+
+import '../../helpers/fake_session.dart';
 import '../../helpers/pump_app.dart';
 
 const String _slide1 = "Your pet's vet booklet, now in your pocket";
@@ -19,6 +22,10 @@ Future<(GoRouter, OnboardingRepositoryFake)> _pumpWelcome(
   final repository = OnboardingRepositoryFake();
   final GoRouter router = await pumpApp(
     tester,
+    session: FakeSession(
+      status: SessionStatus.signedOut,
+      onboardingSeen: false,
+    ),
     onboardingRepository: repository,
   );
   return (router, repository);

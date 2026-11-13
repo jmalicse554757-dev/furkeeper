@@ -4,26 +4,32 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'package:furkeeper/app/router/app_router.dart';
-import 'package:furkeeper/app/router/route_guards.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository_fake.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
+import 'package:furkeeper/ui/auth/sign_up_draft.dart';
+import 'package:furkeeper/ui/core/session/session_state.dart';
 
-/// Pumps the whole app with fake repositories (the real prefs plugin
-/// doesn't run in tests). Starts at Splash, like the real app.
+import 'fake_session.dart';
+
+/// Pumps the whole app with fakes (no Firebase, no prefs plugin, no
+/// network). Starts at Splash, like the real app.
 ///
-/// By default onboarding was already seen, so the app settles on Home.
+/// By default the session is ready, so the app settles on Home.
 Future<GoRouter> pumpApp(
   WidgetTester tester, {
-  RouteGuards guards = const StubRouteGuards(),
+  SessionState? session,
+  SignUpDraft? signUpDraft,
   bool includeDevRoutes = true,
   OnboardingRepository? onboardingRepository,
   bool settle = true,
 }) async {
+  final SignUpDraft draft = signUpDraft ?? SignUpDraft();
   final GoRouter router = createAppRouter(
-    guards: guards,
+    session: session ?? FakeSession(),
+    signUpDraft: draft,
     includeDevRoutes: includeDevRoutes,
     splashMinDisplay: Duration.zero,
   );
@@ -36,6 +42,7 @@ Future<GoRouter> pumpApp(
           value: onboardingRepository ?? OnboardingRepositoryFake(seen: true),
         ),
         Provider<PetRepository>(create: (_) => PetRepositoryFake()),
+        ChangeNotifierProvider<SignUpDraft>.value(value: draft),
       ],
       child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
     ),

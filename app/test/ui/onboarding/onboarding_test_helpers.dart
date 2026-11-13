@@ -12,6 +12,9 @@ class FailingOnboardingRepository implements OnboardingRepository {
   @override
   Future<Result<void>> markOnboardingSeen() async =>
       Result.error(Exception('write failed'));
+
+  @override
+  Stream<bool> watchOnboardingSeen() => Stream.error(Exception('read failed'));
 }
 
 /// The read never finishes, like a stuck plugin.
@@ -21,4 +24,7 @@ class HangingOnboardingRepository implements OnboardingRepository {
 
   @override
   Future<Result<void>> markOnboardingSeen() => Completer<Result<void>>().future;
+
+  @override
+  Stream<bool> watchOnboardingSeen() => const Stream.empty();
 }
