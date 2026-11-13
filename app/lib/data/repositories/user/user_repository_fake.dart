@@ -58,7 +58,7 @@ class UserRepositoryFake implements UserRepository {
       name: normalizeProfileName(name, email),
       email: email,
       createdAt: DateTime.now(),
-      policyVersion: kPolicyVersion,
+      policyVersion: currentPolicyVersion,
       settings: const UserSettings(),
     );
     _changes.add(uid);
@@ -81,7 +81,7 @@ class UserRepositoryFake implements UserRepository {
     final Result<void>? failure = _failure();
     if (failure != null) return failure;
 
-    _profiles[uid] = current.copyWith(policyVersion: kPolicyVersion);
+    _profiles[uid] = current.copyWith(policyVersion: currentPolicyVersion);
     _changes.add(uid);
     return const Result.ok(null);
   }

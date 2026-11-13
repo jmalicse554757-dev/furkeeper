@@ -26,18 +26,18 @@ Set<String> _hasOnlyAfter(String anchor, String prefix) {
 }
 
 void main() {
-  test('kPolicyVersion matches the Rules consent id format', () {
+  test('kBasePolicyVersion matches the Rules consent id format', () {
     final String pattern = RegExp(r"version\.matches\('([^']+)'\)")
         .firstMatch(_rules)!
         .group(1)!;
-    expect(RegExp(pattern).hasMatch(kPolicyVersion), isTrue);
+    expect(RegExp(pattern).hasMatch(kBasePolicyVersion), isTrue);
   });
 
   test('a new user doc has exactly the Rules keys', () {
     final Map<String, Object?> user = newUserToMap(
       name: 'Ana',
       email: 'ana@example.com',
-      policyVersion: kPolicyVersion,
+      policyVersion: kBasePolicyVersion,
       settings: const UserSettings(),
     );
     // The service adds createdAt as a server timestamp.

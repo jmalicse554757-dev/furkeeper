@@ -9,7 +9,7 @@ import '../../helpers/test_backend.dart';
 
 const AppUser _ana = AppUser(uid: 'u1', email: 'ana@example.com');
 
-Map<String, Object?> _profile({String version = kPolicyVersion}) => {
+Map<String, Object?> _profile({String version = kBasePolicyVersion}) => {
   'name': 'Ana',
   'email': 'ana@example.com',
   'policyVersion': version,

@@ -62,11 +62,11 @@ class UserRepositoryFirestore implements UserRepository {
     try {
       await _service.createUserWithConsent(
         uid: uid,
-        version: kPolicyVersion,
+        version: currentPolicyVersion,
         user: newUserToMap(
           name: normalizeProfileName(name, email),
           email: email,
-          policyVersion: kPolicyVersion,
+          policyVersion: currentPolicyVersion,
           settings: settings,
         ),
         consent: consentToMap(choices),
@@ -92,7 +92,9 @@ class UserRepositoryFirestore implements UserRepository {
     }
     // Already on this version: its consent doc exists and can't be
     // written again (Rules: create only).
-    if (current.policyVersion == kPolicyVersion) return const Result.ok(null);
+    if (current.policyVersion == currentPolicyVersion) {
+      return const Result.ok(null);
+    }
 
     final ConsentChoices choices = ConsentChoices(
       terms: true,
@@ -103,9 +105,9 @@ class UserRepositoryFirestore implements UserRepository {
     try {
       await _service.acceptPolicy(
         uid: uid,
-        version: kPolicyVersion,
+        version: currentPolicyVersion,
         consent: consentToMap(choices),
-        userUpdate: {UserFields.policyVersion: kPolicyVersion},
+        userUpdate: {UserFields.policyVersion: currentPolicyVersion},
       );
       return const Result.ok(null);
     } on ServiceException catch (error) {

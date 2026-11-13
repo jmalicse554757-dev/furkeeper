@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'package:furkeeper/app/config/google_web_client_check.dart';
+import 'package:furkeeper/app/config/policy.dart';
 import 'package:furkeeper/app/di/providers.dart';
 import 'package:furkeeper/data/services/google_sign_in_service.dart';
 import 'package:furkeeper/firebase_options_dev.dart';
@@ -11,6 +12,11 @@ import 'package:furkeeper/main.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Fail fast on a bad POLICY_VERSION_OVERRIDE (debug-only BR-05 test hook).
+  if (currentPolicyVersion != kBasePolicyVersion) {
+    debugPrint('Policy version override is on (debug build).');
+  }
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 

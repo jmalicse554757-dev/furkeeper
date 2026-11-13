@@ -71,8 +71,8 @@ void main() {
       ]);
       final write = backend.firestore.writes.single;
       expect(write.kind, 'create');
-      expect(write.version, kPolicyVersion);
-      expect(write.user!['policyVersion'], kPolicyVersion);
+      expect(write.version, kBasePolicyVersion);
+      expect(write.user!['policyVersion'], kBasePolicyVersion);
       expect(write.consent['terms'], isTrue);
       expect(backend.authService.currentUser!.displayName, 'Ana Cruz');
     });
@@ -210,7 +210,7 @@ void main() {
       backend.firestore.users['g1'] = {
         'name': 'Maria',
         'email': 'maria@example.com',
-        'policyVersion': kPolicyVersion,
+        'policyVersion': kBasePolicyVersion,
         'settings': {'tips': false, 'crash': false},
       };
       final SessionViewModel session = backend.session();

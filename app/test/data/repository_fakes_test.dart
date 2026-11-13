@@ -45,7 +45,7 @@ void main() {
     expect(result, isA<Ok<void>>());
     expect(session.status, SessionStatus.ready);
     final profile = users.profileOf(auth.currentUser!.uid)!;
-    expect(profile.policyVersion, kPolicyVersion);
+    expect(profile.policyVersion, kBasePolicyVersion);
     expect(profile.settings.crash, isFalse);
     expect(profile.settings.tips, isFalse);
   });

@@ -1,6 +1,38 @@
-/// The Privacy Policy and Terms version the app asks users to accept.
+import 'package:flutter/foundation.dart';
+
+/// The Privacy Policy and Terms version users accept (committed).
 ///
 /// It is also the consent document id, `users/{uid}/consents/{version}`,
-/// so it must match the Rules id format `^[A-Za-z0-9._-]{1,40}$`.
-/// Changing it sends every user back to the Consent screen (BR-05).
-const String kPolicyVersion = '2026-11-12';
+/// so it must match the Rules id format [policyVersionPattern].
+/// Raising it sends every user back to the Consent screen (BR-05).
+/// Never lower it: consents are create-only, so a user who accepted a newer
+/// version could not accept an older one again.
+const String kBasePolicyVersion = '2026-11-12';
+
+/// Same as the Rules: `version.matches('^[A-Za-z0-9._-]{1,40}$')`.
+final RegExp policyVersionPattern = RegExp(r'^[A-Za-z0-9._-]{1,40}$');
+
+/// Debug-only test hook for BR-05, e.g.
+/// `--dart-define=POLICY_VERSION_OVERRIDE=2026-11-13-test`.
+const String _override = String.fromEnvironment('POLICY_VERSION_OVERRIDE');
+
+/// The version the app asks for: [kBasePolicyVersion], or in debug builds a
+/// valid POLICY_VERSION_OVERRIDE. Release builds ignore the override.
+/// Read once at startup (main_dev.dart), so a bad override fails right away.
+final String currentPolicyVersion = resolvePolicyVersion(
+  override: _override,
+  debug: kDebugMode,
+);
+
+/// Picks the policy version. Throws [StateError] for an invalid override in
+/// a debug build.
+String resolvePolicyVersion({required String override, required bool debug}) {
+  if (!debug || override.isEmpty) return kBasePolicyVersion;
+  if (!policyVersionPattern.hasMatch(override)) {
+    throw StateError(
+      'POLICY_VERSION_OVERRIDE must match ^[A-Za-z0-9._-]{1,40}\$ '
+      '(the Rules consent id format).',
+    );
+  }
+  return override;
+}

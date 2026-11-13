@@ -51,7 +51,7 @@ void main() {
       expect(result, isA<Ok<void>>());
       final RecordedWrite write = service.writes.single;
       expect(write.kind, 'create');
-      expect(write.version, kPolicyVersion);
+      expect(write.version, kBasePolicyVersion);
       expect(write.consent, {
         'terms': true,
         'dataProcessing': true,
@@ -61,7 +61,7 @@ void main() {
       expect(write.user, {
         'name': 'Ana',
         'email': 'ana@example.com',
-        'policyVersion': kPolicyVersion,
+        'policyVersion': kBasePolicyVersion,
         'settings': {
           'remindAt': '08:00',
           'quietFrom': '22:00',
@@ -156,14 +156,14 @@ void main() {
       expect(result, isA<Ok<void>>());
       final RecordedWrite write = service.writes.single;
       expect(write.kind, 'acceptPolicy');
-      expect(write.version, kPolicyVersion);
+      expect(write.version, kBasePolicyVersion);
       expect(write.consent, {
         'terms': true,
         'dataProcessing': true,
         'crash': true,
         'tips': false,
       });
-      expect(write.userUpdate, {'policyVersion': kPolicyVersion});
+      expect(write.userUpdate, {'policyVersion': kBasePolicyVersion});
       // Settings untouched.
       expect((service.users['u1']!['settings'] as Map)['crash'], isTrue);
     });
@@ -196,7 +196,10 @@ void main() {
     });
 
     test('already on the current version → ok, nothing written', () async {
-      service.users['u1'] = {..._oldProfile(), 'policyVersion': kPolicyVersion};
+      service.users['u1'] = {
+        ..._oldProfile(),
+        'policyVersion': kBasePolicyVersion,
+      };
       await repository.watchProfile('u1').first;
 
       expect(

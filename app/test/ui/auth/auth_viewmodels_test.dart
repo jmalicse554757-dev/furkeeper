@@ -235,7 +235,7 @@ void main() {
       await vm.submit.execute();
 
       expect((vm.submit.result! as Ok<ConsentDone>).value, ConsentDone.home);
-      expect(users.profileOf('u1')!.policyVersion, kPolicyVersion);
+      expect(users.profileOf('u1')!.policyVersion, kBasePolicyVersion);
     });
 
     test('b/c Back signs out', () async {

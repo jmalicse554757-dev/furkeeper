@@ -181,7 +181,7 @@ void main() {
     await _tickBothAndSubmit(tester, 'Accept and continue');
 
     expect(find.text('Screen 6'), findsOneWidget);
-    expect(app.users.profileOf('u1')!.policyVersion, kPolicyVersion);
+    expect(app.users.profileOf('u1')!.policyVersion, kBasePolicyVersion);
   });
 
   testWidgets('Consent (b) → Back → signed out → Log in', (tester) async {
