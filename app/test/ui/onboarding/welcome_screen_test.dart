@@ -217,6 +217,20 @@ void main() {
     });
   });
 
+  testWidgets('slides run full width with the gutter inside each slide', (
+    tester,
+  ) async {
+    await _pumpWelcome(tester);
+    final double screenWidth = tester.getSize(find.byType(Scaffold)).width;
+
+    expect(tester.getSize(find.byType(PageView)).width, screenWidth);
+    expect(tester.getTopLeft(find.text(_slide1)).dx, AppSpacing.gutter);
+    expect(
+      tester.getTopLeft(find.widgetWithText(FilledButton, 'Next')).dx,
+      AppSpacing.gutter,
+    );
+  });
+
   testWidgets('buttons and links are at least 44 px tall', (tester) async {
     await _pumpWelcome(tester);
 

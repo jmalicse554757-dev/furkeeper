@@ -111,32 +111,37 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.white,
+      // The PageView runs edge to edge so slides don't clip mid-swipe;
+      // everything else keeps the 24 px gutter.
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.gutter,
-            AppSpacing.s8,
-            AppSpacing.gutter,
-            AppSpacing.s24,
+          padding: const EdgeInsets.only(
+            top: AppSpacing.s8,
+            bottom: AppSpacing.s24,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () => _finishThen(AppRouteNames.signUp),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.gray,
-                    minimumSize: const Size(
-                      AppSpacing.minTouchTarget,
-                      AppSpacing.minTouchTarget,
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.gutter,
+                ),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => _finishThen(AppRouteNames.signUp),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.gray,
+                      minimumSize: const Size(
+                        AppSpacing.minTouchTarget,
+                        AppSpacing.minTouchTarget,
+                      ),
+                      textStyle: AppTextStyles.body.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                    textStyle: AppTextStyles.body.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                    child: const Text('Skip'),
                   ),
-                  child: const Text('Skip'),
                 ),
               ),
               Expanded(
@@ -149,60 +154,72 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 ),
               ),
               const SizedBox(height: AppSpacing.s24),
-              _SlideDots(
-                controller: _pageController,
-                slide: viewModel.slide,
-                count: WelcomeViewModel.slideCount,
-                reduceMotion: reduceMotion,
-                onNext: viewModel.isLastSlide
-                    ? null
-                    : () => _goTo(viewModel.slide + 1),
-                onPrevious: viewModel.slide == 0
-                    ? null
-                    : () => _goTo(viewModel.slide - 1),
-              ),
-              const SizedBox(height: AppSpacing.s24),
-              if (viewModel.isLastSlide)
-                PrimaryButton(
-                  label: 'Create my account',
-                  onPressed: () => _finishThen(AppRouteNames.signUp),
-                )
-              else
-                PrimaryButton(
-                  label: 'Next',
-                  onPressed: () => _goTo(viewModel.slide + 1),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.gutter,
                 ),
-              const SizedBox(height: AppSpacing.s16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Have an account?',
-                    style: AppTextStyles.body.copyWith(color: AppColors.gray),
-                  ),
-                  TextButton(
-                    onPressed: () => _finishThen(AppRouteNames.logIn),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.teal700,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.s8,
-                      ),
-                      minimumSize: const Size(
-                        AppSpacing.minTouchTarget,
-                        AppSpacing.minTouchTarget,
-                      ),
-                      textStyle: AppTextStyles.body.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    child: const Text('Log in'),
-                  ),
-                ],
+                child: _bottom(viewModel, reduceMotion),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _bottom(WelcomeViewModel viewModel, bool reduceMotion) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SlideDots(
+          controller: _pageController,
+          slide: viewModel.slide,
+          count: WelcomeViewModel.slideCount,
+          reduceMotion: reduceMotion,
+          onNext: viewModel.isLastSlide
+              ? null
+              : () => _goTo(viewModel.slide + 1),
+          onPrevious: viewModel.slide == 0
+              ? null
+              : () => _goTo(viewModel.slide - 1),
+        ),
+        const SizedBox(height: AppSpacing.s24),
+        if (viewModel.isLastSlide)
+          PrimaryButton(
+            label: 'Create my account',
+            onPressed: () => _finishThen(AppRouteNames.signUp),
+          )
+        else
+          PrimaryButton(
+            label: 'Next',
+            onPressed: () => _goTo(viewModel.slide + 1),
+          ),
+        const SizedBox(height: AppSpacing.s16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              'Have an account?',
+              style: AppTextStyles.body.copyWith(color: AppColors.gray),
+            ),
+            TextButton(
+              onPressed: () => _finishThen(AppRouteNames.logIn),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.teal700,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
+                minimumSize: const Size(
+                  AppSpacing.minTouchTarget,
+                  AppSpacing.minTouchTarget,
+                ),
+                textStyle: AppTextStyles.body.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              child: const Text('Log in'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -215,8 +232,10 @@ class _SlideView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Scrolls only when the text is very large or the screen very small.
+    // The gutter is inside the slide, so the slide itself is full width.
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: constraints.maxHeight),
           child: Column(
