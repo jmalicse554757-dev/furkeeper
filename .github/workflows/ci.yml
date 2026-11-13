@@ -47,7 +47,7 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release --flavor dev -t lib/main_dev.dart
 
-      - name: Check the dev gallery is not in the release build
+      - name: Check the dev gallery and debug sign-out are not in the release build
         run: |
           unzip -q build/app/outputs/flutter-apk/app-dev-release.apk 'lib/*/libapp.so' -d "$RUNNER_TEMP/apk"
           for so in "$RUNNER_TEMP"/apk/lib/*/libapp.so; do
@@ -58,6 +58,10 @@ jobs:
             fi
             if grep -qa 'Screen gallery' "$so"; then
               echo "::error::The dev gallery is in the release build: $so"
+              exit 1
+            fi
+            if grep -qa 'Sign out (debug)' "$so"; then
+              echo "::error::The debug sign-out is in the release build: $so"
               exit 1
             fi
           done
