@@ -25,11 +25,31 @@ void main() {
       expect(normalizeProfileName('b' * 50, 'x@example.com'), 'b' * 50);
     });
 
-    test('an emoji at the cut is not split', () {
-      final String name = '${'a' * 49}🐶🐱';
-      final String result = normalizeProfileName(name, 'x@example.com');
-      expect(result.runes.length, 50);
-      expect(result, '${'a' * 49}🐶');
+    // Rules size() counts UTF-16 units: 🐶 counts as 2.
+    test('49 a + emoji → 49 a (the emoji would need 51 units)', () {
+      final String result = normalizeProfileName(
+        '${'a' * 49}🐶🐱',
+        'x@example.com',
+      );
+      expect(result, 'a' * 49);
+      expect(result.length, lessThanOrEqualTo(50));
+    });
+
+    test('25 🐶 are kept, a 26th is dropped', () {
+      expect(normalizeProfileName('🐶' * 25, 'x@example.com'), '🐶' * 25);
+      expect(normalizeProfileName('🐶' * 26, 'x@example.com'), '🐶' * 25);
+    });
+
+    test('a ZWJ family emoji is never split', () {
+      const String family = '👨‍👩‍👧'; // 8 UTF-16 units
+      expect(
+        normalizeProfileName('${'a' * 45}$family', 'x@example.com'),
+        'a' * 45,
+      );
+    });
+
+    test('50 accented letters are kept (1 unit each)', () {
+      expect(normalizeProfileName('é' * 50, 'x@example.com'), 'é' * 50);
     });
 
     test('nothing usable → a fallback name', () {

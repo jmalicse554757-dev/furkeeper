@@ -1,4 +1,5 @@
 // users/{uid}: BR-02, BR-05, BR-36, BR-37, Master Plan 15.5.
+import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
@@ -77,6 +78,22 @@ describe('users: create (BR-02)', () => {
 
   it('allows a name of exactly 50 characters', async () => {
     await assertSucceeds(signUpBatch(dbAs(t.env, ALICE), ALICE, { name: 'a'.repeat(50) }));
+  });
+
+  // Rules size() counts UTF-16 code units (probe 2026-11-13): 'é' = 1,
+  // '🐶' = 2. The app cuts names the same way (utils/text_limits.dart).
+  it('allows 25 emoji (50 UTF-16 units)', async () => {
+    const name = '🐶'.repeat(25);
+    assert.equal(name.length, 50); // JS length = UTF-16 units
+    await assertSucceeds(signUpBatch(dbAs(t.env, ALICE), ALICE, { name }));
+  });
+
+  it('denies 26 emoji (52 UTF-16 units)', async () => {
+    await assertFails(signUpBatch(dbAs(t.env, ALICE), ALICE, { name: '🐶'.repeat(26) }));
+  });
+
+  it('allows 50 accented letters (1 unit each)', async () => {
+    await assertSucceeds(signUpBatch(dbAs(t.env, ALICE), ALICE, { name: 'é'.repeat(50) }));
   });
 
   it('denies an empty name', async () => {

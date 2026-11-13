@@ -113,10 +113,17 @@ void main() {
       expect(find.text('Create your account'), findsOneWidget);
     });
 
-    testWidgets('name is capped at 50 characters', (tester) async {
+    testWidgets('name is capped at 50 UTF-16 units, like the Rules', (
+      tester,
+    ) async {
       await _open(tester, AppPaths.signUp);
       await tester.enterText(_field('Full name'), 'a' * 60);
       expect(_editable(tester, 'Full name').controller.text, 'a' * 50);
+
+      // 🐶 counts as 2 in the Rules: typing 60 leaves 25.
+      await tester.enterText(_field('Full name'), '');
+      await tester.enterText(_field('Full name'), '🐶' * 60);
+      expect(_editable(tester, 'Full name').controller.text, '🐶' * 25);
     });
 
     testWidgets('Continue saves the draft and opens Consent, no Auth call', (
