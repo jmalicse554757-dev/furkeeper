@@ -112,6 +112,8 @@ const List<GalleryEntry> galleryScreens = [
 const List<GalleryEntry> galleryExtras = [
   GalleryEntry.route(null, 'My pets', AppRouteNames.pets, inTabs: true),
   GalleryEntry.route(null, 'Theme preview', AppRouteNames.themePreview),
+  GalleryEntry.route(null, 'Terms', AppRouteNames.legalTerms),
+  GalleryEntry.route(null, 'Privacy Policy', AppRouteNames.legalPrivacy),
 ];
 
 /// Debug-only list of every screen, so each one can be opened by hand.
