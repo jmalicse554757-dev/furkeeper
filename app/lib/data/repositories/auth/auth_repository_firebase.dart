@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:furkeeper/data/models/app_user.dart';
 import 'package:furkeeper/data/repositories/auth/auth_error.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
@@ -129,7 +131,28 @@ class AuthRepositoryFirebase implements AuthRepository {
       _run(() => _auth.sendPasswordResetEmail(email.trim()));
 
   @override
-  Future<Result<AppUser?>> reloadUser() => _run(_auth.reload);
+  Future<Result<AppUser?>> reloadUser() async {
+    try {
+      return Result.ok(await _auth.reload());
+    } on ServiceException catch (error) {
+      if (accountGoneCodes.contains(error.code)) {
+        // Deleted, disabled or expired: the remembered user can't be used.
+        // Code only in the log (15.7).
+        debugPrint('Account no longer valid (${error.code}): signing out.');
+        await signOut();
+        return const Result.error(AuthException(AuthError.accountGone));
+      }
+      return Result.error(authExceptionFor(error));
+    }
+  }
+
+  /// Reload errors that mean the signed-in account can't be used any more.
+  static const Set<String> accountGoneCodes = {
+    'user-not-found',
+    'user-disabled',
+    'user-token-expired',
+    'invalid-user-token',
+  };
 
   @override
   Future<Result<void>> signOut() async {

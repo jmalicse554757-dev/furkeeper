@@ -103,8 +103,13 @@ class FakeAuthService implements AuthService {
   Future<void> sendPasswordResetEmail(String email) async =>
       _call('sendPasswordReset');
 
+  /// While set, [reload] waits for it (a slow or stuck network).
+  Completer<void>? reloadGate;
+
   @override
   Future<AppUser?> reload() async {
+    final Completer<void>? gate = reloadGate;
+    if (gate != null) await gate.future;
     _call('reload');
     return _current;
   }

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
@@ -61,6 +62,7 @@ List<SingleChildWidget> appProviders({
       authRepository: context.read<AuthRepository>(),
       userRepository: context.read<UserRepository>(),
       onboardingRepository: context.read<OnboardingRepository>(),
+      logTransitions: kDebugMode,
     ),
   ),
   ChangeNotifierProvider<SignUpDraft>(create: (_) => SignUpDraft()),

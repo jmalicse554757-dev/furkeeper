@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:furkeeper/app/config/policy.dart';
 import 'package:furkeeper/data/models/app_user.dart';
 import 'package:furkeeper/data/models/user_profile.dart';
+import 'package:furkeeper/data/repositories/auth/auth_error.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
@@ -20,6 +21,8 @@ class SessionViewModel extends ChangeNotifier implements SessionState {
     required this._userRepository,
     required this._onboardingRepository,
     Duration onboardingReadTimeout = defaultOnboardingReadTimeout,
+    this.startupCheckTimeout = defaultStartupCheckTimeout,
+    this.logTransitions = false,
   }) {
     _authSub = _authRepository.watchUser().listen(
       _onUser,
@@ -39,6 +42,14 @@ class SessionViewModel extends ChangeNotifier implements SessionState {
     milliseconds: 1200,
   );
 
+  /// The startup account check never holds the Splash longer than this.
+  static const Duration defaultStartupCheckTimeout = Duration(seconds: 3);
+
+  final Duration startupCheckTimeout;
+
+  /// Debug builds print each status change (names only, never user data).
+  final bool logTransitions;
+
   final AuthRepository _authRepository;
   final UserRepository _userRepository;
   final OnboardingRepository _onboardingRepository;
@@ -54,6 +65,11 @@ class SessionViewModel extends ChangeNotifier implements SessionState {
   ProfileState _profile = const ProfileLoading();
   bool? _onboardingSeen;
   String? _lastError;
+
+  /// The first user seen at startup is checked once with the server.
+  bool _startupUserSeen = false;
+  bool _checkingStartupUser = false;
+  SessionStatus? _loggedStatus;
 
   AppUser? get user => _user;
 
@@ -79,11 +95,12 @@ class SessionViewModel extends ChangeNotifier implements SessionState {
   SessionStatus get status {
     if (!_authKnown || _onboardingSeen == null) return SessionStatus.loading;
     if (_user == null) return SessionStatus.signedOut;
+    if (_checkingStartupUser) return SessionStatus.loading;
     return switch (_profile) {
       ProfileLoading() => SessionStatus.loading,
       ProfileMissing() => SessionStatus.needsConsent,
       ProfilePresent(:final profile) =>
-        profile.policyVersion == kPolicyVersion
+        profile.policyVersion == currentPolicyVersion
             ? SessionStatus.ready
             : SessionStatus.needsConsent, // BR-05
     };
@@ -100,6 +117,13 @@ class SessionViewModel extends ChangeNotifier implements SessionState {
     final bool newUser = user?.uid != _user?.uid;
     _user = user;
     _authKnown = true;
+    if (!_startupUserSeen) {
+      _startupUserSeen = true;
+      // A user remembered from last time may have been deleted or disabled
+      // since (the SDK only notices at the next token refresh). Fresh
+      // sign-ins later in the session don't need this.
+      if (user != null) unawaited(_checkStartupUser());
+    }
     if (newUser) {
       _profileSub?.cancel();
       _profileSub = null;
@@ -111,6 +135,33 @@ class SessionViewModel extends ChangeNotifier implements SessionState {
             .listen(_onProfile, onError: _onProfileError);
       }
     }
+    _notify();
+  }
+
+  /// One reload at startup (Splash waits, at most [startupCheckTimeout]).
+  /// A deleted, disabled or expired account is signed out by the repository
+  /// (→ Log in). Offline or any other error changes nothing.
+  Future<void> _checkStartupUser() async {
+    _checkingStartupUser = true;
+    final Timer limit = Timer(startupCheckTimeout, _endStartupCheck);
+    final Result<AppUser?> result = await _authRepository.reloadUser();
+    limit.cancel();
+    switch (result) {
+      case Ok(:final value?):
+        _user = value; // fresh emailVerified (BR-04)
+      case Error(error: AuthException(error: AuthError.accountGone)):
+        // Signed out by the repository. Drop the user now, so the old
+        // profile can't read as "ready" before the auth stream catches up.
+        _onUser(null);
+      default:
+        break; // offline or other errors change nothing
+    }
+    _endStartupCheck();
+  }
+
+  void _endStartupCheck() {
+    if (!_checkingStartupUser) return;
+    _checkingStartupUser = false;
     _notify();
   }
 
@@ -141,7 +192,16 @@ class SessionViewModel extends ChangeNotifier implements SessionState {
   }
 
   void _notify() {
-    if (!_disposed) notifyListeners();
+    if (_disposed) return;
+    if (logTransitions) {
+      final SessionStatus now = status;
+      if (now != _loggedStatus) {
+        // Status names only: never names, emails or ids (15.7).
+        debugPrint('Session: ${_loggedStatus?.name ?? 'start'} → ${now.name}');
+        _loggedStatus = now;
+      }
+    }
+    notifyListeners();
   }
 
   @override

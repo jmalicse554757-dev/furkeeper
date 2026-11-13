@@ -65,10 +65,14 @@ GoRouter createAppRouter({
   required SessionState session,
   required SignUpDraft signUpDraft,
   bool includeDevRoutes = kDebugMode,
+
+  /// Debug builds log route changes (paths only; they hold no user data).
+  bool logRoutes = false,
   Duration splashMinDisplay = SplashViewModel.defaultMinDisplay,
 }) {
   return GoRouter(
     initialLocation: AppPaths.splash,
+    debugLogDiagnostics: logRoutes,
     refreshListenable: Listenable.merge([session, signUpDraft]),
     redirect: (_, state) => redirectFor(
       session,

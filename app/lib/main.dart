@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -26,6 +27,7 @@ class _FurKeeperAppState extends State<FurKeeperApp> {
   late final GoRouter _router = createAppRouter(
     session: context.read<SessionViewModel>(),
     signUpDraft: context.read<SignUpDraft>(),
+    logRoutes: kDebugMode,
   );
 
   @override

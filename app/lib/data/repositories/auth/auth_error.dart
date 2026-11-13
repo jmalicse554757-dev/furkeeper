@@ -20,6 +20,9 @@ enum AuthError {
 
   /// acceptPolicy before the profile has loaded. Nothing was saved.
   profileNotLoaded,
+
+  /// The remembered account was deleted, disabled or expired; signed out.
+  accountGone,
   unknown;
 
   /// The text to show, or null when nothing should be shown.
@@ -33,6 +36,7 @@ enum AuthError {
     googleFailed => "Google sign-in didn't work. Please try again.",
     missingConsent => 'Please tick both required boxes.',
     profileNotLoaded => 'Still loading your account. Please try again.',
+    accountGone => 'Please log in again.',
     unknown => 'Something went wrong. Please try again.',
   };
 }
