@@ -30,8 +30,26 @@ class _FurKeeperAppState extends State<FurKeeperApp> {
     logRoutes: kDebugMode,
   );
 
+  String? _loggedPath;
+
+  @override
+  void initState() {
+    super.initState();
+    // go_router's own diagnostics go to DevTools; this puts the path in the
+    // `flutter run` console too. Paths hold no user data (debug only).
+    if (kDebugMode) _router.routerDelegate.addListener(_logRoute);
+  }
+
+  void _logRoute() {
+    final String path = _router.routerDelegate.currentConfiguration.uri.path;
+    if (path == _loggedPath) return;
+    _loggedPath = path;
+    debugPrint('Route: $path');
+  }
+
   @override
   void dispose() {
+    if (kDebugMode) _router.routerDelegate.removeListener(_logRoute);
     _router.dispose();
     super.dispose();
   }
