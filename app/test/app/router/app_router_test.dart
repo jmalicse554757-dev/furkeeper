@@ -17,6 +17,10 @@ import '../../helpers/pump_app.dart';
 const Map<int, String> _builtScreenText = {
   1: "Your pet's health, always on time.",
   2: "Your pet's vet booklet, now in your pocket",
+  3: 'Create your account',
+  4: 'Your privacy',
+  13: 'Welcome back',
+  14: 'Forgot password?',
 };
 
 Future<GoRouter> _pumpApp(
@@ -198,7 +202,7 @@ void main() {
       session: FakeSession(status: SessionStatus.needsConsent),
     );
 
-    expect(find.text('Screen 4'), findsOneWidget);
+    expect(find.text('Your privacy'), findsOneWidget);
   });
 
   testWidgets('signed out: a deep link to Pets → Log in', (tester) async {
@@ -210,7 +214,7 @@ void main() {
     router.go('${AppPaths.pets}/demo');
     await tester.pumpAndSettle();
 
-    expect(find.text('Screen 13'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
   });
 
   testWidgets('signing out on a tab sends the user to Log in', (tester) async {
@@ -221,7 +225,7 @@ void main() {
     session.status = SessionStatus.signedOut;
     await tester.pumpAndSettle();
 
-    expect(find.text('Screen 13'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
   });
 
   testWidgets('Create account flow: Consent stays while loading, '
@@ -236,11 +240,11 @@ void main() {
     );
     router.go(AppPaths.consent);
     await tester.pumpAndSettle();
-    expect(find.text('Screen 4'), findsOneWidget);
+    expect(find.text('Your privacy'), findsOneWidget);
 
     session.status = SessionStatus.loading; // account created, profile loading
     await tester.pumpAndSettle();
-    expect(find.text('Screen 4'), findsOneWidget);
+    expect(find.text('Your privacy'), findsOneWidget);
 
     session.status = SessionStatus.ready;
     await tester.pumpAndSettle();
@@ -263,6 +267,6 @@ void main() {
     draft.clear();
     await tester.pumpAndSettle();
 
-    expect(find.text('Screen 13'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
   });
 }

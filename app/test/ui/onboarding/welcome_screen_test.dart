@@ -92,7 +92,7 @@ void main() {
     await _tapText(tester, 'Skip');
 
     expect(repository.seen, isTrue);
-    expect(find.text('Screen 3'), findsOneWidget);
+    expect(find.text('Create your account'), findsOneWidget);
   });
 
   testWidgets('Create my account saves the flag and opens Sign up', (
@@ -105,7 +105,7 @@ void main() {
     await _tapText(tester, 'Create my account');
 
     expect(repository.seen, isTrue);
-    expect(find.text('Screen 3'), findsOneWidget);
+    expect(find.text('Create your account'), findsOneWidget);
   });
 
   testWidgets('Log in saves the flag and opens Log in', (tester) async {
@@ -114,7 +114,7 @@ void main() {
     await _tapText(tester, 'Log in');
 
     expect(repository.seen, isTrue);
-    expect(find.text('Screen 13'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
   });
 
   testWidgets('Back from Sign up returns to Welcome', (tester) async {

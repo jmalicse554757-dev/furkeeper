@@ -43,7 +43,12 @@ String? _expected(
   required bool draft,
   required bool seen,
 }) {
-  if (location == AppPaths.splash || devPaths.contains(location)) return null;
+  if (location == AppPaths.splash ||
+      devPaths.contains(location) ||
+      location == AppPaths.legalTerms ||
+      location == AppPaths.legalPrivacy) {
+    return null;
+  }
   final bool isAuthFlow = authFlowPaths.contains(location);
   switch (status) {
     case SessionStatus.loading:
@@ -62,10 +67,61 @@ String? _expected(
 void main() {
   test('the table covers every routed screen', () {
     final List<String> locations = _allLocations();
-    // 28 routed prototype screens (32 minus 4 state widgets),
-    // My pets, Theme preview and the gallery.
-    expect(locations, hasLength(28 + 3));
-    expect(locations, containsAll(<String>[..._appScreens, ...devPaths]));
+    // 28 routed prototype screens (32 minus 4 state widgets), My pets,
+    // Theme preview, the gallery, Terms and Privacy Policy.
+    expect(locations, hasLength(28 + 5));
+    expect(
+      locations,
+      containsAll(<String>[..._appScreens, ...alwaysOpenPaths]),
+    );
+  });
+
+  test('legal pages are open in every state (linked from Consent)', () {
+    for (final SessionStatus status in SessionStatus.values) {
+      for (final String path in [AppPaths.legalTerms, AppPaths.legalPrivacy]) {
+        expect(
+          redirectFor(
+            FakeSession(status: status),
+            hasSignUpDraft: false,
+            location: path,
+          ),
+          isNull,
+          reason: '${status.name} $path',
+        );
+      }
+    }
+  });
+
+  test('ready on Consent: stays while Create account is finishing', () {
+    final FakeSession ready = FakeSession();
+    expect(
+      redirectFor(
+        ready,
+        hasSignUpDraft: true,
+        signUpFinishing: true,
+        location: AppPaths.consent,
+      ),
+      isNull,
+    );
+    expect(
+      redirectFor(
+        ready,
+        hasSignUpDraft: false,
+        signUpFinishing: false,
+        location: AppPaths.consent,
+      ),
+      AppPaths.home,
+    );
+    // finishing only matters on Consent.
+    expect(
+      redirectFor(
+        ready,
+        hasSignUpDraft: true,
+        signUpFinishing: true,
+        location: AppPaths.signUp,
+      ),
+      AppPaths.home,
+    );
   });
 
   group('every status × every route', () {

@@ -5,7 +5,11 @@ import 'package:provider/provider.dart';
 
 import 'package:furkeeper/app/router/app_router.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
+import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
+import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
+import 'package:furkeeper/data/repositories/user/user_repository.dart';
+import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository_fake.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
@@ -24,9 +28,14 @@ Future<GoRouter> pumpApp(
   SignUpDraft? signUpDraft,
   bool includeDevRoutes = true,
   OnboardingRepository? onboardingRepository,
+  AuthRepository? authRepository,
+  UserRepository? userRepository,
   bool settle = true,
 }) async {
   final SignUpDraft draft = signUpDraft ?? SignUpDraft();
+  final UserRepository users = userRepository ?? UserRepositoryFake();
+  final AuthRepository auth =
+      authRepository ?? AuthRepositoryFake(users: users);
   final GoRouter router = createAppRouter(
     session: session ?? FakeSession(),
     signUpDraft: draft,
@@ -42,6 +51,8 @@ Future<GoRouter> pumpApp(
           value: onboardingRepository ?? OnboardingRepositoryFake(seen: true),
         ),
         Provider<PetRepository>(create: (_) => PetRepositoryFake()),
+        Provider<UserRepository>.value(value: users),
+        Provider<AuthRepository>.value(value: auth),
         ChangeNotifierProvider<SignUpDraft>.value(value: draft),
       ],
       child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),

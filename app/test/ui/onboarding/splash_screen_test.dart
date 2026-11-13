@@ -92,7 +92,7 @@ void main() {
         tester,
         session: FakeSession(status: SessionStatus.signedOut),
       );
-      expect(find.text('Screen 13'), findsOneWidget);
+      expect(find.text('Welcome back'), findsOneWidget);
     });
 
     testWidgets('needsConsent → Consent', (tester) async {
@@ -100,7 +100,7 @@ void main() {
         tester,
         session: FakeSession(status: SessionStatus.needsConsent),
       );
-      expect(find.text('Screen 4'), findsOneWidget);
+      expect(find.text('Your privacy'), findsOneWidget);
     });
 
     testWidgets('ready → Home', (tester) async {
