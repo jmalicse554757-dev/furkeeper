@@ -10,6 +10,7 @@ import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/ui/auth/consent_screen.dart';
 import 'package:furkeeper/ui/auth/forgot_password_screen.dart';
 import 'package:furkeeper/ui/auth/log_in_screen.dart';
+import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/auth/sign_up_screen.dart';
 import 'package:furkeeper/ui/buddy/buddy_playground_screen.dart';
 import 'package:furkeeper/ui/buddy/choose_buddy_screen.dart';
@@ -17,6 +18,7 @@ import 'package:furkeeper/ui/clinics/allow_location_screen.dart';
 import 'package:furkeeper/ui/clinics/clinic_details_screen.dart';
 import 'package:furkeeper/ui/clinics/vet_map_screen.dart';
 import 'package:furkeeper/ui/core/app_shell.dart';
+import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/core/theme_preview_screen.dart';
 import 'package:furkeeper/ui/dev/screen_gallery_screen.dart';
 import 'package:furkeeper/ui/guide/guide_article_screen.dart';
@@ -47,18 +49,25 @@ GoRoute _page(String path, String name, Widget screen) {
   return GoRoute(path: path, name: name, builder: (_, _) => screen);
 }
 
-/// Builds the app router. Screens with the tab bar live in the shell; all
-/// others are full-screen and opened with `push`.
+/// Builds the app router. Create it once (it listens to the session).
+/// Screens with the tab bar live in the shell; all others are full-screen
+/// and opened with `push`.
 ///
 /// [splashMinDisplay] is only changed by tests.
 GoRouter createAppRouter({
-  RouteGuards guards = const StubRouteGuards(),
+  required SessionState session,
+  required SignUpDraft signUpDraft,
   bool includeDevRoutes = kDebugMode,
   Duration splashMinDisplay = SplashViewModel.defaultMinDisplay,
 }) {
   return GoRouter(
     initialLocation: AppPaths.splash,
-    redirect: (_, state) => redirectForGuards(guards, state.matchedLocation),
+    refreshListenable: Listenable.merge([session, signUpDraft]),
+    redirect: (_, state) => redirectFor(
+      session,
+      hasSignUpDraft: signUpDraft.hasDraft,
+      location: state.matchedLocation,
+    ),
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (_, _, navigationShell) =>
@@ -110,10 +119,8 @@ GoRouter createAppRouter({
         path: AppPaths.splash,
         name: AppRouteNames.splash,
         builder: (_, _) => ChangeNotifierProvider(
-          create: (context) => SplashViewModel(
-            onboardingRepository: context.read<OnboardingRepository>(),
-            minDisplay: splashMinDisplay,
-          ),
+          create: (_) =>
+              SplashViewModel(session: session, minDisplay: splashMinDisplay),
           child: const SplashScreen(),
         ),
       ),

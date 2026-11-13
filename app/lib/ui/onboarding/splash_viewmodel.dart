@@ -1,22 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
-import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
+import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/utils/command.dart';
 import 'package:furkeeper/utils/result.dart';
 
-enum SplashDestination { welcome, home }
+enum SplashDestination { welcome, logIn, consent, home }
 
 /// Decides where the app goes after Splash (M1).
 ///
-/// Only reads a flag on the phone, never the network. The read and the
-/// minimum display run side by side, so the Splash lasts [minDisplay]
-/// (or [readTimeout], if longer) and never more than [maxTotal].
-/// The auth guards (2C) then send signed-out users on to Log in.
+/// Waits for both the minimum display and a known session, then picks the
+/// screen. Never touches the network itself; the session's reads decide
+/// how long "known" takes.
 class SplashViewModel extends ChangeNotifier {
   SplashViewModel({
-    required this._onboardingRepository,
+    required this._session,
     this.minDisplay = defaultMinDisplay,
-    this.readTimeout = defaultReadTimeout,
   }) {
     start = Command0<SplashDestination>(_start);
   }
@@ -24,15 +24,9 @@ class SplashViewModel extends ChangeNotifier {
   /// Long enough to see the logo and Mochi.
   static const Duration defaultMinDisplay = Duration(seconds: 2);
 
-  /// A stuck read gives up after this.
-  static const Duration defaultReadTimeout = Duration(milliseconds: 1200);
-
-  /// The Splash never stays longer than this.
-  static const Duration maxTotal = Duration(milliseconds: 2500);
-
-  final OnboardingRepository _onboardingRepository;
+  final SessionState _session;
   final Duration minDisplay;
-  final Duration readTimeout;
+  VoidCallback? _pendingListener;
 
   late final Command0<SplashDestination> start;
 
@@ -42,29 +36,42 @@ class SplashViewModel extends ChangeNotifier {
     _ => SplashDestination.welcome,
   };
 
+  static SplashDestination destinationFor(SessionState session) =>
+      switch (session.status) {
+        SessionStatus.ready => SplashDestination.home,
+        SessionStatus.needsConsent => SplashDestination.consent,
+        SessionStatus.signedOut =>
+          session.onboardingSeen
+              ? SplashDestination.logIn
+              : SplashDestination.welcome,
+        // Not reached: _start waits until the session is known.
+        SessionStatus.loading => SplashDestination.welcome,
+      };
+
   Future<Result<SplashDestination>> _start() async {
-    final (bool seen, _) = await (
-      _readSeen(),
-      Future<void>.delayed(minDisplay),
-    ).wait;
-    return Result.ok(seen ? SplashDestination.home : SplashDestination.welcome);
+    await (Future<void>.delayed(minDisplay), _sessionKnown()).wait;
+    return Result.ok(destinationFor(_session));
   }
 
-  // Any failure or a slow read shows the slides again. That is harmless,
-  // and the Splash must never hang or crash.
-  Future<bool> _readSeen() async {
-    try {
-      final Result<bool> result = await _onboardingRepository
-          .isOnboardingSeen()
-          .timeout(readTimeout);
-      return result is Ok<bool> && result.value;
-    } catch (_) {
-      return false;
+  Future<void> _sessionKnown() {
+    if (_session.status != SessionStatus.loading) return Future.value();
+    final Completer<void> known = Completer<void>();
+    void listener() {
+      if (_session.status == SessionStatus.loading) return;
+      _session.removeListener(listener);
+      _pendingListener = null;
+      known.complete();
     }
+
+    _pendingListener = listener;
+    _session.addListener(listener);
+    return known.future;
   }
 
   @override
   void dispose() {
+    final VoidCallback? listener = _pendingListener;
+    if (listener != null) _session.removeListener(listener);
     start.dispose();
     super.dispose();
   }

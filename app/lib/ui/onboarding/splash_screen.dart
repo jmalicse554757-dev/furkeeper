@@ -48,12 +48,12 @@ class _SplashScreenState extends State<SplashScreen> {
     // The screen can close while the flag is read (back button, gallery).
     if (!mounted) return;
 
-    switch (viewModel.destination) {
-      case SplashDestination.home:
-        context.goNamed(AppRouteNames.home);
-      case SplashDestination.welcome:
-        context.goNamed(AppRouteNames.welcome);
-    }
+    context.goNamed(switch (viewModel.destination) {
+      SplashDestination.home => AppRouteNames.home,
+      SplashDestination.consent => AppRouteNames.consent,
+      SplashDestination.logIn => AppRouteNames.logIn,
+      SplashDestination.welcome => AppRouteNames.welcome,
+    });
   }
 
   @override

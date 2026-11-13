@@ -1,19 +1,67 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
+import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
+import 'package:furkeeper/data/repositories/auth/auth_repository_firebase.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository_local.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
+import 'package:furkeeper/data/repositories/user/user_repository.dart';
+import 'package:furkeeper/data/repositories/user/user_repository_firestore.dart';
+import 'package:furkeeper/data/services/auth_service.dart';
+import 'package:furkeeper/data/services/google_sign_in_service.dart';
 import 'package:furkeeper/data/services/local_prefs_service.dart';
+import 'package:furkeeper/data/services/user_firestore_service.dart';
+import 'package:furkeeper/ui/auth/sign_up_draft.dart';
+import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
 
-/// App-wide services and repositories. ViewModels are created per screen,
-/// in the router.
-List<SingleChildWidget> get appProviders => [
+/// App-wide services, repositories and session state, wired to the real
+/// Firebase project of the flavor. Tests use fakes instead.
+///
+/// [googleSignIn] is created and initialized once in the flavor's main.
+/// Screen ViewModels are created per screen, in the router.
+List<SingleChildWidget> appProviders({
+  required GoogleSignInService googleSignIn,
+}) => [
+  // Services: one per outside system.
   Provider<LocalPrefsService>(create: (_) => LocalPrefsService()),
+  Provider<AuthService>(
+    create: (_) => FirebaseAuthService(FirebaseAuth.instance),
+  ),
+  Provider<GoogleSignInService>.value(value: googleSignIn),
+  Provider<UserFirestoreService>(
+    create: (_) => FirestoreUserService(FirebaseFirestore.instance),
+  ),
+
+  // Repositories.
   Provider<OnboardingRepository>(
     create: (context) =>
         OnboardingRepositoryLocal(prefs: context.read<LocalPrefsService>()),
   ),
+  Provider<UserRepository>(
+    create: (context) =>
+        UserRepositoryFirestore(service: context.read<UserFirestoreService>()),
+  ),
+  Provider<AuthRepository>(
+    create: (context) => AuthRepositoryFirebase(
+      auth: context.read<AuthService>(),
+      google: context.read<GoogleSignInService>(),
+      users: context.read<UserRepository>(),
+    ),
+  ),
   Provider<PetRepository>(create: (_) => PetRepositoryFake()),
+
+  // App-wide state.
+  ChangeNotifierProvider<SessionViewModel>(
+    lazy: false,
+    create: (context) => SessionViewModel(
+      authRepository: context.read<AuthRepository>(),
+      userRepository: context.read<UserRepository>(),
+      onboardingRepository: context.read<OnboardingRepository>(),
+    ),
+  ),
+  ChangeNotifierProvider<SignUpDraft>(create: (_) => SignUpDraft()),
 ];
