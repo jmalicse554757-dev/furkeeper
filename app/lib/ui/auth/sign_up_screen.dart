@@ -87,7 +87,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     controller: _name,
                     hint: 'Juan Dela Cruz',
                     errorText: _viewModel.nameError,
-                    maxLength: Validators.maxNameLength,
+                    maxUtf16Units: Validators.maxNameLength,
                     textCapitalization: TextCapitalization.words,
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.name],

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:furkeeper/utils/text_limits.dart';
 
 import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
@@ -20,7 +20,7 @@ class AppTextField extends StatefulWidget {
     this.textInputAction,
     this.autofillHints,
     this.obscure = false,
-    this.maxLength,
+    this.maxUtf16Units,
     this.textCapitalization = TextCapitalization.none,
     this.onSubmitted,
     this.onChanged,
@@ -37,8 +37,9 @@ class AppTextField extends StatefulWidget {
   final Iterable<String>? autofillHints;
   final bool obscure;
 
-  /// Hard limit without a visible counter.
-  final int? maxLength;
+  /// Hard limit in UTF-16 units (= Rules size()), cut at whole characters,
+  /// with no visible counter. Use it for every field the Rules limit.
+  final int? maxUtf16Units;
   final TextCapitalization textCapitalization;
   final ValueChanged<String>? onSubmitted;
   final ValueChanged<String>? onChanged;
@@ -61,7 +62,7 @@ class _AppTextFieldState extends State<AppTextField> {
 
   @override
   Widget build(BuildContext context) {
-    final int? maxLength = widget.maxLength;
+    final int? maxUnits = widget.maxUtf16Units;
     // TalkBack reads the label on the field itself (the visible label is
     // excluded so it isn't read twice).
     return Column(
@@ -92,8 +93,8 @@ class _AppTextFieldState extends State<AppTextField> {
             onSubmitted: widget.onSubmitted,
             onChanged: widget.onChanged,
             inputFormatters: [
-              if (maxLength != null)
-                LengthLimitingTextInputFormatter(maxLength),
+              if (maxUnits != null)
+                Utf16LengthLimitingFormatter(maxUnits),
             ],
             style: AppTextStyles.body,
             decoration: InputDecoration(
