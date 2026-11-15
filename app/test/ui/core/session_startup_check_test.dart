@@ -98,9 +98,7 @@ void main() {
       expect(backend.authService.calls, isNot(contains('reload')));
     });
 
-    testWidgets('a stuck reload holds the Splash at most 3 s', (
-      tester,
-    ) async {
+    testWidgets('a stuck reload holds the Splash at most 3 s', (tester) async {
       final TestBackend backend = _rememberedUser();
       backend.authService.reloadGate = Completer<void>();
       final SessionViewModel session = backend.session();

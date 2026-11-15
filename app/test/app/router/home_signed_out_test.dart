@@ -117,9 +117,7 @@ void main() {
     expect(paths, isNot(contains(AppPaths.home)));
   });
 
-  testWidgets('debug gallery "Sign out (debug)" → Log in (Q3)', (
-    tester,
-  ) async {
+  testWidgets('debug gallery "Sign out (debug)" → Log in (Q3)', (tester) async {
     final UserRepositoryFake users = UserRepositoryFake(
       profiles: {
         'u1': UserProfile(
