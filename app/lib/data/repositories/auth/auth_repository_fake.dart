@@ -28,6 +28,11 @@ class AuthRepositoryFake implements AuthRepository {
   /// While set, calls wait for it (to see busy states in tests).
   Completer<void>? gate;
 
+  /// While set, [signUpWithEmail] waits for it AFTER the profile is saved,
+  /// like the real verification email's network delay: the session can turn
+  /// ready while Create account is still running.
+  Completer<void>? gateAfterProfile;
+
   /// How many times each method was called.
   final Map<String, int> calls = {};
 
@@ -78,13 +83,16 @@ class AuthRepositoryFake implements AuthRepository {
     );
     _accounts[key] = (password: password, user: user);
     _set(user);
-    return _users.createProfileWithConsent(
+    final Result<void> saved = await _users.createProfileWithConsent(
       uid: user.uid,
       name: user.displayName!,
       email: key,
       terms: terms,
       dataProcessing: dataProcessing,
     );
+    final Completer<void>? afterProfile = gateAfterProfile;
+    if (saved is Ok<void> && afterProfile != null) await afterProfile.future;
+    return saved;
   }
 
   @override
