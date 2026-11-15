@@ -41,7 +41,10 @@ class _FurKeeperAppState extends State<FurKeeperApp> {
   }
 
   void _logRoute() {
-    final String path = _router.routerDelegate.currentConfiguration.uri.path;
+    // The top page, including pushed ones (uri keeps the base page).
+    final RouteMatchList routes = _router.routerDelegate.currentConfiguration;
+    if (routes.isEmpty) return;
+    final String path = routes.last.matchedLocation;
     if (path == _loggedPath) return;
     _loggedPath = path;
     debugPrint('Route: $path');
