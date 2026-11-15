@@ -146,6 +146,158 @@ void main() {
     }
   });
 
+  group('guardLocation: judge the page on screen', () {
+    test('a refresh of the current pages judges the top (pushed) page', () {
+      // Log in → Sign up → Consent: go_router re-checks "/log-in".
+      expect(
+        guardLocation(
+          requested: AppPaths.logIn,
+          currentBase: AppPaths.logIn,
+          currentPages: [AppPaths.logIn, AppPaths.signUp, AppPaths.consent],
+        ),
+        AppPaths.consent,
+      );
+      expect(
+        guardLocation(
+          requested: AppPaths.welcome,
+          currentBase: AppPaths.welcome,
+          currentPages: [AppPaths.welcome, AppPaths.signUp],
+        ),
+        AppPaths.signUp,
+      );
+    });
+
+    test('legal and debug pages on top: the page under them decides', () {
+      // Home → gallery: Home is judged (sign out still leaves Home).
+      expect(
+        guardLocation(
+          requested: AppPaths.home,
+          currentBase: AppPaths.home,
+          currentPages: [AppPaths.home, AppPaths.gallery],
+        ),
+        AppPaths.home,
+      );
+      // Consent → Terms: Consent is judged.
+      expect(
+        guardLocation(
+          requested: AppPaths.logIn,
+          currentBase: AppPaths.logIn,
+          currentPages: [
+            AppPaths.logIn,
+            AppPaths.signUp,
+            AppPaths.consent,
+            AppPaths.legalTerms,
+          ],
+        ),
+        AppPaths.consent,
+      );
+      // Only always-open pages: the top one.
+      expect(
+        guardLocation(
+          requested: AppPaths.gallery,
+          currentBase: AppPaths.gallery,
+          currentPages: [AppPaths.gallery, AppPaths.themePreview],
+        ),
+        AppPaths.themePreview,
+      );
+    });
+
+    test('a navigation to a new page judges that page', () {
+      expect(
+        guardLocation(
+          requested: AppPaths.consent,
+          currentBase: AppPaths.logIn,
+          currentPages: [AppPaths.logIn, AppPaths.signUp],
+        ),
+        AppPaths.consent,
+      );
+      expect(
+        guardLocation(
+          requested: '/pets/demo',
+          currentBase: AppPaths.home,
+          currentPages: [AppPaths.home],
+        ),
+        '/pets/demo',
+      );
+    });
+
+    test('no pages yet (app start) → the requested page', () {
+      expect(
+        guardLocation(requested: AppPaths.splash, currentBase: null),
+        AppPaths.splash,
+      );
+    });
+
+    test('decisions on a refresh use the top page', () {
+      String? refresh(
+        SessionStatus status,
+        List<String> pages, {
+        bool draft = false,
+        bool finishing = false,
+      }) => redirectFor(
+        FakeSession(status: status),
+        hasSignUpDraft: draft,
+        signUpFinishing: finishing,
+        location: guardLocation(
+          requested: pages.first,
+          currentBase: pages.first,
+          currentPages: pages,
+        ),
+      );
+
+      // Ready while Create account runs on a pushed Consent: stay
+      // (from both bases).
+      for (final String base in [AppPaths.logIn, AppPaths.welcome]) {
+        expect(
+          refresh(
+            SessionStatus.ready,
+            [base, AppPaths.signUp, AppPaths.consent],
+            draft: true,
+            finishing: true,
+          ),
+          isNull,
+        );
+      }
+      // Ready on a pushed Consent, not finishing: Home.
+      expect(
+        refresh(SessionStatus.ready, [
+          AppPaths.logIn,
+          AppPaths.signUp,
+          AppPaths.consent,
+        ], draft: true),
+        AppPaths.home,
+      );
+      // Ready on a pushed Sign up: Home.
+      expect(
+        refresh(SessionStatus.ready, [AppPaths.logIn, AppPaths.signUp]),
+        AppPaths.home,
+      );
+      // Signed out on a pushed Sign up: stay.
+      expect(
+        refresh(SessionStatus.signedOut, [AppPaths.logIn, AppPaths.signUp]),
+        isNull,
+      );
+      // Signed out on a pushed Consent with a draft: stay.
+      expect(
+        refresh(SessionStatus.signedOut, [
+          AppPaths.welcome,
+          AppPaths.consent,
+        ], draft: true),
+        isNull,
+      );
+      // Signed out on a pushed Consent with no draft: away.
+      expect(
+        refresh(SessionStatus.signedOut, [AppPaths.welcome, AppPaths.consent]),
+        AppPaths.logIn,
+      );
+      // Signed out on Home under the debug gallery: Log in.
+      expect(
+        refresh(SessionStatus.signedOut, [AppPaths.home, AppPaths.gallery]),
+        AppPaths.logIn,
+      );
+    });
+  });
+
   group('spot checks', () {
     String? go(
       SessionStatus status,

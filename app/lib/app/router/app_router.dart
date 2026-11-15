@@ -56,6 +56,15 @@ GoRoute _page(String path, String name, Widget screen) {
   return GoRoute(path: path, name: name, builder: (_, _) => screen);
 }
 
+/// Every page location in [matches], base first, top (pushed) last.
+List<String> _pageLocations(List<RouteMatchBase> matches) => [
+  for (final RouteMatchBase match in matches)
+    if (match is ShellRouteMatch)
+      ..._pageLocations(match.matches)
+    else
+      match.matchedLocation,
+];
+
 /// Builds the app router. Create it once (it listens to the session).
 /// Screens with the tab bar live in the shell; all others are full-screen
 /// and opened with `push`.
@@ -70,7 +79,19 @@ GoRouter createAppRouter({
   bool logRoutes = false,
   Duration splashMinDisplay = SplashViewModel.defaultMinDisplay,
 }) {
-  return GoRouter(
+  // The redirect reads the router's own current pages (see guardLocation).
+  GoRouter? self;
+  String location(GoRouterState state) {
+    final RouteMatchList? current = self?.routerDelegate.currentConfiguration;
+    if (current == null || current.isEmpty) return state.matchedLocation;
+    return guardLocation(
+      requested: state.matchedLocation,
+      currentBase: current.uri.path,
+      currentPages: _pageLocations(current.matches),
+    );
+  }
+
+  return self = GoRouter(
     initialLocation: AppPaths.splash,
     debugLogDiagnostics: logRoutes,
     refreshListenable: Listenable.merge([session, signUpDraft]),
@@ -78,7 +99,8 @@ GoRouter createAppRouter({
       session,
       hasSignUpDraft: signUpDraft.hasDraft,
       signUpFinishing: signUpDraft.finishing,
-      location: state.matchedLocation,
+      // The page on screen, not go_router's base location (pushed pages).
+      location: location(state),
     ),
     routes: [
       StatefulShellRoute.indexedStack(

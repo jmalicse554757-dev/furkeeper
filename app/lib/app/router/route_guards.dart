@@ -23,6 +23,28 @@ const Set<String> alwaysOpenPaths = {
   ...devPaths,
 };
 
+/// The page the guards should judge.
+///
+/// When go_router re-checks the current pages (a refresh, e.g. the session
+/// changed), the redirect only gets the BASE page: for Log in → Sign up →
+/// Consent it gets "/log-in", and even `state.topRoute` is Log in (checked
+/// on go_router 18.1.4). Then the current stack ([currentPages], base
+/// first) is judged instead: its top page that isn't always open. The legal
+/// and debug pages sit on top of a flow and don't decide it (Home → gallery
+/// → sign out still leaves Home). For a real navigation (go or push to
+/// somewhere new) [requested] is already the new page.
+String guardLocation({
+  required String requested,
+  required String? currentBase,
+  List<String> currentPages = const [],
+}) {
+  if (currentPages.isEmpty || requested != currentBase) return requested;
+  for (final String page in currentPages.reversed) {
+    if (!alwaysOpenPaths.contains(page)) return page;
+  }
+  return currentPages.last;
+}
+
 /// Where to send the user instead of [location], or null to stay.
 ///
 /// - `/splash` is never redirected: the Splash moves on by itself after
