@@ -85,4 +85,27 @@ void main() {
       isA<ProfileMissing>(),
     );
   });
+
+  test(
+    'resendVerificationEmail: ok when signed in, unknown when not',
+    () async {
+      expect(
+        await auth.resendVerificationEmail(),
+        isA<Error<void>>().having(
+          (e) => (e.error as AuthException).error,
+          'error',
+          AuthError.unknown,
+        ),
+      );
+      await auth.signUpWithEmail(
+        name: 'Ana',
+        email: 'ana@example.com',
+        password: 'secret123',
+        terms: true,
+        dataProcessing: true,
+      );
+      expect(await auth.resendVerificationEmail(), isA<Ok<void>>());
+      expect(auth.calls['resendVerificationEmail'], 2);
+    },
+  );
 }

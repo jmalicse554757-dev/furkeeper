@@ -155,6 +155,16 @@ class AuthRepositoryFake implements AuthRepository {
   }
 
   @override
+  Future<Result<void>> resendVerificationEmail() async {
+    final Result<void>? stop = await _enter('resendVerificationEmail');
+    if (stop != null) return stop;
+    if (_current == null) {
+      return const Result.error(AuthException(AuthError.unknown));
+    }
+    return const Result.ok(null);
+  }
+
+  @override
   Future<Result<AppUser?>> reloadUser() async => Result.ok(_current);
 
   @override

@@ -43,6 +43,9 @@ abstract class AuthRepository {
 
   Future<Result<void>> sendPasswordReset(String email);
 
+  /// Sends the verification email again to the signed-in user (BR-04).
+  Future<Result<void>> resendVerificationEmail();
+
   /// Refreshes the user, for example after they verify their email (BR-04).
   Future<Result<AppUser?>> reloadUser();
 

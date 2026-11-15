@@ -271,6 +271,50 @@ void main() {
     });
   });
 
+  group('resendVerificationEmail', () {
+    test('sends the email to the signed-in user', () async {
+      final TestBackend backend = TestBackend();
+      await _signUp(backend);
+      backend.authService.calls.clear();
+
+      expect(await backend.auth.resendVerificationEmail(), isA<Ok<void>>());
+      expect(backend.authService.calls, ['sendEmailVerification']);
+    });
+
+    test('too many requests → tooManyAttempts', () async {
+      final TestBackend backend = TestBackend();
+      await _signUp(backend);
+      backend.authService.failNext['sendEmailVerification'] =
+          'too-many-requests';
+
+      expect(
+        await backend.auth.resendVerificationEmail(),
+        _authError(AuthError.tooManyAttempts),
+      );
+    });
+
+    test('offline → offline', () async {
+      final TestBackend backend = TestBackend();
+      await _signUp(backend);
+      backend.authService.failNext['sendEmailVerification'] =
+          'network-request-failed';
+
+      expect(
+        await backend.auth.resendVerificationEmail(),
+        _authError(AuthError.offline),
+      );
+    });
+
+    test('nobody signed in → unknown', () async {
+      final TestBackend backend = TestBackend();
+
+      expect(
+        await backend.auth.resendVerificationEmail(),
+        _authError(AuthError.unknown),
+      );
+    });
+  });
+
   test('signOut signs out of Google and Firebase', () async {
     final TestBackend backend = TestBackend();
     final SessionViewModel session = backend.session();

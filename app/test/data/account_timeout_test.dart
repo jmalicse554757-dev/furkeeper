@@ -166,6 +166,22 @@ void main() {
     expectTimeout(action);
   });
 
+  testWidgets('resend verification stuck → timeout', (tester) async {
+    final TestBackend backend = TestBackend();
+    backend.authService.signInDirectly(
+      const AppUser(uid: 'u1', email: 'ana@example.com'),
+    );
+    backend.authService.hang.add('sendEmailVerification');
+    final Track<Result<void>> action = Track(
+      backend.auth.resendVerificationEmail(),
+    );
+
+    await tester.pump(almost);
+    expect(action.done, isFalse);
+    await tester.pump(rest);
+    expectTimeout(action);
+  });
+
   testWidgets('acceptPolicy stuck → timeout', (tester) async {
     final TestBackend backend = TestBackend();
     backend.firestore.users['u1'] = {

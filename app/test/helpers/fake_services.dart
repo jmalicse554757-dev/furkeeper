@@ -110,6 +110,10 @@ class FakeAuthService implements AuthService {
   @override
   Future<void> sendEmailVerification() async {
     _call('sendEmailVerification');
+    // Like the real service: needs a signed-in user.
+    if (_current == null) {
+      throw const ServiceException(ServiceSource.auth, 'no-current-user');
+    }
     await _maybeHang('sendEmailVerification');
   }
 

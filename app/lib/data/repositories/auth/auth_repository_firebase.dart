@@ -185,6 +185,13 @@ class AuthRepositoryFirebase implements AuthRepository {
   );
 
   @override
+  Future<Result<void>> resendVerificationEmail() => _timed(
+    'resendVerificationEmail',
+    (Deadline deadline) =>
+        _run(() => deadline.run(_auth.sendEmailVerification())),
+  );
+
+  @override
   Future<Result<AppUser?>> reloadUser() async {
     try {
       return Result.ok(await _auth.reload());
