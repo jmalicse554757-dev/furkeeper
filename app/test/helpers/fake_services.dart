@@ -20,6 +20,13 @@ class FakeAuthService implements AuthService {
   /// Method name → error code for its next call (then removed).
   final Map<String, String> failNext = {};
 
+  /// Method names whose calls are recorded but never finish (a stuck
+  /// network), for timeout tests.
+  final Set<String> hang = {};
+
+  Future<void> _maybeHang(String method) =>
+      hang.contains(method) ? Completer<void>().future : Future<void>.value();
+
   AppUser? _current;
   int _nextId = 1;
 
@@ -49,6 +56,7 @@ class FakeAuthService implements AuthService {
     String password,
   ) async {
     _call('createUser');
+    await _maybeHang('createUser');
     final String key = email.toLowerCase();
     if (_accounts.containsKey(key)) {
       throw const ServiceException(ServiceSource.auth, 'email-already-in-use');
@@ -65,6 +73,7 @@ class FakeAuthService implements AuthService {
     String password,
   ) async {
     _call('signIn');
+    await _maybeHang('signIn');
     final account = _accounts[email.toLowerCase()];
     if (account == null || account.password != password) {
       throw const ServiceException(ServiceSource.auth, 'invalid-credential');
@@ -76,6 +85,7 @@ class FakeAuthService implements AuthService {
   @override
   Future<AppUser> signInWithGoogleIdToken(String idToken) async {
     _call('signInWithGoogle');
+    await _maybeHang('signInWithGoogle');
     final AppUser? user = googleUsers[idToken];
     if (user == null) {
       throw const ServiceException(ServiceSource.auth, 'invalid-credential');
@@ -87,6 +97,7 @@ class FakeAuthService implements AuthService {
   @override
   Future<void> updateDisplayName(String name) async {
     _call('updateDisplayName');
+    await _maybeHang('updateDisplayName');
     final AppUser updated = _current!.copyWith(displayName: name);
     final String key = updated.email!;
     final account = _accounts[key];
@@ -97,11 +108,16 @@ class FakeAuthService implements AuthService {
   }
 
   @override
-  Future<void> sendEmailVerification() async => _call('sendEmailVerification');
+  Future<void> sendEmailVerification() async {
+    _call('sendEmailVerification');
+    await _maybeHang('sendEmailVerification');
+  }
 
   @override
-  Future<void> sendPasswordResetEmail(String email) async =>
-      _call('sendPasswordReset');
+  Future<void> sendPasswordResetEmail(String email) async {
+    _call('sendPasswordReset');
+    await _maybeHang('sendPasswordReset');
+  }
 
   /// While set, [reload] waits for it (a slow or stuck network).
   Completer<void>? reloadGate;
@@ -130,12 +146,17 @@ class FakeGoogleSignInService implements GoogleSignInService {
   /// A GoogleSignInExceptionCode name for the next [authenticate].
   String? failCode;
 
+  /// While set, [authenticate] waits for it (the user is still picking).
+  Completer<void>? pickerGate;
+
   @override
   Future<void> initialize() async => calls.add('initialize');
 
   @override
   Future<String> authenticate() async {
     calls.add('authenticate');
+    final Completer<void>? gate = pickerGate;
+    if (gate != null) await gate.future;
     final String? code = failCode;
     if (code != null) {
       failCode = null;
@@ -185,6 +206,12 @@ class FakeUserFirestoreService implements UserFirestoreService {
 
   /// Error code for the next write (then cleared).
   String? failNextWrite;
+
+  /// When true, writes are recorded but never finish (no server reply).
+  bool hangWrites = false;
+
+  Future<void> _maybeHang() =>
+      hangWrites ? Completer<void>().future : Future<void>.value();
 
   StreamController<UserDocSnapshot> _stream(String uid) =>
       _streams.putIfAbsent(uid, StreamController<UserDocSnapshot>.broadcast);
@@ -244,6 +271,7 @@ class FakeUserFirestoreService implements UserFirestoreService {
       ),
     );
     _maybeFail();
+    await _maybeHang();
     _addConsent(uid, version, consent);
     users[uid] = {...user, 'createdAt': DateTime.now()};
     _emitServer(uid);
@@ -266,6 +294,7 @@ class FakeUserFirestoreService implements UserFirestoreService {
       ),
     );
     _maybeFail();
+    await _maybeHang();
     _addConsent(uid, version, consent);
     users[uid] = {...?users[uid], ...userUpdate};
     _emitServer(uid);

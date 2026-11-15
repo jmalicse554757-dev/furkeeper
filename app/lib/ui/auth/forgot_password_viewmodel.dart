@@ -10,7 +10,7 @@ import 'package:furkeeper/utils/validators.dart';
 
 /// Screen 14. Never tells whether an account exists (enumeration
 /// protection, 15.4 #5): every result shows the same Sent state, except
-/// offline and too many attempts, where nothing was sent.
+/// offline, too many attempts and timeout, where we can't say it was sent.
 class ForgotPasswordViewModel extends ChangeNotifier {
   ForgotPasswordViewModel({
     required this._authRepository,
@@ -80,11 +80,14 @@ class ForgotPasswordViewModel extends ChangeNotifier {
     return const Result.ok(null);
   }
 
-  /// Only offline and too many attempts stop: nothing was sent. Any other
-  /// error (for example no such user) looks exactly like success.
+  /// Only offline, too many attempts and timeout stop: nothing was (surely)
+  /// sent. Any other error (for example no such user) looks exactly like
+  /// success.
   bool _stopsHere(Result<void> result) {
     if (result case Error(error: AuthException(:final error))) {
-      if (error == AuthError.offline || error == AuthError.tooManyAttempts) {
+      if (error == AuthError.offline ||
+          error == AuthError.tooManyAttempts ||
+          error == AuthError.timeout) {
         _error = error.message;
         notifyListeners();
         return true;

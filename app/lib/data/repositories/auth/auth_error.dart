@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:furkeeper/data/services/service_exception.dart';
+import 'package:furkeeper/utils/deadline.dart';
+import 'package:furkeeper/utils/result.dart';
 
 /// Every account error the screens need to tell apart.
 enum AuthError {
@@ -23,6 +27,10 @@ enum AuthError {
 
   /// The remembered account was deleted, disabled or expired; signed out.
   accountGone,
+
+  /// An account action took longer than [accountActionLimit]. The server
+  /// may still finish it (Decisions Log 2026-11-16).
+  timeout,
   unknown;
 
   /// The text to show, or null when nothing should be shown.
@@ -37,6 +45,7 @@ enum AuthError {
     missingConsent => 'Please tick both required boxes.',
     profileNotLoaded => 'Still loading your account. Please try again.',
     accountGone => 'Please log in again.',
+    timeout => 'This is taking too long. Check your connection and try again.',
     unknown => 'Something went wrong. Please try again.',
   };
 }
@@ -86,3 +95,26 @@ AuthException authExceptionFor(Object error) => switch (error) {
   ServiceException() => AuthException(authErrorFor(error)),
   _ => const AuthException(AuthError.unknown),
 };
+
+/// How long sign up, log in, Google sign-in (after the picker), consent,
+/// password reset and resend may take before the app gives up.
+const Duration accountActionLimit = Duration(seconds: 30);
+
+/// Runs [body] with one [Deadline] of [limit]. When it runs out the action
+/// returns [AuthError.timeout] and its busy state ends. Logs the action
+/// name only (15.7).
+Future<Result<T>> timedAccountAction<T>(
+  String action,
+  Duration limit,
+  Future<Result<T>> Function(Deadline deadline) body,
+) async {
+  final Deadline deadline = Deadline(limit);
+  try {
+    return await body(deadline);
+  } on TimeoutException {
+    debugPrint('Auth action timed out ($action)');
+    return const Result.error(AuthException(AuthError.timeout));
+  } finally {
+    deadline.cancel();
+  }
+}

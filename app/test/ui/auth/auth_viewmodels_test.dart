@@ -296,6 +296,8 @@ void main() {
       AuthError.wrongCredentials: 'Email or password is wrong.',
       AuthError.tooManyAttempts: AuthError.tooManyAttempts.message,
       AuthError.offline: AuthError.offline.message,
+      AuthError.timeout:
+          'This is taking too long. Check your connection and try again.',
     };
     messages.forEach((error, text) {
       test('${error.name} → "$text"', () async {
@@ -333,6 +335,7 @@ void main() {
     for (final AuthError error in [
       AuthError.offline,
       AuthError.tooManyAttempts,
+      AuthError.timeout,
     ]) {
       test('${error.name} stays on Ask with a message', () async {
         auth.failNext = error;

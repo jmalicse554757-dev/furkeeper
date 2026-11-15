@@ -8,12 +8,20 @@ import 'package:furkeeper/data/repositories/user/user_firestore_mapping.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/data/services/service_exception.dart';
 import 'package:furkeeper/data/services/user_firestore_service.dart';
+import 'package:furkeeper/utils/deadline.dart';
 import 'package:furkeeper/utils/result.dart';
 
 class UserRepositoryFirestore implements UserRepository {
-  UserRepositoryFirestore({required this._service});
+  UserRepositoryFirestore({
+    required this._service,
+    this.actionLimit = accountActionLimit,
+  });
 
   final UserFirestoreService _service;
+
+  /// Time budget for [acceptPolicy] (30 s; tests may change it). Sign-up's
+  /// batch is timed by the auth repository that calls it.
+  final Duration actionLimit;
 
   /// The latest profile seen per uid, for [acceptPolicy] (no extra read,
   /// works offline).
@@ -102,16 +110,24 @@ class UserRepositoryFirestore implements UserRepository {
       crash: current.settings.crash,
       tips: current.settings.tips,
     );
-    try {
-      await _service.acceptPolicy(
-        uid: uid,
-        version: currentPolicyVersion,
-        consent: consentToMap(choices),
-        userUpdate: {UserFields.policyVersion: currentPolicyVersion},
-      );
-      return const Result.ok(null);
-    } on ServiceException catch (error) {
-      return Result.error(authExceptionFor(error));
-    }
+    // On timeout Firestore keeps the write queued; the local cache already
+    // shows the new version, so the session moves on and it syncs later.
+    return timedAccountAction('acceptPolicy', actionLimit, (
+      Deadline deadline,
+    ) async {
+      try {
+        await deadline.run(
+          _service.acceptPolicy(
+            uid: uid,
+            version: currentPolicyVersion,
+            consent: consentToMap(choices),
+            userUpdate: {UserFields.policyVersion: currentPolicyVersion},
+          ),
+        );
+        return const Result.ok(null);
+      } on ServiceException catch (error) {
+        return Result.error(authExceptionFor(error));
+      }
+    });
   }
 }
