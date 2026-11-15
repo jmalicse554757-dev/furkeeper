@@ -19,6 +19,7 @@ import 'package:furkeeper/ui/auth/forgot_password_screen.dart';
 import 'package:furkeeper/ui/auth/log_in_screen.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/auth/sign_up_screen.dart';
+import 'package:furkeeper/ui/auth/verify_email_sheet.dart';
 import 'package:furkeeper/ui/buddy/buddy_playground_screen.dart';
 import 'package:furkeeper/ui/buddy/choose_buddy_screen.dart';
 import 'package:furkeeper/ui/clinics/allow_location_screen.dart';
@@ -221,7 +222,14 @@ GoRouter createAppRouter({
         AppRouteNames.legalPrivacy,
         const LegalScreen(document: LegalDocument.privacy),
       ),
-      _page(AppPaths.addPet, AppRouteNames.addPet, const AddPetScreen()),
+      GoRoute(
+        path: AppPaths.addPet,
+        name: AppRouteNames.addPet,
+        builder: (_, state) => AddPetScreen(
+          // In `extra`, not the URL: shows once, never in the route log.
+          showVerifyEmail: state.extra is VerifyEmailPrompt,
+        ),
+      ),
       _page(
         AppPaths.addRecord,
         AppRouteNames.addRecord,

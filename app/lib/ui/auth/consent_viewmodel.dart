@@ -110,13 +110,10 @@ class ConsentViewModel extends ChangeNotifier {
   Future<Result<void>> _run() {
     switch (consentCase) {
       case ConsentCase.emailSignUp:
-        // A retry after a failed batch: the account already exists.
+        // A retry after a failed or timed-out batch: the account already
+        // exists, but its verification email was never sent.
         if (_authRepository.currentUser != null) {
-          return _authRepository.completeProfile(
-            draftName: _draft.name,
-            terms: _terms,
-            dataProcessing: _dataProcessing,
-          );
+          return _retryEmailSignUp();
         }
         return _authRepository.signUpWithEmail(
           name: _draft.name ?? '',
@@ -143,6 +140,19 @@ class ConsentViewModel extends ChangeNotifier {
           dataProcessing: _dataProcessing,
         );
     }
+  }
+
+  Future<Result<void>> _retryEmailSignUp() async {
+    final Result<void> result = await _authRepository.completeProfile(
+      draftName: _draft.name,
+      terms: _terms,
+      dataProcessing: _dataProcessing,
+    );
+    if (result is Ok<void>) {
+      // Not awaited: Add pet opens now; the sheet's Resend covers a failure.
+      unawaited(_authRepository.resendVerificationEmail());
+    }
+    return result;
   }
 
   /// Call after navigating away on success: drops the draft (password

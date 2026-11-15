@@ -7,8 +7,9 @@ import 'package:furkeeper/data/models/user_profile.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository_fake.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
-import 'package:furkeeper/ui/auth/consent_screen.dart';
+import 'package:furkeeper/data/repositories/auth/auth_error.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
+import 'package:furkeeper/ui/auth/verify_email_sheet.dart';
 import 'package:furkeeper/ui/core/google_button.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
 
@@ -68,9 +69,8 @@ Future<void> _tickBothAndSubmit(WidgetTester tester, String button) async {
 }
 
 void main() {
-  testWidgets('Welcome → Sign up → Consent → Add pet; draft gone', (
-    tester,
-  ) async {
+  testWidgets('Welcome → Sign up → Consent → Add pet + Verify your email; '
+      'draft gone', (tester) async {
     final _App app = _App();
     await app.pump(tester);
     expect(
@@ -93,13 +93,45 @@ void main() {
     await _tickBothAndSubmit(tester, 'Create account');
 
     expect(find.text('Screen 5'), findsOneWidget); // Add first pet
-    expect(find.text(ConsentScreen.verifySnack), findsOneWidget);
+    expect(find.text(VerifyEmailSheet.title), findsOneWidget);
+    expect(
+      find.textContaining('ana@example.com', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.byType(SnackBar), findsNothing); // the old snackbar is gone
     expect(app.draft.hasDraft, isFalse);
     expect(app.draft.finishing, isFalse);
     final UserProfile profile = app.users.profileOf(app.auth.currentUser!.uid)!;
     expect(profile.name, 'Ana Cruz');
     expect(profile.settings.tips, isFalse);
     expect(profile.settings.crash, isFalse);
+
+    await _tap(tester, find.text(VerifyEmailSheet.okLabel));
+    expect(find.text(VerifyEmailSheet.title), findsNothing);
+    expect(find.text('Screen 5'), findsOneWidget);
+  });
+
+  testWidgets('email sign-up whose batch failed: the retry sends the '
+      'verification email and shows the sheet', (tester) async {
+    final _App app = _App(onboardingSeen: true);
+    await app.pump(tester);
+    await _tap(tester, find.text('Create account')); // from Log in
+    await tester.enterText(_field('Full name'), 'Ana Cruz');
+    await tester.enterText(_field('Email'), 'ana@example.com');
+    await tester.enterText(_field('Password'), 'secret123');
+    await _tap(tester, find.text('Continue'));
+
+    app.users.failNextWrite = AuthError.offline;
+    await _tickBothAndSubmit(tester, 'Create account');
+    expect(find.text(AuthError.offline.message!), findsOneWidget);
+    expect(app.auth.currentUser, isNotNull); // account made, no profile
+
+    await _tap(tester, find.text('Create account'));
+
+    expect(find.text('Screen 5'), findsOneWidget);
+    expect(find.text(VerifyEmailSheet.title), findsOneWidget);
+    expect(app.auth.calls['completeProfile'], 1);
+    expect(app.auth.calls['resendVerificationEmail'], 1);
   });
 
   testWidgets('Back from Consent keeps the typed values', (tester) async {
@@ -134,7 +166,8 @@ void main() {
     await _tickBothAndSubmit(tester, 'Create account');
 
     expect(find.text('Screen 5'), findsOneWidget);
-    expect(find.text(ConsentScreen.verifySnack), findsNothing);
+    expect(find.text(VerifyEmailSheet.title), findsNothing);
+    expect(app.auth.calls['resendVerificationEmail'], isNull);
     expect(app.users.profileOf('g1')!.name, 'Maria');
   });
 

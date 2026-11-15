@@ -8,8 +8,8 @@ import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository_fake.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
-import 'package:furkeeper/ui/auth/consent_screen.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
+import 'package:furkeeper/ui/auth/verify_email_sheet.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
 
@@ -171,7 +171,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Screen 5'), findsOneWidget);
-        expect(find.text(ConsentScreen.verifySnack), findsOneWidget);
+        expect(find.text(VerifyEmailSheet.title), findsOneWidget);
         expect(draft.hasDraft, isFalse);
         expect(draft.finishing, isFalse);
       });
