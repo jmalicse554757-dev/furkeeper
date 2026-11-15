@@ -1,10 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 
 import 'package:furkeeper/data/repositories/auth/auth_error.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/utils/command.dart';
+import 'package:furkeeper/utils/resend_cooldown.dart';
 import 'package:furkeeper/utils/result.dart';
 import 'package:furkeeper/utils/validators.dart';
 
@@ -15,15 +14,17 @@ class ForgotPasswordViewModel extends ChangeNotifier {
   ForgotPasswordViewModel({
     required this._authRepository,
     this.cooldown = defaultCooldown,
-  }) {
+  }) : _cooldown = ResendCooldown(length: cooldown) {
     send = Command1<void, String>(_send);
     resend = Command0<void>(_resend);
+    _cooldown.addListener(notifyListeners);
   }
 
-  static const Duration defaultCooldown = Duration(seconds: 60);
+  static const Duration defaultCooldown = ResendCooldown.defaultLength;
 
   final AuthRepository _authRepository;
   final Duration cooldown;
+  final ResendCooldown _cooldown;
 
   late final Command1<void, String> send;
   late final Command0<void> resend;
@@ -31,19 +32,19 @@ class ForgotPasswordViewModel extends ChangeNotifier {
   String? _sentTo;
   String? _emailError;
   String? _error;
-  bool _sentAgain = false;
-  int _secondsLeft = 0;
-  Timer? _timer;
 
   /// Non-null once the Sent state shows.
   String? get sentTo => _sentTo;
   bool get isSent => _sentTo != null;
   String? get emailError => _emailError;
   String? get error => _error;
-  bool get sentAgain => _sentAgain;
+  bool get sentAgain => _cooldown.sentAgain;
 
   /// Seconds until Resend works again; 0 when it does.
-  int get secondsLeft => _secondsLeft;
+  int get secondsLeft => _cooldown.secondsLeft;
+
+  /// "Resend in 59 s", "Sent again · Resend in 59 s", or ''.
+  String get resendStatus => _cooldown.status;
 
   Future<Result<void>> _send(String email) async {
     _emailError = Validators.email(email);
@@ -60,23 +61,20 @@ class ForgotPasswordViewModel extends ChangeNotifier {
     if (_stopsHere(result)) return result;
 
     _sentTo = address;
-    _startCooldown();
-    notifyListeners();
+    _cooldown.start();
     return const Result.ok(null);
   }
 
   Future<Result<void>> _resend() async {
     final String? address = _sentTo;
-    if (address == null || _secondsLeft > 0) return const Result.ok(null);
+    if (address == null || _cooldown.active) return const Result.ok(null);
     _error = null;
     final Result<void> result = await _authRepository.sendPasswordReset(
       address,
     );
     if (_stopsHere(result)) return result;
 
-    _sentAgain = true;
-    _startCooldown();
-    notifyListeners();
+    _cooldown.start(again: true);
     return const Result.ok(null);
   }
 
@@ -96,22 +94,11 @@ class ForgotPasswordViewModel extends ChangeNotifier {
     return false;
   }
 
-  void _startCooldown() {
-    _timer?.cancel();
-    _secondsLeft = cooldown.inSeconds;
-    _timer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
-      _secondsLeft--;
-      if (_secondsLeft <= 0) {
-        _secondsLeft = 0;
-        timer.cancel();
-      }
-      notifyListeners();
-    });
-  }
-
   @override
   void dispose() {
-    _timer?.cancel();
+    _cooldown
+      ..removeListener(notifyListeners)
+      ..dispose();
     send.dispose();
     resend.dispose();
     super.dispose();

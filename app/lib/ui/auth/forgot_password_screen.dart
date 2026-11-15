@@ -91,9 +91,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     final String? error = _viewModel.error;
     final int seconds = _viewModel.secondsLeft;
-    final String status = seconds > 0
-        ? '${_viewModel.sentAgain ? 'Sent again · ' : ''}Resend in $seconds s'
-        : '';
+    final String status = _viewModel.resendStatus;
 
     return [
       const SizedBox(height: AppSpacing.s24),
