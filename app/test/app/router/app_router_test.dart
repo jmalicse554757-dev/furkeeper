@@ -19,6 +19,7 @@ const Map<int, String> _builtScreenText = {
   2: "Your pet's vet booklet, now in your pocket",
   3: 'Create your account',
   4: 'Your privacy',
+  5: 'Add a pet', // the gallery opens the normal mode
   13: 'Welcome back',
   14: 'Forgot password?',
 };

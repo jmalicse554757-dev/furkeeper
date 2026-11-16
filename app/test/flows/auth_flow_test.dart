@@ -92,7 +92,7 @@ void main() {
 
     await _tickBothAndSubmit(tester, 'Create account');
 
-    expect(find.text('Screen 5'), findsOneWidget); // Add first pet
+    expect(find.text('Add your first pet'), findsOneWidget);
     expect(find.text(VerifyEmailSheet.title), findsOneWidget);
     expect(
       find.textContaining('ana@example.com', findRichText: true),
@@ -108,7 +108,7 @@ void main() {
 
     await _tap(tester, find.text(VerifyEmailSheet.okLabel));
     expect(find.text(VerifyEmailSheet.title), findsNothing);
-    expect(find.text('Screen 5'), findsOneWidget);
+    expect(find.text('Add your first pet'), findsOneWidget);
   });
 
   testWidgets('email sign-up whose batch failed: the retry sends the '
@@ -128,7 +128,7 @@ void main() {
 
     await _tap(tester, find.text('Create account'));
 
-    expect(find.text('Screen 5'), findsOneWidget);
+    expect(find.text('Add your first pet'), findsOneWidget);
     expect(find.text(VerifyEmailSheet.title), findsOneWidget);
     expect(app.auth.calls['completeProfile'], 1);
     expect(app.auth.calls['resendVerificationEmail'], 1);
@@ -165,7 +165,7 @@ void main() {
 
     await _tickBothAndSubmit(tester, 'Create account');
 
-    expect(find.text('Screen 5'), findsOneWidget);
+    expect(find.text('Add your first pet'), findsOneWidget);
     expect(find.text(VerifyEmailSheet.title), findsNothing);
     expect(app.auth.calls['resendVerificationEmail'], isNull);
     expect(app.users.profileOf('g1')!.name, 'Maria');

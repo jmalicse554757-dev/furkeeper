@@ -8,7 +8,7 @@ import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/ui/auth/consent_viewmodel.dart';
-import 'package:furkeeper/ui/auth/verify_email_sheet.dart';
+import 'package:furkeeper/ui/pets/add_pet_screen.dart';
 import 'package:furkeeper/ui/core/auth_scaffold.dart';
 import 'package:furkeeper/ui/core/form_bits.dart';
 import 'package:furkeeper/ui/core/primary_button.dart';
@@ -77,7 +77,7 @@ class _ConsentScreenState extends State<ConsentScreen> {
       case ConsentDone.addPet:
         context.goNamed(
           AppRouteNames.addPet,
-          extra: emailSignUp ? const VerifyEmailPrompt() : null,
+          extra: AddPetFirstTime(verifyEmail: emailSignUp),
         );
       case ConsentDone.home:
         context.goNamed(AppRouteNames.home);

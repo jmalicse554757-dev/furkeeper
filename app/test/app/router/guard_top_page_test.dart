@@ -52,7 +52,7 @@ void main() {
         router.goNamed(AppRouteNames.addPet);
         draft.clear();
         await tester.pumpAndSettle();
-        expect(find.text('Screen 5'), findsOneWidget);
+        expect(find.text('Add a pet'), findsOneWidget); // no extra: normal mode
       });
     }
 
@@ -170,7 +170,7 @@ void main() {
         auth.gateAfterProfile!.complete();
         await tester.pumpAndSettle();
 
-        expect(find.text('Screen 5'), findsOneWidget);
+        expect(find.text('Add your first pet'), findsOneWidget);
         expect(find.text(VerifyEmailSheet.title), findsOneWidget);
         expect(draft.hasDraft, isFalse);
         expect(draft.finishing, isFalse);
