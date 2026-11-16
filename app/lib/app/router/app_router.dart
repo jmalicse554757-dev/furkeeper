@@ -205,11 +205,17 @@ GoRouter createAppRouter({
       GoRoute(
         path: AppPaths.forgotPassword,
         name: AppRouteNames.forgotPassword,
-        builder: (_, _) => ChangeNotifierProvider(
+        builder: (_, state) => ChangeNotifierProvider(
           create: (context) => ForgotPasswordViewModel(
             authRepository: context.read<AuthRepository>(),
           ),
-          child: const ForgotPasswordScreen(),
+          child: ForgotPasswordScreen(
+            // In `extra`, not the URL: the email never enters the route log.
+            initialEmail: switch (state.extra) {
+              ForgotPasswordPrefill(:final String email) => email,
+              _ => '',
+            },
+          ),
         ),
       ),
       _page(

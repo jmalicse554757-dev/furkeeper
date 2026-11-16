@@ -12,9 +12,21 @@ import 'package:furkeeper/ui/core/auth_scaffold.dart';
 import 'package:furkeeper/ui/core/form_bits.dart';
 import 'package:furkeeper/ui/core/primary_button.dart';
 
+/// Route `extra` for Forgot password: the email typed on Log in (trimmed).
+/// In `extra`, not the URL, so the email never shows in the route log.
+class ForgotPasswordPrefill {
+  const ForgotPasswordPrefill(this.email);
+
+  final String email;
+}
+
 /// Screen 14. Ask for the email, then the same Sent state for everyone.
 class ForgotPasswordScreen extends StatefulWidget {
-  const ForgotPasswordScreen({super.key});
+  const ForgotPasswordScreen({super.key, this.initialEmail = ''});
+
+  /// Starting text only; the field stays editable and nothing is sent
+  /// until "Send reset link".
+  final String initialEmail;
 
   @override
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
@@ -23,7 +35,9 @@ class ForgotPasswordScreen extends StatefulWidget {
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   late final ForgotPasswordViewModel _viewModel = context
       .read<ForgotPasswordViewModel>();
-  final TextEditingController _email = TextEditingController();
+  late final TextEditingController _email = TextEditingController(
+    text: widget.initialEmail,
+  );
 
   @override
   void dispose() {

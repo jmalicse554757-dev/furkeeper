@@ -6,6 +6,7 @@ import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
+import 'package:furkeeper/ui/auth/forgot_password_screen.dart';
 import 'package:furkeeper/ui/auth/log_in_viewmodel.dart';
 import 'package:furkeeper/ui/core/app_text_field.dart';
 import 'package:furkeeper/ui/core/auth_scaffold.dart';
@@ -121,7 +122,10 @@ class _LogInScreenState extends State<LogInScreen> {
                 label: 'Forgot password?',
                 onPressed: busy
                     ? null
-                    : () => context.pushNamed(AppRouteNames.forgotPassword),
+                    : () => context.pushNamed(
+                        AppRouteNames.forgotPassword,
+                        extra: ForgotPasswordPrefill(_email.text.trim()),
+                      ),
               ),
             ),
             const SizedBox(height: AppSpacing.s16),

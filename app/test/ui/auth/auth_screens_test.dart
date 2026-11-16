@@ -347,6 +347,59 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Create your account'), findsOneWidget);
     });
+
+    testWidgets('Forgot password is pre-filled with the trimmed email', (
+      tester,
+    ) async {
+      final UserRepositoryFake users = UserRepositoryFake();
+      final AuthRepositoryFake auth = AuthRepositoryFake(users: users);
+      await _open(tester, AppPaths.logIn, auth: auth, users: users);
+      await tester.enterText(_field('Email'), '  ana@example.com  ');
+
+      await _tap(tester, find.text('Forgot password?'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Send reset link'), findsOneWidget);
+      expect(_editable(tester, 'Email').controller.text, 'ana@example.com');
+      // Nothing is sent until the user taps "Send reset link".
+      expect(auth.calls['sendPasswordReset'] ?? 0, 0);
+      expect(find.text('Check your email'), findsNothing);
+    });
+
+    testWidgets('Forgot password is empty when Log in had no email', (
+      tester,
+    ) async {
+      await _open(tester, AppPaths.logIn);
+
+      await _tap(tester, find.text('Forgot password?'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Send reset link'), findsOneWidget);
+      expect(_editable(tester, 'Email').controller.text, isEmpty);
+    });
+
+    testWidgets('the pre-filled email can still be changed', (tester) async {
+      final UserRepositoryFake users = UserRepositoryFake();
+      final AuthRepositoryFake auth = AuthRepositoryFake(users: users);
+      await _open(tester, AppPaths.logIn, auth: auth, users: users);
+      await tester.enterText(_field('Email'), 'ana@example.com');
+      await _tap(tester, find.text('Forgot password?'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(_field('Email'), 'new@example.com');
+      await _tap(tester, find.text('Send reset link'));
+      await tester.pumpAndSettle();
+
+      expect(auth.calls['sendPasswordReset'], 1);
+      expect(
+        find.text(
+          'If an account exists for new@example.com, we sent a link to '
+          'set a new password.',
+        ),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 61)); // end the cooldown
+    });
   });
 
   group('Forgot password (14)', () {
