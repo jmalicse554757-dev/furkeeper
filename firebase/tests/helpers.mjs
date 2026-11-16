@@ -4,7 +4,9 @@
 import { readFileSync } from 'node:fs';
 import { before, after, beforeEach } from 'node:test';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, serverTimestamp, setDoc, setLogLevel, Timestamp } from 'firebase/firestore';
+import {
+  doc, increment, serverTimestamp, setDoc, setLogLevel, Timestamp, updateDoc, writeBatch,
+} from 'firebase/firestore';
 
 // Denied writes are expected here; don't flood the log with SDK warnings.
 setLogLevel('error');
@@ -96,6 +98,97 @@ export async function seedUser(env, user) {
     const db = ctx.firestore();
     await setDoc(doc(db, `users/${user.uid}/consents/${POLICY}`), consentData({ acceptedAt: Timestamp.now() }));
     await setDoc(doc(db, `users/${user.uid}`), userData(user, { createdAt: Timestamp.now() }));
+  });
+}
+
+/** Random-looking 20-character pet ids, like Firestore auto-ids. */
+export const PET_1 = 'Pet1aaaaaaaaaaaaaaaa';
+export const PET_2 = 'Pet2bbbbbbbbbbbbbbbb';
+export const PET_3 = 'Pet3cccccccccccccccc';
+
+/** A full pet as the app creates it (server timestamps for createdAt/updatedAt). */
+export function petData(overrides = {}) {
+  return {
+    name: 'Kaido',
+    species: 'dog',
+    breed: 'Aspin',
+    motherBreed: 'Shih Tzu',
+    fatherBreed: 'Aspin',
+    sex: 'male',
+    birthday: Timestamp.fromDate(new Date('2023-03-14T00:00:00+08:00')),
+    weightKg: 12.5,
+    allergies: 'Chicken',
+    passedAway: false,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  };
+}
+
+/** Only the required pet keys. */
+export function minimalPetData(overrides = {}) {
+  return {
+    name: 'Muning',
+    species: 'cat',
+    passedAway: false,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  };
+}
+
+/**
+ * The app's add-pet batch (BR-07): the pet + the user's counter (+1) pointing at it.
+ * `counter` overrides the user-doc update, e.g. to try a bypass.
+ */
+export function addPetBatch(db, user, petId, pet = petData(), counter = null) {
+  const batch = writeBatch(db);
+  batch.set(doc(db, `users/${user.uid}/pets/${petId}`), pet);
+  batch.update(doc(db, `users/${user.uid}`), counter ?? { petCount: increment(1), lastPetId: petId });
+  return batch.commit();
+}
+
+/** The app's delete-pet batch (BR-09): records, the pet, the counter (-1). */
+export function deletePetBatch(db, user, petId, { recordIds = [], counter = null } = {}) {
+  const batch = writeBatch(db);
+  for (const id of recordIds) {
+    batch.delete(doc(db, `users/${user.uid}/pets/${petId}/records/${id}`));
+  }
+  batch.delete(doc(db, `users/${user.uid}/pets/${petId}`));
+  batch.update(doc(db, `users/${user.uid}`), counter ?? { petCount: increment(-1), lastPetId: petId });
+  return batch.commit();
+}
+
+/**
+ * Writes a pet with Rules off and sets the user's petCount to `petCount`
+ * (test setup only). Use after seedUser.
+ */
+export async function seedPet(env, user, petId, { petCount = 1, ...overrides } = {}) {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const now = Timestamp.now();
+    await setDoc(
+      doc(db, `users/${user.uid}/pets/${petId}`),
+      petData({ createdAt: now, updatedAt: now, ...overrides }),
+    );
+    await updateDoc(doc(db, `users/${user.uid}`), { petCount, lastPetId: petId });
+  });
+}
+
+/** Sets the user's petCount with Rules off (test setup only). */
+export async function seedPetCount(env, user, petCount) {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), `users/${user.uid}`), { petCount });
+  });
+}
+
+/** Writes a health record with Rules off (records open for writes in M4). */
+export async function seedRecord(env, user, petId, recordId) {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), `users/${user.uid}/pets/${petId}/records/${recordId}`), {
+      type: 'vaccine',
+      title: 'Anti-rabies',
+    });
   });
 }
 
