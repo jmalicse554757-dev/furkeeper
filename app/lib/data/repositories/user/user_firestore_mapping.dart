@@ -9,6 +9,11 @@ abstract final class UserFields {
   static const String createdAt = 'createdAt'; // added by the service
   static const String policyVersion = 'policyVersion';
   static const String settings = 'settings';
+
+  /// BR-07 pet counter (missing = 0). Never in a new user doc; changed only
+  /// by the pet repository's add/delete batches, together with [lastPetId].
+  static const String petCount = 'petCount';
+  static const String lastPetId = 'lastPetId';
 }
 
 abstract final class SettingsFields {

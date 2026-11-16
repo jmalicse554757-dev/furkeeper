@@ -40,11 +40,39 @@ void main() {
       policyVersion: kBasePolicyVersion,
       settings: const UserSettings(),
     );
-    // The service adds createdAt as a server timestamp.
+    // The service adds createdAt as a server timestamp; the pet repository
+    // adds petCount + lastPetId later (BR-07).
     expect({
       ...user.keys,
       UserFields.createdAt,
+      UserFields.petCount,
+      UserFields.lastPetId,
     }, _hasOnlyAfter('function validUser', 'd.keys()'));
+  });
+
+  test('a new user doc has no pet counter (Rules deny it at sign-up)', () {
+    final Map<String, Object?> user = newUserToMap(
+      name: 'Ana',
+      email: 'ana@example.com',
+      policyVersion: kBasePolicyVersion,
+      settings: const UserSettings(),
+    );
+    expect(user.keys, isNot(contains(UserFields.petCount)));
+    expect(user.keys, isNot(contains(UserFields.lastPetId)));
+    expect(
+      _rules,
+      contains(
+        "!request.resource.data.keys().hasAny(['petCount', 'lastPetId'])",
+      ),
+    );
+  });
+
+  test('the pet counter update touches only petCount and lastPetId', () {
+    // The second branch of the users update rule.
+    expect(_hasOnlyAfter('|| (request.resource.data.diff', 'affectedKeys()'), {
+      UserFields.petCount,
+      UserFields.lastPetId,
+    });
   });
 
   test('settings have exactly the Rules keys', () {
@@ -82,5 +110,8 @@ void main() {
     expect(allowed, containsAll(<String>{UserFields.policyVersion}));
     expect(allowed, isNot(contains(UserFields.email)));
     expect(allowed, isNot(contains(UserFields.createdAt)));
+    // The pet counter has its own update branch (BR-07).
+    expect(allowed, isNot(contains(UserFields.petCount)));
+    expect(allowed, isNot(contains(UserFields.lastPetId)));
   });
 }
