@@ -291,7 +291,12 @@ class PetFormViewModel extends ChangeNotifier {
       ),
       _ => await _petRepository.addPet(_draft(), photo: _newPhoto),
     };
-    if (result is Ok<PetWrite>) _saved = true;
+    if (result is Ok<PetWrite>) {
+      _saved = true;
+      // The pet's photo file keeps its name (pets/{id}.jpg), so a cached
+      // image of it is now out of date.
+      if (_photoChange is! PhotoKeep) _staleImage = _existingPhoto;
+    }
     return result;
   }
 
@@ -302,6 +307,12 @@ class PetFormViewModel extends ChangeNotifier {
     Error() => PetError.unknown.message,
     _ => null,
   };
+
+  File? _staleImage;
+
+  /// After a save that replaced or removed the photo: the old file, whose
+  /// cached image the screen must drop (same path, new content).
+  File? get staleImage => _staleImage;
 
   /// The snackbar after a save that is waiting for the network (BR-38).
   static const String pendingSyncMessage =

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -106,6 +108,9 @@ class _PetFormScreenState extends State<PetFormScreen> {
     if (!mounted) return;
     final Result<PetWrite>? result = _vm.save.result;
     if (result is! Ok<PetWrite>) return;
+    final File? stale = _vm.staleImage;
+    if (stale != null) await FileImage(stale).evict();
+    if (!mounted) return;
     if (result.value.pendingSync) {
       // The root messenger keeps it on screen after pop / go(home).
       ScaffoldMessenger.of(context).showSnackBar(

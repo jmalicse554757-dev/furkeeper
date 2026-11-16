@@ -375,6 +375,34 @@ void main() {
       expect((s.repo.photoChange! as PhotoReplace).photo.path, '/tmp/new.jpg');
     });
 
+    test('after replacing the photo, the old cached image is stale', () async {
+      final _Setup s = _Setup(
+        mode: PetFormMode.edit,
+        pet: _kaido,
+        withPhoto: true,
+      );
+      await _settle();
+      expect(s.vm.staleImage, isNull);
+
+      s.photos.next = const PreparedPhoto('/tmp/new.jpg');
+      await s.vm.pickPhoto.execute(PhotoSource.gallery);
+      await s.vm.save.execute();
+
+      expect(s.vm.staleImage!.path, 'pets/p1.jpg');
+    });
+
+    test('a save without a photo change leaves the cache alone', () async {
+      final _Setup s = _Setup(
+        mode: PetFormMode.edit,
+        pet: _kaido,
+        withPhoto: true,
+      );
+      await _settle();
+      s.vm.setWeight('13');
+      await s.vm.save.execute();
+      expect(s.vm.staleImage, isNull);
+    });
+
     test('remove photo sends PhotoRemove', () async {
       final _Setup s = _Setup(
         mode: PetFormMode.edit,
