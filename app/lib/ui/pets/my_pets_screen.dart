@@ -53,7 +53,7 @@ class _PetList extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(pet.name, style: AppTextStyles.title),
-              Text(pet.species, style: AppTextStyles.bodySmall),
+              Text(pet.species.label, style: AppTextStyles.bodySmall),
             ],
           ),
         );

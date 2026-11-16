@@ -1,4 +1,5 @@
 import 'package:furkeeper/data/models/pet.dart';
+import 'package:furkeeper/data/models/species.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/utils/result.dart';
 
@@ -10,10 +11,10 @@ class PetRepositoryFake implements PetRepository {
     Pet(
       id: 'demo-bantay',
       name: 'Bantay',
-      species: 'dog',
+      species: Species.dog,
       birthday: DateTime(2023, 3, 14),
     ),
-    const Pet(id: 'demo-muning', name: 'Muning', species: 'cat'),
+    const Pet(id: 'demo-muning', name: 'Muning', species: Species.cat),
   ];
 
   final List<Pet> _pets;
