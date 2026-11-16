@@ -12,8 +12,10 @@ import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_firestore.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
 import 'package:furkeeper/data/services/pet_firestore_service.dart';
+import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/utils/result.dart';
 
+import '../helpers/fake_pet_photo_service.dart';
 import '../helpers/fake_pet_service.dart';
 
 const AppUser _alice = AppUser(uid: 'alice', email: 'alice@example.com');
@@ -44,13 +46,18 @@ class _Setup {
     auth = AuthRepositoryFake(users: UserRepositoryFake(), signedIn: signedIn);
     repo = PetRepositoryFirestore(
       service: service,
+      photos: photos,
       auth: auth,
       pendingAfter: const Duration(milliseconds: 20),
       log: logs.add,
     );
   }
 
-  final FakePetFirestoreService service = FakePetFirestoreService();
+  final List<String> events = [];
+  late final FakePetFirestoreService service = FakePetFirestoreService(
+    events: events,
+  );
+  late final FakePetPhotoService photos = FakePetPhotoService(events);
   final List<String> logs = [];
   late final AuthRepositoryFake auth;
   late final PetRepositoryFirestore repo;
@@ -410,6 +417,7 @@ void main() {
       final _Setup s = _Setup()..service.holdRecords = Completer();
       final PetRepositoryFirestore repo = PetRepositoryFirestore(
         service: s.service,
+        photos: s.photos,
         auth: s.auth,
         readLimit: const Duration(milliseconds: 20),
         log: s.logs.add,
@@ -422,6 +430,146 @@ void main() {
         PetError.timeout,
       );
       expect(s.service.callsTo('deletePet'), isEmpty);
+    });
+  });
+
+  group('photos on this phone', () {
+    const PreparedPhoto photo = PreparedPhoto('/cache/pet_photos/1.jpg');
+    const Pet kaido = Pet(id: 'p1', name: 'Kaido', species: Species.dog);
+
+    test('add: new id → photo file → write', () async {
+      final _Setup s = _Setup();
+      final PetWrite write =
+          ((await s.repo.addPet(_draft, photo: photo)) as Ok<PetWrite>).value;
+
+      expect(s.events, [
+        'newPetId ${write.petId}',
+        'savePhoto ${write.petId}',
+        'write addPet',
+      ]);
+      expect(s.photos.saved[write.petId], photo.path);
+    });
+
+    test('add: the write fails → the photo file is deleted', () async {
+      final _Setup s = _Setup()..service.failWith = 'permission-denied';
+      await s.repo.addPet(_draft, photo: photo);
+
+      expect(s.events.last, startsWith('deletePhoto '));
+      expect(s.photos.saved, isEmpty);
+    });
+
+    test(
+      'add: timeout and not on the phone → the photo file is deleted',
+      () async {
+        final _Setup s = _Setup()..service.hold = Completer<void>();
+        await s.repo.addPet(_draft, photo: photo);
+        expect(s.photos.saved, isEmpty);
+      },
+    );
+
+    test(
+      'add: pending → the photo stays; a later failure deletes it',
+      () async {
+        final _Setup s = _Setup();
+        s.service
+          ..hold = Completer<void>()
+          ..pendingLocally = true;
+        final PetWrite write =
+            ((await s.repo.addPet(_draft, photo: photo)) as Ok<PetWrite>).value;
+        expect(write.pendingSync, isTrue);
+        expect(s.photos.saved, contains(write.petId));
+
+        s.service.hold!.completeError(Exception('rejected'));
+        await _settle();
+        await _settle();
+
+        expect(s.photos.saved, isEmpty);
+      },
+    );
+
+    test('add: the photo save fails → photoFailed, nothing written', () async {
+      final _Setup s = _Setup()..photos.failSave = true;
+      final Result<PetWrite> result = await s.repo.addPet(_draft, photo: photo);
+
+      expect(
+        ((result as Error<PetWrite>).error as PetException).error,
+        PetError.photoFailed,
+      );
+      expect(s.service.callsTo('addPet'), isEmpty);
+    });
+
+    test(
+      'edit: the photo is replaced only after the update succeeds',
+      () async {
+        final _Setup s = _Setup();
+        await s.repo.updatePet(
+          kaido,
+          const PetDraft(name: 'Kai', species: Species.dog),
+          photo: const PhotoReplace(photo),
+        );
+        expect(s.events, ['write updatePet', 'savePhoto p1']);
+      },
+    );
+
+    test('edit: a failed update leaves the old photo', () async {
+      final _Setup s = _Setup()..service.failWith = 'permission-denied';
+      await s.repo.updatePet(
+        kaido,
+        const PetDraft(name: 'Kai', species: Species.dog),
+        photo: const PhotoReplace(photo),
+      );
+      expect(s.events, ['write updatePet']);
+    });
+
+    test('edit: a pending update replaces the photo', () async {
+      final _Setup s = _Setup();
+      s.service
+        ..hold = Completer<void>()
+        ..pendingLocally = true;
+      await s.repo.updatePet(
+        kaido,
+        const PetDraft(name: 'Kai', species: Species.dog),
+        photo: const PhotoReplace(photo),
+      );
+      expect(s.events, ['write updatePet', 'savePhoto p1']);
+      s.service.hold!.complete();
+    });
+
+    test('edit: only the photo changed → no Firestore write', () async {
+      final _Setup s = _Setup();
+      final Result<PetWrite> result = await s.repo.updatePet(
+        kaido,
+        PetDraft.fromPet(kaido),
+        photo: const PhotoReplace(photo),
+      );
+      expect(result, isA<Ok<PetWrite>>());
+      expect(s.events, ['savePhoto p1']);
+    });
+
+    test('edit: remove photo deletes the file', () async {
+      final _Setup s = _Setup();
+      s.photos.saved['p1'] = 'old';
+      await s.repo.updatePet(
+        kaido,
+        PetDraft.fromPet(kaido),
+        photo: const PhotoRemove(),
+      );
+      expect(s.photos.saved, isEmpty);
+      expect(await s.repo.photoFor('p1'), isNull);
+    });
+
+    test('delete: the photo goes after the pet', () async {
+      final _Setup s = _Setup();
+      s.photos.saved['p1'] = 'old';
+      await s.repo.deletePet(kaido);
+      expect(s.events, ['write deletePet', 'deletePhoto p1']);
+    });
+
+    test('delete fails → the photo stays', () async {
+      final _Setup s = _Setup()..service.failWith = 'permission-denied';
+      s.photos.saved['p1'] = 'old';
+      await s.repo.deletePet(kaido);
+      expect(s.photos.saved, contains('p1'));
     });
   });
 }

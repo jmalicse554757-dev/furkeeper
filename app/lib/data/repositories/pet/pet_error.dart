@@ -16,6 +16,9 @@ enum PetError {
 
   /// Not confirmed in time and not saved on the phone either.
   timeout,
+
+  /// The photo file couldn't be saved or removed on this phone.
+  photoFailed,
   unknown;
 
   String get message => switch (this) {
@@ -26,6 +29,7 @@ enum PetError {
     notAllowed => "Couldn't save this change. Please try again.",
     offline => "You're offline. Check your connection and try again.",
     timeout => 'This is taking too long. Check your connection and try again.',
+    photoFailed => "Couldn't save the photo. Please try again.",
     unknown => 'Something went wrong. Please try again.',
   };
 }

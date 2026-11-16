@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:furkeeper/data/models/pet.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_firestore_mapping.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
+import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/utils/result.dart';
 import 'package:furkeeper/utils/streams.dart';
 
@@ -70,8 +72,17 @@ class PetRepositoryFake implements PetRepository {
 
   int _indexOf(String id) => _pets.indexWhere((p) => p.id == id);
 
+  /// Pet ids that have a photo (set by addPet/updatePet).
+  final Set<String> withPhoto = {};
+
   @override
-  Future<Result<PetWrite>> addPet(PetDraft draft) async {
+  Future<File?> photoFor(String petId) async => null;
+
+  @override
+  Future<Result<PetWrite>> addPet(
+    PetDraft draft, {
+    PreparedPhoto? photo,
+  }) async {
     final Result<PetWrite>? stop = await _enter('addPet');
     if (stop != null) return stop;
     if (_pets.length >= maxPets) {
@@ -84,12 +95,17 @@ class PetRepositoryFake implements PetRepository {
         PetFields.createdAt: DateTime.now(),
       })!,
     );
+    if (photo != null) withPhoto.add(id);
     _emit();
     return _ok(id);
   }
 
   @override
-  Future<Result<PetWrite>> updatePet(Pet pet, PetDraft draft) async {
+  Future<Result<PetWrite>> updatePet(
+    Pet pet,
+    PetDraft draft, {
+    PhotoChange photo = const PhotoKeep(),
+  }) async {
     final Result<PetWrite>? stop = await _enter('updatePet');
     if (stop != null) return stop;
     if (pet.passedAway) {
@@ -102,6 +118,14 @@ class PetRepositoryFake implements PetRepository {
       ...newPetToMap(draft),
       PetFields.createdAt: old.createdAt,
     })!;
+    switch (photo) {
+      case PhotoKeep():
+        break;
+      case PhotoReplace():
+        withPhoto.add(pet.id);
+      case PhotoRemove():
+        withPhoto.remove(pet.id);
+    }
     _emit();
     return _ok(pet.id);
   }
@@ -133,6 +157,7 @@ class PetRepositoryFake implements PetRepository {
     final Result<PetWrite>? stop = await _enter('deletePet');
     if (stop != null) return stop;
     _pets.removeWhere((p) => p.id == pet.id);
+    withPhoto.remove(pet.id);
     _emit();
     return _ok(pet.id);
   }

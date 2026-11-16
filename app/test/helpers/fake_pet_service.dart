@@ -14,6 +14,11 @@ class PetServiceCall {
 /// In-memory [PetFirestoreService]: tests push snapshots per uid and see
 /// every write. Writes finish at once unless [hold] or [failWith] is set.
 class FakePetFirestoreService implements PetFirestoreService {
+  FakePetFirestoreService({List<String>? events}) : events = events ?? [];
+
+  /// Every step, in order (shared with FakePetPhotoService).
+  final List<String> events;
+
   final Map<String, StreamController<PetsSnapshot>> _streams = {};
   final List<PetServiceCall> calls = [];
   int _nextId = 1;
@@ -59,11 +64,15 @@ class FakePetFirestoreService implements PetFirestoreService {
   Stream<PetsSnapshot> watchPets(String uid) => _stream(uid).stream;
 
   @override
-  String newPetId(String uid) =>
-      'NewPet${(_nextId++).toString().padLeft(14, '0')}';
+  String newPetId(String uid) {
+    final String id = 'NewPet${(_nextId++).toString().padLeft(14, '0')}';
+    events.add('newPetId $id');
+    return id;
+  }
 
   Future<void> _write(String method, Map<String, Object?> args) async {
     calls.add(PetServiceCall(method, args));
+    events.add('write $method');
     final String? code = failWith;
     if (code != null) {
       throw ServiceException(ServiceSource.firestore, code);

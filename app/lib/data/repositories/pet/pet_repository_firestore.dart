@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
@@ -10,6 +11,7 @@ import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_firestore_mapping.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/services/pet_firestore_service.dart';
+import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/data/services/service_exception.dart';
 import 'package:furkeeper/utils/deadline.dart';
 import 'package:furkeeper/utils/result.dart';
@@ -17,6 +19,7 @@ import 'package:furkeeper/utils/result.dart';
 class PetRepositoryFirestore implements PetRepository {
   PetRepositoryFirestore({
     required this._service,
+    required this._photos,
     required this._auth,
     this.pendingAfter = const Duration(seconds: 3),
     this.readLimit = accountActionLimit,
@@ -26,6 +29,7 @@ class PetRepositoryFirestore implements PetRepository {
   static void _debugLog(String message) => debugPrint(message);
 
   final PetFirestoreService _service;
+  final PetPhotoService _photos;
 
   /// Who is signed in (Decisions Log: repo-to-repo dependency).
   final AuthRepository _auth;
@@ -140,7 +144,7 @@ class PetRepositoryFirestore implements PetRepository {
     String petId,
     Future<void> commit,
     Future<bool> Function() pendingLocally, {
-    void Function()? onFailure,
+    Future<void> Function()? onFailure,
   }) async {
     final Deadline deadline = Deadline(pendingAfter);
     try {
@@ -161,26 +165,41 @@ class PetRepositoryFirestore implements PetRepository {
               'Pet $action failed after it was saved on the phone '
               '(${_code(error)})',
             );
-            onFailure?.call();
+            if (onFailure != null) unawaited(onFailure());
           },
         );
         return Result.ok(PetWrite(petId: petId, pendingSync: true));
       }
       commit.ignore();
       _log('Pet $action timed out');
-      onFailure?.call();
+      await onFailure?.call();
       return const Result.error(PetException(PetError.timeout));
     } on ServiceException catch (error) {
       _log('Pet $action failed (${error.code})');
-      onFailure?.call();
+      await onFailure?.call();
       return Result.error(petExceptionFor(error));
     } finally {
       deadline.cancel();
     }
   }
 
+  /// Deletes the pet's photo file; a failure is only logged.
+  Future<void> _deletePhoto(String petId) async {
+    try {
+      await _photos.delete(petId);
+    } on Object {
+      _log('Pet photo delete failed');
+    }
+  }
+
   @override
-  Future<Result<PetWrite>> addPet(PetDraft draft) async {
+  Future<File?> photoFor(String petId) => _photos.fileFor(petId);
+
+  @override
+  Future<Result<PetWrite>> addPet(
+    PetDraft draft, {
+    PreparedPhoto? photo,
+  }) async {
     final String? uid = _uid;
     if (uid == null) {
       return const Result.error(PetException(PetError.notSignedIn));
@@ -188,19 +207,58 @@ class PetRepositoryFirestore implements PetRepository {
     if (_latestUid == uid && _latest.length >= maxPets) {
       return const Result.error(PetException(PetError.limitReached));
     }
+    // Order: new id → photo file → write (the file is named after the id).
     final String petId = _service.newPetId(uid);
+    if (photo != null) {
+      try {
+        await _photos.save(petId, photo);
+      } on Object {
+        _log('Pet photo save failed');
+        await _deletePhoto(petId);
+        return const Result.error(PetException(PetError.photoFailed));
+      }
+    }
     _addedAt[petId] = DateTime.now();
     return _write(
       'add',
       petId,
       _service.addPet(uid: uid, petId: petId, pet: newPetToMap(draft)),
       () => _service.petPendingLocally(uid: uid, petId: petId),
-      onFailure: () => _addedAt.remove(petId),
+      onFailure: () async {
+        _addedAt.remove(petId);
+        if (photo != null) await _deletePhoto(petId);
+      },
     );
   }
 
+  /// Applies Edit pet's photo change (after the write succeeded or is
+  /// pending, or when only the photo changed).
+  Future<Result<PetWrite>> _applyPhoto(
+    PetWrite write,
+    PhotoChange change,
+  ) async {
+    try {
+      switch (change) {
+        case PhotoKeep():
+          break;
+        case PhotoReplace(:final PreparedPhoto photo):
+          await _photos.save(write.petId, photo);
+        case PhotoRemove():
+          await _photos.delete(write.petId);
+      }
+      return Result.ok(write);
+    } on Object {
+      _log('Pet photo change failed');
+      return const Result.error(PetException(PetError.photoFailed));
+    }
+  }
+
   @override
-  Future<Result<PetWrite>> updatePet(Pet pet, PetDraft draft) async {
+  Future<Result<PetWrite>> updatePet(
+    Pet pet,
+    PetDraft draft, {
+    PhotoChange photo = const PhotoKeep(),
+  }) async {
     final String? uid = _uid;
     if (uid == null) {
       return const Result.error(PetException(PetError.notSignedIn));
@@ -210,9 +268,10 @@ class PetRepositoryFirestore implements PetRepository {
     }
     final changes = petChangesToMap(pet, draft);
     if (changes.set.isEmpty && changes.remove.isEmpty) {
-      return Result.ok(PetWrite(petId: pet.id));
+      // Only the photo (or nothing) changed: no Firestore write.
+      return _applyPhoto(PetWrite(petId: pet.id), photo);
     }
-    return _write(
+    final Result<PetWrite> result = await _write(
       'update',
       pet.id,
       _service.updatePet(
@@ -223,6 +282,10 @@ class PetRepositoryFirestore implements PetRepository {
       ),
       () => _service.petPendingLocally(uid: uid, petId: pet.id),
     );
+    return switch (result) {
+      Ok(:final PetWrite value) => _applyPhoto(value, photo),
+      Error() => result,
+    };
   }
 
   Future<Result<PetWrite>> _setPassedAway(Pet pet, bool passedAway) async {
@@ -271,11 +334,14 @@ class PetRepositoryFirestore implements PetRepository {
     }
     // TODO(M5): cancel the pet's reminders.
     // TODO(M4): more than 498 records needs more than one batch.
-    return _write(
+    final Result<PetWrite> result = await _write(
       'delete',
       pet.id,
       _service.deletePet(uid: uid, petId: pet.id, recordIds: recordIds),
       () => _service.counterPendingLocally(uid),
     );
+    // The photo goes once the pet is gone (or going) from Firestore.
+    if (result is Ok<PetWrite>) await _deletePhoto(pet.id);
+    return result;
   }
 }
