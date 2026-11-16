@@ -1,0 +1,356 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:furkeeper/app/theme/app_theme.dart';
+import 'package:furkeeper/data/models/sex.dart';
+import 'package:furkeeper/data/models/species.dart';
+import 'package:furkeeper/ui/core/app_text_field.dart';
+import 'package:furkeeper/ui/core/pet_form_widgets.dart';
+import 'package:furkeeper/utils/date_text.dart';
+
+Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(
+  MaterialApp(
+    theme: AppTheme.light,
+    home: Scaffold(
+      body: Padding(padding: const EdgeInsets.all(24), child: child),
+    ),
+  ),
+);
+
+void main() {
+  test('shortDate: "Aug 12, 2024"', () {
+    expect(shortDate(DateTime(2024, 8, 12)), 'Aug 12, 2024');
+    expect(shortDate(DateTime(2026, 1, 1)), 'Jan 1, 2026');
+    expect(shortDate(DateTime(2025, 12, 31)), 'Dec 31, 2025');
+  });
+
+  group('ChoicePills', () {
+    testWidgets('shows every option; none selected; tap selects', (
+      tester,
+    ) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      Species? picked;
+      await _pump(
+        tester,
+        StatefulBuilder(
+          builder: (context, setState) => ChoicePills<Species>(
+            options: Species.values,
+            labelOf: (s) => s.label,
+            selected: picked,
+            onSelected: (s) => setState(() => picked = s),
+          ),
+        ),
+      );
+
+      for (final Species s in Species.values) {
+        expect(find.text(s.label), findsOneWidget);
+      }
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Dog')),
+        isSemantics(isButton: true, isSelected: false, hasSelectedState: true),
+      );
+
+      await tester.tap(find.text('Cat'));
+      await tester.pumpAndSettle();
+
+      expect(picked, Species.cat);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Cat')),
+        isSemantics(isButton: true, isSelected: true, hasSelectedState: true),
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('each pill has a 44 px tap area', (tester) async {
+      await _pump(
+        tester,
+        ChoicePills<Species>(
+          options: Species.values,
+          labelOf: (s) => s.label,
+          selected: null,
+          onSelected: (_) {},
+        ),
+      );
+      final Size size = tester.getSize(
+        find.ancestor(of: find.text('Dog'), matching: find.byType(InkWell)),
+      );
+      expect(size.height, greaterThanOrEqualTo(44));
+    });
+  });
+
+  group('SegmentedToggle', () {
+    testWidgets('select, then tap again to clear; selected state exposed', (
+      tester,
+    ) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      Sex? sex;
+      await _pump(
+        tester,
+        StatefulBuilder(
+          builder: (context, setState) => SegmentedToggle<Sex>(
+            options: Sex.values,
+            labelOf: (s) => s.label,
+            selected: sex,
+            onChanged: (s) => setState(() => sex = s),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Female'));
+      await tester.pumpAndSettle();
+      expect(sex, Sex.female);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Female')),
+        isSemantics(isButton: true, isSelected: true, hasSelectedState: true),
+      );
+
+      await tester.tap(find.text('Female'));
+      await tester.pumpAndSettle();
+      expect(sex, isNull);
+      semantics.dispose();
+    });
+  });
+
+  testWidgets('ToggleChip: toggled state, 44 px tap area', (tester) async {
+    final SemanticsHandle semantics = tester.ensureSemantics();
+    bool on = false;
+    await _pump(
+      tester,
+      StatefulBuilder(
+        builder: (context, setState) => ToggleChip(
+          label: 'Not sure',
+          selected: on,
+          onChanged: (v) => setState(() => on = v),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Not sure'));
+    await tester.pumpAndSettle();
+
+    expect(on, isTrue);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Not sure')),
+      isSemantics(isButton: true, isToggled: true, hasToggledState: true),
+    );
+    expect(
+      tester
+          .getSize(
+            find.ancestor(
+              of: find.text('Not sure'),
+              matching: find.byType(InkWell),
+            ),
+          )
+          .height,
+      greaterThanOrEqualTo(44),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('PhotoCircle: "Add pet photo", then "Change pet photo"', (
+    tester,
+  ) async {
+    final SemanticsHandle semantics = tester.ensureSemantics();
+    await _pump(tester, PhotoCircle(image: null, onTap: () {}));
+    expect(find.bySemanticsLabel('Add pet photo'), findsOneWidget);
+
+    await _pump(
+      tester,
+      PhotoCircle(image: MemoryImage(_onePixelPng), onTap: () {}),
+    );
+    expect(find.bySemanticsLabel('Change pet photo'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('MochiBubble: the text is read, Mochi is not', (tester) async {
+    final SemanticsHandle semantics = tester.ensureSemantics();
+    await _pump(tester, const MochiBubble("Let's meet your pet!"));
+
+    expect(find.text("Let's meet your pet!"), findsOneWidget);
+    final SemanticsNode root = tester.getSemantics(find.byType(MochiBubble));
+    final List<String> labels = [];
+    root.visitChildren((node) {
+      labels.add(node.label);
+      return true;
+    });
+    expect(labels.join(' '), isNot(contains('Mochi')));
+    semantics.dispose();
+  });
+
+  group('DateField', () {
+    testWidgets('placeholder, then the date and a clear button', (
+      tester,
+    ) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      DateTime? date;
+      int taps = 0;
+      await _pump(
+        tester,
+        StatefulBuilder(
+          builder: (context, setState) => DateField(
+            label: 'Birthday',
+            value: date,
+            onTap: () => setState(() {
+              taps++;
+              date = DateTime(2024, 8, 12);
+            }),
+            onClear: () => setState(() => date = null),
+          ),
+        ),
+      );
+
+      expect(find.text('Pick a date'), findsOneWidget);
+      expect(find.bySemanticsLabel('Birthday, not set'), findsOneWidget);
+
+      await tester.tap(find.text('Pick a date'));
+      await tester.pumpAndSettle();
+      expect(taps, 1);
+      expect(find.text('Aug 12, 2024'), findsOneWidget);
+      expect(find.bySemanticsLabel('Birthday, Aug 12, 2024'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Clear Birthday'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pick a date'), findsOneWidget);
+      semantics.dispose();
+    });
+  });
+
+  testWidgets('confirmDiscardChanges: Discard → true, Keep editing → false', (
+    tester,
+  ) async {
+    final List<bool> answers = [];
+    await _pump(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () async =>
+              answers.add(await confirmDiscardChanges(context)),
+          child: const Text('leave'),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('leave'));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard changes?'), findsOneWidget);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('leave'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard'));
+    await tester.pumpAndSettle();
+
+    expect(answers, [false, true]);
+  });
+
+  testWidgets('AppTextField: a 46 px field and a multi-line field', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      Column(
+        children: [
+          AppTextField(
+            label: 'Mother',
+            controller: TextEditingController(),
+            minHeight: 46,
+          ),
+          AppTextField(
+            label: 'Allergies',
+            controller: TextEditingController(text: 'a\nb\nc'),
+            maxLines: 4,
+          ),
+        ],
+      ),
+    );
+    final RenderBox mother = tester.renderObject(
+      find.descendant(
+        of: find.widgetWithText(AppTextField, 'Mother'),
+        matching: find.byType(InputDecorator),
+      ),
+    );
+    expect(mother.size.height, greaterThanOrEqualTo(46));
+    expect(mother.size.height, lessThan(52));
+    final RenderBox allergies = tester.renderObject(
+      find.descendant(
+        of: find.widgetWithText(AppTextField, 'Allergies'),
+        matching: find.byType(InputDecorator),
+      ),
+    );
+    expect(allergies.size.height, greaterThan(52));
+  });
+}
+
+/// A valid 1×1 transparent PNG.
+final _onePixelPng = Uint8List.fromList(const [
+  0x89,
+  0x50,
+  0x4E,
+  0x47,
+  0x0D,
+  0x0A,
+  0x1A,
+  0x0A,
+  0x00,
+  0x00,
+  0x00,
+  0x0D,
+  0x49,
+  0x48,
+  0x44,
+  0x52,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x00,
+  0x00,
+  0x00,
+  0x01,
+  0x08,
+  0x06,
+  0x00,
+  0x00,
+  0x00,
+  0x1F,
+  0x15,
+  0xC4,
+  0x89,
+  0x00,
+  0x00,
+  0x00,
+  0x0D,
+  0x49,
+  0x44,
+  0x41,
+  0x54,
+  0x78,
+  0x9C,
+  0x63,
+  0x00,
+  0x01,
+  0x00,
+  0x00,
+  0x05,
+  0x00,
+  0x01,
+  0x0D,
+  0x0A,
+  0x2D,
+  0xB4,
+  0x00,
+  0x00,
+  0x00,
+  0x00,
+  0x49,
+  0x45,
+  0x4E,
+  0x44,
+  0xAE,
+  0x42,
+  0x60,
+  0x82,
+]);

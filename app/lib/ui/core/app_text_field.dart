@@ -25,6 +25,8 @@ class AppTextField extends StatefulWidget {
     this.onSubmitted,
     this.onChanged,
     this.enabled = true,
+    this.minHeight = 52,
+    this.maxLines = 1,
   });
 
   final String label;
@@ -44,6 +46,12 @@ class AppTextField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final ValueChanged<String>? onChanged;
   final bool enabled;
+
+  /// The input's height (52 px; the pet form's parent fields use 46).
+  final double minHeight;
+
+  /// More than 1 grows the field for longer text (e.g. allergies).
+  final int maxLines;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -92,6 +100,8 @@ class _AppTextFieldState extends State<AppTextField> {
             textCapitalization: widget.textCapitalization,
             onSubmitted: widget.onSubmitted,
             onChanged: widget.onChanged,
+            minLines: 1,
+            maxLines: widget.obscure ? 1 : widget.maxLines,
             inputFormatters: [
               if (maxUnits != null) Utf16LengthLimitingFormatter(maxUnits),
             ],
@@ -111,10 +121,10 @@ class _AppTextFieldState extends State<AppTextField> {
               ),
               filled: true,
               fillColor: AppColors.cardGray,
-              constraints: const BoxConstraints(minHeight: 52),
-              contentPadding: const EdgeInsets.symmetric(
+              constraints: BoxConstraints(minHeight: widget.minHeight),
+              contentPadding: EdgeInsets.symmetric(
                 horizontal: AppSpacing.s16,
-                vertical: 14,
+                vertical: (widget.minHeight - 24) / 2,
               ),
               border: _border(AppColors.cardGray, 0),
               enabledBorder: _border(AppColors.cardGray, 0),
