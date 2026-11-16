@@ -76,7 +76,8 @@ class PetRepositoryFake implements PetRepository {
   final Set<String> withPhoto = {};
 
   @override
-  Future<File?> photoFor(String petId) async => null;
+  Future<File?> photoFor(String petId) async =>
+      withPhoto.contains(petId) ? File('pets/$petId.jpg') : null;
 
   @override
   Future<Result<PetWrite>> addPet(

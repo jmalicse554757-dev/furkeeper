@@ -19,9 +19,14 @@ class FakePetPhotoService implements PetPhotoService {
   /// What [pick] returns.
   PreparedPhoto? next;
 
+  /// Makes [pick] throw this.
+  PhotoException? pickError;
+
   @override
   Future<PreparedPhoto?> pick(PhotoSource source) async {
     events.add('pick');
+    final PhotoException? error = pickError;
+    if (error != null) throw error;
     return next;
   }
 

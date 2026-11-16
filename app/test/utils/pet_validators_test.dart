@@ -66,9 +66,9 @@ void main() {
     test('0.05 and 150 ok; 0.04 and 150.1 not; empty is fine', () {
       expect(PetValidators.weight('0.05'), isNull);
       expect(PetValidators.weight('150'), isNull);
-      expect(PetValidators.weight('0.04'), 'Weight must be 0.05 to 150 kg.');
-      expect(PetValidators.weight('150.1'), 'Weight must be 0.05 to 150 kg.');
-      expect(PetValidators.weight('abc'), 'Enter the weight in kg, like 12.5.');
+      expect(PetValidators.weight('0.04'), PetValidators.weightMessage);
+      expect(PetValidators.weight('150.1'), PetValidators.weightMessage);
+      expect(PetValidators.weight('abc'), PetValidators.weightMessage);
       expect(PetValidators.weight(''), isNull);
     });
   });

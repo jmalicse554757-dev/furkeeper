@@ -25,13 +25,16 @@ abstract final class PetValidators {
     return double.tryParse(text);
   }
 
+  static const String weightMessage = 'Enter a weight from 0.05 to 150 kg.';
+
   /// Optional: empty is fine.
   static String? weight(String value) {
     if (value.trim().isEmpty) return null;
     final double? kg = parseWeight(value);
-    if (kg == null) return 'Enter the weight in kg, like 12.5.';
-    if (kg < PetLimits.minWeightKg || kg > PetLimits.maxWeightKg) {
-      return 'Weight must be 0.05 to 150 kg.';
+    if (kg == null ||
+        kg < PetLimits.minWeightKg ||
+        kg > PetLimits.maxWeightKg) {
+      return weightMessage;
     }
     return null;
   }
