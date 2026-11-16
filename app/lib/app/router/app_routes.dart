@@ -16,6 +16,9 @@ abstract final class AppPaths {
   static const String profile = '/profile';
 
   static const String addPet = '/add-pet';
+
+  /// Full screen, outside the tabs. petId is a random id, never a name.
+  static const String editPet = '/edit-pet/:${AppRouteParams.petId}';
   static const String addRecord = '/add-record';
   static const String recordDetails =
       '/records/:${AppRouteParams.petId}/:${AppRouteParams.recordId}';
@@ -56,6 +59,7 @@ abstract final class AppRouteNames {
   static const String vets = 'vets';
   static const String profile = 'profile';
   static const String addPet = 'addPet';
+  static const String editPet = 'editPet';
   static const String addRecord = 'addRecord';
   static const String recordDetails = 'recordDetails';
   static const String shareRecord = 'shareRecord';

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/data/models/pet.dart';
@@ -48,13 +50,21 @@ class _PetList extends StatelessWidget {
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.s16),
       itemBuilder: (context, index) {
         final Pet pet = pets[index];
-        return AppCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(pet.name, style: AppTextStyles.title),
-              Text(pet.species.label, style: AppTextStyles.bodySmall),
-            ],
+        // TODO(3D): open Pet details (screen 7); Edit moves to its ⋮ menu.
+        return InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => context.pushNamed(
+            AppRouteNames.editPet,
+            pathParameters: {AppRouteParams.petId: pet.id},
+          ),
+          child: AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(pet.name, style: AppTextStyles.title),
+                Text(pet.species.label, style: AppTextStyles.bodySmall),
+              ],
+            ),
           ),
         );
       },

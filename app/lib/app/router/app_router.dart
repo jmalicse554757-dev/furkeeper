@@ -37,6 +37,7 @@ import 'package:furkeeper/ui/onboarding/splash_viewmodel.dart';
 import 'package:furkeeper/ui/onboarding/welcome_screen.dart';
 import 'package:furkeeper/ui/onboarding/welcome_viewmodel.dart';
 import 'package:furkeeper/ui/pets/add_pet_screen.dart';
+import 'package:furkeeper/ui/pets/edit_pet_screen.dart';
 import 'package:furkeeper/ui/pets/pet_form_viewmodel.dart';
 import 'package:furkeeper/ui/pets/pet_details_screen.dart';
 import 'package:furkeeper/ui/pets/my_pets_screen.dart';
@@ -248,6 +249,12 @@ GoRouter createAppRouter({
             ),
           );
         },
+      ),
+      GoRoute(
+        path: AppPaths.editPet,
+        name: AppRouteNames.editPet,
+        builder: (_, state) =>
+            EditPetScreen(petId: state.pathParameters[AppRouteParams.petId]!),
       ),
       _page(
         AppPaths.addRecord,

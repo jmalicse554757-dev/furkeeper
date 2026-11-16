@@ -114,6 +114,13 @@ const List<GalleryEntry> galleryScreens = [
 /// Pages that aren't one of the 32 prototype screens.
 const List<GalleryEntry> galleryExtras = [
   GalleryEntry.route(null, 'My pets', AppRouteNames.pets, inTabs: true),
+  // The demo id isn't a real pet: shows the "no longer here" state.
+  GalleryEntry.route(
+    null,
+    'Edit pet',
+    AppRouteNames.editPet,
+    params: _petParams,
+  ),
   GalleryEntry.route(null, 'Theme preview', AppRouteNames.themePreview),
   GalleryEntry.route(null, 'Terms', AppRouteNames.legalTerms),
   GalleryEntry.route(null, 'Privacy Policy', AppRouteNames.legalPrivacy),
