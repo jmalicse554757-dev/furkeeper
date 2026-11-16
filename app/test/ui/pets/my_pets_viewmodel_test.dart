@@ -1,66 +1,92 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:furkeeper/data/models/pet.dart';
+import 'package:furkeeper/data/models/species.dart';
+import 'package:furkeeper/data/repositories/pet/pet_error.dart';
+import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
 import 'package:furkeeper/ui/pets/my_pets_viewmodel.dart';
-import 'package:furkeeper/utils/result.dart';
-
-import 'my_pets_test_helpers.dart';
 
 Future<void> _settle() => Future<void>.delayed(Duration.zero);
 
+final List<Pet> _pets = [
+  Pet(
+    id: 'p1',
+    name: 'Bantay',
+    species: Species.dog,
+    createdAt: DateTime(2026, 1, 1),
+  ),
+  Pet(
+    id: 'p2',
+    name: 'Muning',
+    species: Species.cat,
+    createdAt: DateTime(2026, 2, 1),
+  ),
+];
+
+MyPetsViewModel _make(PetRepositoryFake repository) {
+  final MyPetsViewModel viewModel = MyPetsViewModel(petRepository: repository);
+  addTearDown(viewModel.dispose);
+  return viewModel;
+}
+
 void main() {
-  test('loads the 2 demo pets', () async {
-    final viewModel = MyPetsViewModel(petRepository: PetRepositoryFake());
-    addTearDown(viewModel.dispose);
+  test('starts loading, then shows the pets', () async {
+    final MyPetsViewModel viewModel = _make(PetRepositoryFake(pets: _pets));
+    expect(viewModel.loading, isTrue);
 
     await _settle();
 
-    expect(viewModel.load.completed, isTrue);
+    expect(viewModel.loading, isFalse);
     expect(viewModel.pets.map((pet) => pet.name), ['Bantay', 'Muning']);
   });
 
-  test('has an empty list when the user has no pets', () async {
-    final viewModel = MyPetsViewModel(
-      petRepository: PetRepositoryFake(pets: const []),
+  test('an empty list when the user has no pets', () async {
+    final MyPetsViewModel viewModel = _make(PetRepositoryFake());
+    await _settle();
+
+    expect(viewModel.loading, isFalse);
+    expect(viewModel.pets, isEmpty);
+  });
+
+  test('follows changes from the repository', () async {
+    final PetRepositoryFake repository = PetRepositoryFake();
+    final MyPetsViewModel viewModel = _make(repository);
+    await _settle();
+
+    await repository.addPet(
+      const PetDraft(name: 'Kaido', species: Species.dog),
     );
-    addTearDown(viewModel.dispose);
-
     await _settle();
 
-    expect(viewModel.load.completed, isTrue);
+    expect(viewModel.pets.single.name, 'Kaido');
+  });
+
+  test('an error, then retry reads again', () async {
+    final PetRepositoryFake repository = PetRepositoryFake(
+      pets: _pets,
+      state: const PetsFailed(PetException(PetError.offline)),
+    );
+    final MyPetsViewModel viewModel = _make(repository);
+    await _settle();
+
+    expect(viewModel.error?.error, PetError.offline);
     expect(viewModel.pets, isEmpty);
-  });
 
-  test('is running while the pets load', () async {
-    final repository = PendingPetRepository();
-    final viewModel = MyPetsViewModel(petRepository: repository);
-    addTearDown(viewModel.dispose);
-
-    expect(viewModel.load.running, isTrue);
-
-    repository.completer.complete(const Result.ok([]));
+    repository.setState(null);
+    viewModel.retry();
+    expect(viewModel.loading, isTrue);
     await _settle();
 
-    expect(viewModel.load.running, isFalse);
+    expect(viewModel.error, isNull);
+    expect(viewModel.pets, hasLength(2));
   });
 
-  test('reports an error and keeps the list empty', () async {
-    final viewModel = MyPetsViewModel(petRepository: FailingPetRepository());
-    addTearDown(viewModel.dispose);
-
-    await _settle();
-
-    expect(viewModel.load.error, isTrue);
-    expect(viewModel.pets, isEmpty);
-  });
-
-  test('closing the screen during a load does not throw', () async {
-    final repository = PendingPetRepository();
-    final viewModel = MyPetsViewModel(petRepository: repository);
-
+  test('closing the screen while loading does not throw', () async {
+    final MyPetsViewModel viewModel = MyPetsViewModel(
+      petRepository: PetRepositoryFake(state: const PetsLoading()),
+    );
     viewModel.dispose();
-    repository.completer.complete(const Result.ok([]));
-
     await expectLater(_settle(), completes);
   });
 }

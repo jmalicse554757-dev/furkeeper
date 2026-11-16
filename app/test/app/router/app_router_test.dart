@@ -131,8 +131,8 @@ void main() {
     expect(find.text('Screen 6'), findsOneWidget);
 
     await _tapTab(tester, 'Pets');
-    expect(find.text('Bantay'), findsOneWidget);
-    expect(find.text('Muning'), findsOneWidget);
+    expect(find.text('My pets'), findsOneWidget);
+    expect(find.text('Screen 17'), findsOneWidget); // no pets yet
     expect(find.text('Screen 6'), findsNothing);
 
     await _tapTab(tester, 'Vets');

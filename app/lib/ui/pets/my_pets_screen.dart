@@ -21,11 +21,11 @@ class MyPetsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('My pets')),
       body: ListenableBuilder(
-        listenable: viewModel.load,
+        listenable: viewModel,
         builder: (context, _) {
-          if (viewModel.load.running) return const LoadingSkeletonView();
-          if (viewModel.load.error) {
-            return _LoadError(onRetry: viewModel.load.execute);
+          if (viewModel.loading) return const LoadingSkeletonView();
+          if (viewModel.error != null) {
+            return _LoadError(onRetry: viewModel.retry);
           }
           if (viewModel.pets.isEmpty) return const EmptyPetsView();
           return _PetList(pets: viewModel.pets);

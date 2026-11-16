@@ -1,39 +1,52 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import 'package:furkeeper/data/models/pet.dart';
+import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
-import 'package:furkeeper/utils/command.dart';
-import 'package:furkeeper/utils/result.dart';
 
+/// The Pets tab: follows the repository's pet stream. The full My pets
+/// screen comes in 3D.
 class MyPetsViewModel extends ChangeNotifier {
   MyPetsViewModel({required this._petRepository}) {
-    load = Command0<void>(_load)..execute();
+    _listen();
   }
 
   final PetRepository _petRepository;
+  StreamSubscription<PetsState>? _sub;
+  PetsState _state = const PetsLoading();
 
-  /// Screens listen to this for the loading, error and loaded states.
-  late final Command0<void> load;
+  bool get loading => _state is PetsLoading;
 
-  List<Pet> _pets = const [];
+  PetException? get error => switch (_state) {
+    PetsFailed(:final error) => error,
+    _ => null,
+  };
 
-  List<Pet> get pets => _pets;
+  List<Pet> get pets => switch (_state) {
+    PetsReady(:final pets) => pets,
+    _ => const [],
+  };
 
-  Future<Result<void>> _load() async {
-    final Result<List<Pet>> result = await _petRepository.getPets();
+  void _listen() {
+    _sub?.cancel();
+    _sub = _petRepository.watchPets().listen((PetsState state) {
+      _state = state;
+      notifyListeners();
+    });
+  }
 
-    switch (result) {
-      case Ok(:final value):
-        _pets = value;
-        return const Result.ok(null);
-      case Error(:final error):
-        return Result.error(error);
-    }
+  /// Reads the list again after an error.
+  void retry() {
+    _state = const PetsLoading();
+    notifyListeners();
+    _listen();
   }
 
   @override
   void dispose() {
-    load.dispose();
+    _sub?.cancel();
     super.dispose();
   }
 }
