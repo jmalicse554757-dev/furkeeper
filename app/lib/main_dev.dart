@@ -1,12 +1,22 @@
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
+import 'package:furkeeper/app/config/google_web_client_check.dart';
+import 'package:furkeeper/app/config/policy.dart';
+import 'package:furkeeper/app/di/providers.dart';
+import 'package:furkeeper/data/services/google_sign_in_service.dart';
 import 'package:furkeeper/firebase_options_dev.dart';
 import 'package:furkeeper/main.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Fail fast on a bad POLICY_VERSION_OVERRIDE (debug-only BR-05 test hook).
+  if (currentPolicyVersion != kBasePolicyVersion) {
+    debugPrint('Policy version override is on (debug build).');
+  }
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
@@ -16,5 +26,14 @@ Future<void> main() async {
     providerAndroid: const AndroidDebugProvider(),
   );
 
-  bootstrap();
+  // Google sign-in: initialize once, with no serverClientId. Android reads
+  // default_web_client_id from google-services.json; debug builds stop here
+  // with a clear message if it's missing.
+  await checkGoogleWebClientId();
+  final GoogleSignInService googleSignIn = GoogleSignInPluginService(
+    GoogleSignIn.instance,
+  );
+  await googleSignIn.initialize();
+
+  bootstrap(appProviders(googleSignIn: googleSignIn));
 }

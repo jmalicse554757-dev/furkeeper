@@ -1,8 +1,137 @@
 rules_version = '2';
 
+// FurKeeper Firestore Security Rules.
+// Deny by default (Master Plan 15.5). Each module opens only its own paths.
+// Phase 1 is Spark with no Cloud Functions, so every check that matters is here.
+
 service cloud.firestore {
-  match /databases/{database}/documents {
-    // Deny by default. Each module adds its own rules and tests.
+  match /databases/{db}/documents {
+
+    // ---------- Helpers ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // BR-37: a user reads and writes only their own data.
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // BR-39: admin is a custom claim, set only from the laptop Admin SDK.
+    function isAdmin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+
+    // BR-04: verified email before PDF sharing or data download (used later).
+    function emailVerified() {
+      return signedIn() && request.auth.token.email_verified == true;
+    }
+
+    function consentPath(uid, version) {
+      return /databases/$(db)/documents/users/$(uid)/consents/$(version);
+    }
+
+    // ---------- users/{uid} ----------
+
+    // BR-18 + BR-17: "HH:MM", 24-hour clock.
+    function isTime(v) {
+      return v is string && v.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+    }
+
+    // Settings map. Every key is optional; no other keys allowed (15.5).
+    function validSettings(s) {
+      return s is map
+        && s.keys().hasOnly(['remindAt', 'quietFrom', 'quietTo', 'buddy', 'tips', 'crash'])
+        && (!('remindAt' in s) || isTime(s.remindAt))      // BR-17
+        && (!('quietFrom' in s) || isTime(s.quietFrom))    // BR-18
+        && (!('quietTo' in s) || isTime(s.quietTo))        // BR-18
+        && (!('buddy' in s) || s.buddy in ['mochi', 'kiki', 'bun', 'pip', 'shelly', 'none']) // BR-27
+        && (!('tips' in s) || s.tips is bool)              // BR-34
+        && (!('crash' in s) || s.crash is bool);           // BR-34
+    }
+
+    // Checks the whole doc as it will be after the write.
+    // No role, admin, verified or other fields from the client, ever (15.5).
+    function validUser(uid, d) {
+      return d.keys().hasOnly(['name', 'email', 'createdAt', 'policyVersion', 'settings'])
+        && d.keys().hasAll(['name', 'email', 'createdAt', 'policyVersion'])
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 50
+        && d.email is string
+        && d.createdAt is timestamp
+        && d.policyVersion is string
+        && (!('settings' in d) || validSettings(d.settings))
+        // BR-02 / BR-05: the consent for this policy version must exist
+        // by the end of this write (same batch at sign-up).
+        && existsAfter(consentPath(uid, d.policyVersion));
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+
+      // BR-02: user doc only together with its consent.
+      allow create: if isOwner(uid)
+        && validUser(uid, request.resource.data)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+
+      // Only name, policyVersion and settings can change; email and createdAt are locked.
+      // BR-05: a new policyVersion needs its consent doc (checked in validUser).
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['name', 'policyVersion', 'settings'])
+        && validUser(uid, request.resource.data);
+
+      // BR-36: deletion = 30-day grace + admin script, never from the client.
+      allow delete: if false;
+
+      // ---------- users/{uid}/consents/{version} ----------
+      // Append-only snapshot taken at sign-up (BR-02, BR-34).
+      match /consents/{version} {
+        allow read: if isOwner(uid);
+
+        allow create: if isOwner(uid)
+          && version.matches('^[A-Za-z0-9._-]{1,40}$')
+          && request.resource.data.keys().hasOnly(['terms', 'dataProcessing', 'crash', 'tips', 'acceptedAt'])
+          && request.resource.data.keys().hasAll(['terms', 'dataProcessing', 'crash', 'tips', 'acceptedAt'])
+          && request.resource.data.terms == true            // BR-02 required
+          && request.resource.data.dataProcessing == true   // BR-02 required (RA 10173)
+          && request.resource.data.crash is bool            // BR-34 optional
+          && request.resource.data.tips is bool             // BR-34 optional
+          && request.resource.data.acceptedAt == request.time;
+
+        // Consents can't be edited or removed, only added (12.1).
+        allow update, delete: if false;
+      }
+
+      // ---------- users/{uid}/devices/{deviceId} ----------
+      // BR-06: one doc per signed-in device; revoked = signed out by a newer device.
+      function validDevice(d) {
+        return d.keys().hasOnly(['model', 'appVersion', 'signedInAt', 'lastSeenAt', 'revoked'])
+          && d.keys().hasAll(['model', 'appVersion', 'signedInAt', 'lastSeenAt', 'revoked'])
+          && d.model is string && d.model.size() <= 100
+          && d.appVersion is string && d.appVersion.size() <= 20
+          && d.signedInAt is timestamp
+          && d.lastSeenAt is timestamp
+          && d.revoked is bool;
+      }
+
+      match /devices/{deviceId} {
+        allow read, delete: if isOwner(uid);
+
+        // BR-02: device model is personal data (16.1), so no device doc
+        // until the user doc (and so its consent) exists.
+        allow create: if isOwner(uid)
+          && exists(/databases/$(db)/documents/users/$(uid))
+          && validDevice(request.resource.data);
+
+        allow update: if isOwner(uid)
+          && validDevice(request.resource.data);
+      }
+    }
+
+    // Everything else (pets, clinics, reports, ...) stays denied.
+    // Later weeks open each path with its own rules and tests.
     match /{document=**} {
       allow read, write: if false;
     }

@@ -1,0 +1,154 @@
+import 'package:flutter/material.dart';
+import 'package:furkeeper/utils/text_limits.dart';
+
+import 'package:furkeeper/app/theme/app_colors.dart';
+import 'package:furkeeper/app/theme/app_spacing.dart';
+import 'package:furkeeper/app/theme/app_text_styles.dart';
+
+/// A labelled form field (prototype 3, 13, 14): label above, 52 px input,
+/// radius 14, gray fill, no border, 2 px Teal 700 outline when focused.
+/// For passwords, [obscure] adds a Show/Hide text button.
+class AppTextField extends StatefulWidget {
+  const AppTextField({
+    super.key,
+    required this.label,
+    required this.controller,
+    this.hint,
+    this.helper,
+    this.errorText,
+    this.keyboardType,
+    this.textInputAction,
+    this.autofillHints,
+    this.obscure = false,
+    this.maxUtf16Units,
+    this.textCapitalization = TextCapitalization.none,
+    this.onSubmitted,
+    this.onChanged,
+    this.enabled = true,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final String? hint;
+  final String? helper;
+  final String? errorText;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final Iterable<String>? autofillHints;
+  final bool obscure;
+
+  /// Hard limit in UTF-16 units (= Rules size()), cut at whole characters,
+  /// with no visible counter. Use it for every field the Rules limit.
+  final int? maxUtf16Units;
+  final TextCapitalization textCapitalization;
+  final ValueChanged<String>? onSubmitted;
+  final ValueChanged<String>? onChanged;
+  final bool enabled;
+
+  @override
+  State<AppTextField> createState() => _AppTextFieldState();
+}
+
+class _AppTextFieldState extends State<AppTextField> {
+  static const double _radius = 14;
+  late bool _hidden = widget.obscure;
+
+  OutlineInputBorder _border(Color color, double width) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(_radius),
+    borderSide: width == 0
+        ? BorderSide.none
+        : BorderSide(color: color, width: width),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final int? maxUnits = widget.maxUtf16Units;
+    // TalkBack reads the label on the field itself (the visible label is
+    // excluded so it isn't read twice).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ExcludeSemantics(
+          child: Text(
+            widget.label,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.fieldLabel,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.s8),
+        Semantics(
+          label: widget.label,
+          child: TextField(
+            controller: widget.controller,
+            enabled: widget.enabled,
+            obscureText: _hidden,
+            enableSuggestions: !widget.obscure,
+            autocorrect: !widget.obscure,
+            keyboardType: widget.keyboardType,
+            textInputAction: widget.textInputAction,
+            autofillHints: widget.autofillHints,
+            textCapitalization: widget.textCapitalization,
+            onSubmitted: widget.onSubmitted,
+            onChanged: widget.onChanged,
+            inputFormatters: [
+              if (maxUnits != null) Utf16LengthLimitingFormatter(maxUnits),
+            ],
+            style: AppTextStyles.body,
+            decoration: InputDecoration(
+              hintText: widget.hint,
+              hintStyle: AppTextStyles.body.copyWith(color: AppColors.gray),
+              helperText: widget.errorText == null ? widget.helper : null,
+              helperMaxLines: 2,
+              helperStyle: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.gray,
+              ),
+              errorText: widget.errorText,
+              errorMaxLines: 2,
+              errorStyle: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.red,
+              ),
+              filled: true,
+              fillColor: AppColors.cardGray,
+              constraints: const BoxConstraints(minHeight: 52),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.s16,
+                vertical: 14,
+              ),
+              border: _border(AppColors.cardGray, 0),
+              enabledBorder: _border(AppColors.cardGray, 0),
+              disabledBorder: _border(AppColors.cardGray, 0),
+              focusedBorder: _border(AppColors.teal700, 2),
+              errorBorder: _border(AppColors.red, 1.5),
+              focusedErrorBorder: _border(AppColors.red, 2),
+              suffixIcon: widget.obscure ? _showHide() : null,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _showHide() {
+    return Semantics(
+      button: true,
+      label: _hidden ? 'Show password' : 'Hide password',
+      excludeSemantics: true,
+      child: TextButton(
+        onPressed: () => setState(() => _hidden = !_hidden),
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.teal700,
+          minimumSize: const Size(
+            AppSpacing.minTouchTarget,
+            AppSpacing.minTouchTarget,
+          ),
+          textStyle: AppTextStyles.bodySmall.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        child: Text(_hidden ? 'Show' : 'Hide'),
+      ),
+    );
+  }
+}

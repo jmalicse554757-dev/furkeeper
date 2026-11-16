@@ -31,15 +31,18 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
   firebase_core: ^5.1.0
   go_router: ^18.1.4
   provider: ^6.1.5+1
   freezed_annotation: ^3.1.0
   json_annotation: ^4.12.0
   firebase_app_check: ^0.5.1
+  shared_preferences: ^2.5.6
+  flutter_svg: ^2.3.4
+  firebase_auth: ^7.0.1
+  cloud_firestore: ^7.1.0
+  google_sign_in: ^7.2.0
+  characters: ^1.4.1
 
 dev_dependencies:
   flutter_test:
@@ -67,8 +70,14 @@ flutter:
   uses-material-design: true
 
   # The font license ships inside the app (SIL Open Font License 1.1).
+  # Brand and Buddy art are SVGs taken from the prototype (copies in design/).
   assets:
     - assets/fonts/plus_jakarta_sans/OFL.txt
+    - assets/brand/
+    - assets/buddy/
+    # Official Google G (see assets/brand/google/SOURCE.md); 2.0x-4.0x picked up automatically.
+    - assets/brand/google/g_light.png
+    - assets/legal/
 
   fonts:
     - family: PlusJakartaSans

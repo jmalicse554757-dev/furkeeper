@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
@@ -112,7 +115,12 @@ const List<GalleryEntry> galleryScreens = [
 const List<GalleryEntry> galleryExtras = [
   GalleryEntry.route(null, 'My pets', AppRouteNames.pets, inTabs: true),
   GalleryEntry.route(null, 'Theme preview', AppRouteNames.themePreview),
+  GalleryEntry.route(null, 'Terms', AppRouteNames.legalTerms),
+  GalleryEntry.route(null, 'Privacy Policy', AppRouteNames.legalPrivacy),
 ];
+
+/// Label of the debug sign-out tile. CI greps the release build for it.
+const String debugSignOutLabel = 'Sign out (debug)';
 
 /// Debug-only list of every screen, so each one can be opened by hand.
 class ScreenGalleryScreen extends StatelessWidget {
@@ -146,9 +154,21 @@ class ScreenGalleryScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Screen gallery')),
       body: ListView.builder(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
-        itemCount: entries.length,
+        itemCount: entries.length + 1,
         itemBuilder: (context, index) {
-          final GalleryEntry entry = entries[index];
+          // Debug only (this screen is compiled out of release builds; CI
+          // checks the text is gone). Real sign-out comes with Profile.
+          if (index == 0) {
+            return ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.gutter,
+              ),
+              leading: const Icon(Icons.logout),
+              title: const Text(debugSignOutLabel),
+              onTap: () => context.read<AuthRepository>().signOut(),
+            );
+          }
+          final GalleryEntry entry = entries[index - 1];
           return ListTile(
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.gutter,

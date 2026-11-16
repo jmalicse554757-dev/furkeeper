@@ -47,7 +47,7 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release --flavor dev -t lib/main_dev.dart
 
-      - name: Check the dev gallery is not in the release build
+      - name: Check the dev gallery and debug sign-out are not in the release build
         run: |
           unzip -q build/app/outputs/flutter-apk/app-dev-release.apk 'lib/*/libapp.so' -d "$RUNNER_TEMP/apk"
           for so in "$RUNNER_TEMP"/apk/lib/*/libapp.so; do
@@ -60,9 +60,39 @@ jobs:
               echo "::error::The dev gallery is in the release build: $so"
               exit 1
             fi
+            if grep -qa 'Sign out (debug)' "$so"; then
+              echo "::error::The debug sign-out is in the release build: $so"
+              exit 1
+            fi
           done
 
-      # TODO(week2): add the Firestore Security Rules tests (Firebase Emulator).
+  rules:
+    name: Security Rules tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firebase
+    steps:
+      - uses: actions/checkout@v7
+
+      # Node 24: @firebase/rules-unit-testing 6.x needs >= 24.12.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: firebase/package-lock.json
+
+      # The Firestore Emulator needs Java 21+.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Run Rules tests in the Firestore Emulator
+        run: npm run test:rules
 
   gitleaks:
     name: Gitleaks

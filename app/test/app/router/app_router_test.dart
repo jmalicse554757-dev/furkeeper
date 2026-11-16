@@ -1,43 +1,60 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
 
-import 'package:furkeeper/app/di/providers.dart';
 import 'package:furkeeper/app/router/app_router.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/router/route_guards.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
+import 'package:furkeeper/ui/auth/sign_up_draft.dart';
+import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/dev/screen_gallery_screen.dart';
 
-class _FakeGuards implements RouteGuards {
-  const _FakeGuards({required this.isSignedIn, required this.hasConsented});
+import '../../helpers/fake_session.dart';
+import '../../helpers/pump_app.dart';
 
-  @override
-  final bool isSignedIn;
-
-  @override
-  final bool hasConsented;
-}
+/// Screens that are built (no longer placeholders) and a text each shows.
+const Map<int, String> _builtScreenText = {
+  1: "Your pet's health, always on time.",
+  2: "Your pet's vet booklet, now in your pocket",
+  3: 'Create your account',
+  4: 'Your privacy',
+  13: 'Welcome back',
+  14: 'Forgot password?',
+};
 
 Future<GoRouter> _pumpApp(
   WidgetTester tester, {
-  RouteGuards guards = const StubRouteGuards(),
+  SessionState? session,
+  SignUpDraft? signUpDraft,
   bool includeDevRoutes = true,
-}) async {
-  final GoRouter router = createAppRouter(
-    guards: guards,
+}) {
+  return pumpApp(
+    tester,
+    session: session,
+    signUpDraft: signUpDraft,
     includeDevRoutes: includeDevRoutes,
   );
-  addTearDown(router.dispose);
-  await tester.pumpWidget(
-    MultiProvider(
-      providers: appProviders,
-      child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
-    ),
+}
+
+/// A router only used to turn route names into locations.
+GoRouter createAppRouterForPaths() {
+  final GoRouter router = createAppRouter(
+    session: FakeSession(),
+    signUpDraft: SignUpDraft(),
+    includeDevRoutes: true,
   );
-  await tester.pumpAndSettle();
+  addTearDown(router.dispose);
   return router;
+}
+
+/// A session that may open [location]: signed out (with a sign-up draft)
+/// for the sign-up and log-in screens, ready for everything else.
+(FakeSession, SignUpDraft) _sessionFor(String location) {
+  final SignUpDraft draft = SignUpDraft();
+  if (!authFlowPaths.contains(location)) return (FakeSession(), draft);
+  draft.set(name: 'Ana', email: 'ana@example.com', password: 'secret123');
+  return (FakeSession(status: SessionStatus.signedOut), draft);
 }
 
 Future<void> _tapTab(WidgetTester tester, String label) async {
@@ -56,17 +73,34 @@ void main() {
 
     for (final GalleryEntry entry in routes) {
       testWidgets(entry.name, (tester) async {
-        final GoRouter router = await _pumpApp(tester);
-
-        router.go(
-          router.namedLocation(entry.routeName!, pathParameters: entry.params),
+        final GoRouter probe = createAppRouterForPaths();
+        final String location = probe.namedLocation(
+          entry.routeName!,
+          pathParameters: entry.params,
         );
-        await tester.pumpAndSettle();
+        final (FakeSession session, SignUpDraft draft) = _sessionFor(location);
+        final GoRouter router = await _pumpApp(
+          tester,
+          session: session,
+          signUpDraft: draft,
+        );
 
+        router.go(location);
+        await tester.pump();
+
+        // Checked on the first frame: the Splash moves on by itself.
+        final String? builtText = _builtScreenText[entry.number];
+        if (builtText != null) {
+          expect(find.text(builtText), findsWidgets);
+        }
+
+        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(find.text(entry.name), findsWidgets);
-        if (entry.number != null) {
-          expect(find.text('Screen ${entry.number}'), findsOneWidget);
+        if (builtText == null) {
+          expect(find.text(entry.name), findsWidgets);
+          if (entry.number != null) {
+            expect(find.text('Screen ${entry.number}'), findsOneWidget);
+          }
         }
       });
     }
@@ -150,21 +184,89 @@ void main() {
     expect(find.text('Screen gallery'), findsNothing);
   });
 
-  testWidgets('a signed-out user goes to Welcome', (tester) async {
+  testWidgets('first launch, signed out → Welcome', (tester) async {
     await _pumpApp(
       tester,
-      guards: const _FakeGuards(isSignedIn: false, hasConsented: false),
+      session: FakeSession(
+        status: SessionStatus.signedOut,
+        onboardingSeen: false,
+      ),
     );
 
-    expect(find.text('Screen 2'), findsOneWidget);
+    expect(find.text(_builtScreenText[2]!), findsOneWidget);
   });
 
   testWidgets('a user without consent goes to Privacy consent', (tester) async {
     await _pumpApp(
       tester,
-      guards: const _FakeGuards(isSignedIn: true, hasConsented: false),
+      session: FakeSession(status: SessionStatus.needsConsent),
     );
 
-    expect(find.text('Screen 4'), findsOneWidget);
+    expect(find.text('Your privacy'), findsOneWidget);
+  });
+
+  testWidgets('signed out: a deep link to Pets → Log in', (tester) async {
+    final GoRouter router = await _pumpApp(
+      tester,
+      session: FakeSession(status: SessionStatus.signedOut),
+    );
+
+    router.go('${AppPaths.pets}/demo');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
+
+  testWidgets('signing out on a tab sends the user to Log in', (tester) async {
+    final FakeSession session = FakeSession();
+    await _pumpApp(tester, session: session);
+    await _tapTab(tester, 'Profile');
+
+    session.status = SessionStatus.signedOut;
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome back'), findsOneWidget);
+  });
+
+  testWidgets('Create account flow: Consent stays while loading, '
+      'then Home when ready', (tester) async {
+    final FakeSession session = FakeSession(status: SessionStatus.signedOut);
+    final SignUpDraft draft = SignUpDraft()
+      ..set(name: 'Ana', email: 'ana@example.com', password: 'secret123');
+    final GoRouter router = await _pumpApp(
+      tester,
+      session: session,
+      signUpDraft: draft,
+    );
+    router.go(AppPaths.consent);
+    await tester.pumpAndSettle();
+    expect(find.text('Your privacy'), findsOneWidget);
+
+    session.status = SessionStatus.loading; // account created, profile loading
+    await tester.pumpAndSettle();
+    expect(find.text('Your privacy'), findsOneWidget);
+
+    session.status = SessionStatus.ready;
+    await tester.pumpAndSettle();
+    expect(find.text('Screen 6'), findsOneWidget);
+  });
+
+  testWidgets('signed out on Consent: clearing the draft sends to Log in', (
+    tester,
+  ) async {
+    final SignUpDraft draft = SignUpDraft()
+      ..set(name: 'Ana', email: 'ana@example.com', password: 'secret123');
+    final GoRouter router = await _pumpApp(
+      tester,
+      session: FakeSession(status: SessionStatus.signedOut),
+      signUpDraft: draft,
+    );
+    router.go(AppPaths.consent);
+    await tester.pumpAndSettle();
+
+    draft.clear();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome back'), findsOneWidget);
   });
 }

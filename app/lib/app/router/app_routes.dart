@@ -34,6 +34,8 @@ abstract final class AppPaths {
   static const String deleteAccount = '/delete-account';
   static const String guide = '/guide';
   static const String guideArticle = '/guide/:${AppRouteParams.articleId}';
+  static const String legalTerms = '/legal/terms';
+  static const String legalPrivacy = '/legal/privacy';
 
   // Debug builds only.
   static const String gallery = '/dev/gallery';
@@ -71,6 +73,8 @@ abstract final class AppRouteNames {
   static const String deleteAccount = 'deleteAccount';
   static const String guide = 'guide';
   static const String guideArticle = 'guideArticle';
+  static const String legalTerms = 'legalTerms';
+  static const String legalPrivacy = 'legalPrivacy';
   static const String gallery = 'gallery';
   static const String themePreview = 'themePreview';
 }

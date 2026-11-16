@@ -5,24 +5,37 @@ import 'package:provider/provider.dart';
 
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/router/route_guards.dart';
+import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
+import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
+import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/ui/auth/consent_screen.dart';
+import 'package:furkeeper/ui/auth/consent_viewmodel.dart';
+import 'package:furkeeper/ui/auth/forgot_password_viewmodel.dart';
+import 'package:furkeeper/ui/auth/log_in_viewmodel.dart';
+import 'package:furkeeper/ui/auth/sign_up_viewmodel.dart';
+import 'package:furkeeper/ui/legal/legal_screen.dart';
 import 'package:furkeeper/ui/auth/forgot_password_screen.dart';
 import 'package:furkeeper/ui/auth/log_in_screen.dart';
+import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/auth/sign_up_screen.dart';
+import 'package:furkeeper/ui/auth/verify_email_sheet.dart';
 import 'package:furkeeper/ui/buddy/buddy_playground_screen.dart';
 import 'package:furkeeper/ui/buddy/choose_buddy_screen.dart';
 import 'package:furkeeper/ui/clinics/allow_location_screen.dart';
 import 'package:furkeeper/ui/clinics/clinic_details_screen.dart';
 import 'package:furkeeper/ui/clinics/vet_map_screen.dart';
 import 'package:furkeeper/ui/core/app_shell.dart';
+import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/core/theme_preview_screen.dart';
 import 'package:furkeeper/ui/dev/screen_gallery_screen.dart';
 import 'package:furkeeper/ui/guide/guide_article_screen.dart';
 import 'package:furkeeper/ui/guide/guide_screen.dart';
 import 'package:furkeeper/ui/home/home_screen.dart';
 import 'package:furkeeper/ui/onboarding/splash_screen.dart';
+import 'package:furkeeper/ui/onboarding/splash_viewmodel.dart';
 import 'package:furkeeper/ui/onboarding/welcome_screen.dart';
+import 'package:furkeeper/ui/onboarding/welcome_viewmodel.dart';
 import 'package:furkeeper/ui/pets/add_pet_screen.dart';
 import 'package:furkeeper/ui/pets/pet_details_screen.dart';
 import 'package:furkeeper/ui/pets/my_pets_screen.dart';
@@ -44,15 +57,52 @@ GoRoute _page(String path, String name, Widget screen) {
   return GoRoute(path: path, name: name, builder: (_, _) => screen);
 }
 
-/// Builds the app router. Screens with the tab bar live in the shell; all
-/// others are full-screen and opened with `push`.
+/// Every page location in [matches], base first, top (pushed) last.
+List<String> _pageLocations(List<RouteMatchBase> matches) => [
+  for (final RouteMatchBase match in matches)
+    if (match is ShellRouteMatch)
+      ..._pageLocations(match.matches)
+    else
+      match.matchedLocation,
+];
+
+/// Builds the app router. Create it once (it listens to the session).
+/// Screens with the tab bar live in the shell; all others are full-screen
+/// and opened with `push`.
+///
+/// [splashMinDisplay] is only changed by tests.
 GoRouter createAppRouter({
-  RouteGuards guards = const StubRouteGuards(),
+  required SessionState session,
+  required SignUpDraft signUpDraft,
   bool includeDevRoutes = kDebugMode,
+
+  /// Debug builds log route changes (paths only; they hold no user data).
+  bool logRoutes = false,
+  Duration splashMinDisplay = SplashViewModel.defaultMinDisplay,
 }) {
-  return GoRouter(
-    initialLocation: AppPaths.home,
-    redirect: (_, state) => redirectForGuards(guards, state.matchedLocation),
+  // The redirect reads the router's own current pages (see guardLocation).
+  GoRouter? self;
+  String location(GoRouterState state) {
+    final RouteMatchList? current = self?.routerDelegate.currentConfiguration;
+    if (current == null || current.isEmpty) return state.matchedLocation;
+    return guardLocation(
+      requested: state.matchedLocation,
+      currentBase: current.uri.path,
+      currentPages: _pageLocations(current.matches),
+    );
+  }
+
+  return self = GoRouter(
+    initialLocation: AppPaths.splash,
+    debugLogDiagnostics: logRoutes,
+    refreshListenable: Listenable.merge([session, signUpDraft]),
+    redirect: (_, state) => redirectFor(
+      session,
+      hasSignUpDraft: signUpDraft.hasDraft,
+      signUpFinishing: signUpDraft.finishing,
+      // The page on screen, not go_router's base location (pushed pages).
+      location: location(state),
+    ),
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (_, _, navigationShell) =>
@@ -100,17 +150,92 @@ GoRouter createAppRouter({
           ),
         ],
       ),
-      _page(AppPaths.splash, AppRouteNames.splash, const SplashScreen()),
-      _page(AppPaths.welcome, AppRouteNames.welcome, const WelcomeScreen()),
-      _page(AppPaths.signUp, AppRouteNames.signUp, const SignUpScreen()),
-      _page(AppPaths.consent, AppRouteNames.consent, const ConsentScreen()),
-      _page(AppPaths.logIn, AppRouteNames.logIn, const LogInScreen()),
-      _page(
-        AppPaths.forgotPassword,
-        AppRouteNames.forgotPassword,
-        const ForgotPasswordScreen(),
+      GoRoute(
+        path: AppPaths.splash,
+        name: AppRouteNames.splash,
+        builder: (_, _) => ChangeNotifierProvider(
+          create: (_) =>
+              SplashViewModel(session: session, minDisplay: splashMinDisplay),
+          child: const SplashScreen(),
+        ),
       ),
-      _page(AppPaths.addPet, AppRouteNames.addPet, const AddPetScreen()),
+      GoRoute(
+        path: AppPaths.welcome,
+        name: AppRouteNames.welcome,
+        builder: (_, _) => ChangeNotifierProvider(
+          create: (context) => WelcomeViewModel(
+            onboardingRepository: context.read<OnboardingRepository>(),
+          ),
+          child: const WelcomeScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppPaths.signUp,
+        name: AppRouteNames.signUp,
+        builder: (_, _) => ChangeNotifierProvider(
+          create: (context) => SignUpViewModel(
+            authRepository: context.read<AuthRepository>(),
+            draft: signUpDraft,
+          ),
+          child: const SignUpScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppPaths.consent,
+        name: AppRouteNames.consent,
+        builder: (_, _) => ChangeNotifierProvider(
+          create: (context) => ConsentViewModel(
+            session: session,
+            authRepository: context.read<AuthRepository>(),
+            userRepository: context.read<UserRepository>(),
+            draft: signUpDraft,
+          ),
+          child: const ConsentScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppPaths.logIn,
+        name: AppRouteNames.logIn,
+        builder: (_, _) => ChangeNotifierProvider(
+          create: (context) =>
+              LogInViewModel(authRepository: context.read<AuthRepository>()),
+          child: const LogInScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppPaths.forgotPassword,
+        name: AppRouteNames.forgotPassword,
+        builder: (_, state) => ChangeNotifierProvider(
+          create: (context) => ForgotPasswordViewModel(
+            authRepository: context.read<AuthRepository>(),
+          ),
+          child: ForgotPasswordScreen(
+            // In `extra`, not the URL: the email never enters the route log.
+            initialEmail: switch (state.extra) {
+              ForgotPasswordPrefill(:final String email) => email,
+              _ => '',
+            },
+          ),
+        ),
+      ),
+      _page(
+        AppPaths.legalTerms,
+        AppRouteNames.legalTerms,
+        const LegalScreen(document: LegalDocument.terms),
+      ),
+      _page(
+        AppPaths.legalPrivacy,
+        AppRouteNames.legalPrivacy,
+        const LegalScreen(document: LegalDocument.privacy),
+      ),
+      GoRoute(
+        path: AppPaths.addPet,
+        name: AppRouteNames.addPet,
+        builder: (_, state) => AddPetScreen(
+          // In `extra`, not the URL: shows once, never in the route log.
+          showVerifyEmail: state.extra is VerifyEmailPrompt,
+        ),
+      ),
       _page(
         AppPaths.addRecord,
         AppRouteNames.addRecord,
