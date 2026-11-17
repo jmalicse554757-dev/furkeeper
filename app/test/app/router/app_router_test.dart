@@ -21,6 +21,7 @@ const Map<int, String> _builtScreenText = {
   3: 'Create your account',
   4: 'Your privacy',
   5: 'Add a pet', // the gallery opens the normal mode
+  7: 'This pet is no longer here.', // the gallery's demo id
   17: 'Mochi is waiting for a friend',
   13: 'Welcome back',
   14: 'Forgot password?',
@@ -91,14 +92,17 @@ void main() {
         router.go(location);
         await tester.pump();
 
-        // Checked on the first frame: the Splash moves on by itself.
+        // Checked on the first frame (the Splash moves on by itself), or
+        // once settled for screens that load their data first.
         final String? builtText = _builtScreenText[entry.number];
-        if (builtText != null) {
-          expect(find.text(builtText), findsWidgets);
-        }
+        final bool shownAtOnce =
+            builtText != null && find.text(builtText).evaluate().isNotEmpty;
 
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+        if (builtText != null && !shownAtOnce) {
+          expect(find.text(builtText), findsWidgets);
+        }
         if (builtText == null) {
           expect(find.text(entry.name), findsWidgets);
           if (entry.number != null) {
@@ -157,11 +161,11 @@ void main() {
 
     router.go('${AppPaths.pets}/demo');
     await tester.pumpAndSettle();
-    expect(find.text('Screen 7'), findsOneWidget);
+    expect(find.text('This pet is no longer here.'), findsOneWidget);
 
     await _tapTab(tester, 'Home');
     await _tapTab(tester, 'Pets');
-    expect(find.text('Screen 7'), findsOneWidget);
+    expect(find.text('This pet is no longer here.'), findsOneWidget);
   });
 
   test('the gallery lists screens 1 to 32 in order', () {

@@ -38,6 +38,7 @@ import 'package:furkeeper/ui/onboarding/welcome_screen.dart';
 import 'package:furkeeper/ui/onboarding/welcome_viewmodel.dart';
 import 'package:furkeeper/ui/pets/add_pet_screen.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
+import 'package:furkeeper/ui/pets/pet_details_viewmodel.dart';
 import 'package:furkeeper/ui/pets/edit_pet_screen.dart';
 import 'package:furkeeper/ui/pets/pet_form_viewmodel.dart';
 import 'package:furkeeper/ui/pets/pet_details_screen.dart';
@@ -130,10 +131,17 @@ GoRouter createAppRouter({
                   child: const MyPetsScreen(),
                 ),
                 routes: [
-                  _page(
-                    AppPaths.petDetails,
-                    AppRouteNames.petDetails,
-                    const PetDetailsScreen(),
+                  GoRoute(
+                    path: AppPaths.petDetails,
+                    name: AppRouteNames.petDetails,
+                    builder: (_, state) => ChangeNotifierProvider(
+                      create: (context) => PetDetailsViewModel(
+                        petId: state.pathParameters[AppRouteParams.petId]!,
+                        petRepository: context.read<PetRepository>(),
+                        deleteQueue: context.read<PetDeleteQueue>(),
+                      ),
+                      child: const PetDetailsScreen(),
+                    ),
                   ),
                 ],
               ),
