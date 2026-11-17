@@ -144,6 +144,7 @@ class _AppTextFieldState extends State<AppTextField> {
     return Semantics(
       button: true,
       label: _hidden ? 'Show password' : 'Hide password',
+      onTap: () => setState(() => _hidden = !_hidden),
       excludeSemantics: true,
       child: TextButton(
         onPressed: () => setState(() => _hidden = !_hidden),

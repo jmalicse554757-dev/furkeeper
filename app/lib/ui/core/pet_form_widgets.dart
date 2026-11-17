@@ -79,6 +79,7 @@ class _Pill extends StatelessWidget {
       selected: selected,
       inMutuallyExclusiveGroup: true,
       label: label,
+      onTap: onTap,
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
@@ -192,6 +193,7 @@ class SegmentedToggle<T> extends StatelessWidget {
                 selected: option == selected,
                 inMutuallyExclusiveGroup: true,
                 label: labelOf(option),
+                onTap: () => onChanged(option == selected ? null : option),
                 excludeSemantics: true,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
@@ -251,6 +253,7 @@ class ToggleChip extends StatelessWidget {
       button: true,
       toggled: selected,
       label: label,
+      onTap: () => onChanged(!selected),
       excludeSemantics: true,
       child: InkWell(
         onTap: () => onChanged(!selected),
@@ -318,6 +321,7 @@ class PhotoCircle extends StatelessWidget {
     return Semantics(
       button: true,
       label: photo == null ? 'Add pet photo' : 'Change pet photo',
+      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         color: AppColors.cardGray,
@@ -426,6 +430,7 @@ class DateField extends StatelessWidget {
                   button: true,
                   label:
                       '$label, ${date == null ? 'not set' : shortDate(date)}',
+                  onTap: onTap,
                   excludeSemantics: true,
                   child: InkWell(
                     onTap: onTap,
