@@ -20,6 +20,7 @@ import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/data/services/user_firestore_service.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
+import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 
 /// App-wide services, repositories and session state, wired to the real
 /// Firebase project of the flavor. Tests use fakes instead.
@@ -69,6 +70,13 @@ List<SingleChildWidget> appProviders({
   ),
 
   // App-wide state.
+  // BR-09: the 10 s undo must outlive the page that started a delete.
+  ChangeNotifierProvider<PetDeleteQueue>(
+    create: (context) => PetDeleteQueue(
+      repository: context.read<PetRepository>(),
+      auth: context.read<AuthRepository>(),
+    ),
+  ),
   ChangeNotifierProvider<SessionViewModel>(
     lazy: false,
     create: (context) => SessionViewModel(

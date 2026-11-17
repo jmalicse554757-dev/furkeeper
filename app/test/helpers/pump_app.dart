@@ -15,6 +15,7 @@ import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
+import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 
 import 'fake_pet_photo_service.dart';
@@ -34,12 +35,14 @@ Future<GoRouter> pumpApp(
   UserRepository? userRepository,
   PetRepository? petRepository,
   PetPhotoService? petPhotoService,
+  PetDeleteQueue? petDeleteQueue,
   bool settle = true,
 }) async {
   final SignUpDraft draft = signUpDraft ?? SignUpDraft();
   final UserRepository users = userRepository ?? UserRepositoryFake();
   final AuthRepository auth =
       authRepository ?? AuthRepositoryFake(users: users);
+  final PetRepository pets = petRepository ?? PetRepositoryFake();
   final GoRouter router = createAppRouter(
     session: session ?? FakeSession(),
     signUpDraft: draft,
@@ -54,15 +57,19 @@ Future<GoRouter> pumpApp(
         Provider<OnboardingRepository>.value(
           value: onboardingRepository ?? OnboardingRepositoryFake(seen: true),
         ),
-        Provider<PetRepository>.value(
-          value: petRepository ?? PetRepositoryFake(),
-        ),
+        Provider<PetRepository>.value(value: pets),
         Provider<PetPhotoService>.value(
           value: petPhotoService ?? FakePetPhotoService([]),
         ),
         Provider<UserRepository>.value(value: users),
         Provider<AuthRepository>.value(value: auth),
         ChangeNotifierProvider<SignUpDraft>.value(value: draft),
+        if (petDeleteQueue != null)
+          ChangeNotifierProvider<PetDeleteQueue>.value(value: petDeleteQueue)
+        else
+          ChangeNotifierProvider<PetDeleteQueue>(
+            create: (_) => PetDeleteQueue(repository: pets, auth: auth),
+          ),
       ],
       child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
     ),
