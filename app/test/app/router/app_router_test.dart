@@ -21,6 +21,7 @@ const Map<int, String> _builtScreenText = {
   3: 'Create your account',
   4: 'Your privacy',
   5: 'Add a pet', // the gallery opens the normal mode
+  17: 'Mochi is waiting for a friend',
   13: 'Welcome back',
   14: 'Forgot password?',
 };
@@ -123,7 +124,11 @@ void main() {
         );
 
         expect(tester.takeException(), isNull);
-        expect(find.text('Screen ${entry.number}'), findsOneWidget);
+        final String? builtText = _builtScreenText[entry.number];
+        expect(
+          find.text(builtText ?? 'Screen ${entry.number}'),
+          findsOneWidget,
+        );
       });
     }
   });
@@ -134,7 +139,7 @@ void main() {
 
     await _tapTab(tester, 'Pets');
     expect(find.text('My pets'), findsOneWidget);
-    expect(find.text('Screen 17'), findsOneWidget); // no pets yet
+    expect(find.text('Mochi is waiting for a friend'), findsOneWidget);
     expect(find.text('Screen 6'), findsNothing);
 
     await _tapTab(tester, 'Vets');

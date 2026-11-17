@@ -1,11 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:furkeeper/data/models/app_user.dart';
 import 'package:furkeeper/data/models/pet.dart';
 import 'package:furkeeper/data/models/species.dart';
+import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
+import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
 import 'package:furkeeper/ui/pets/my_pets_viewmodel.dart';
+import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
+
+import '../../helpers/fake_session.dart';
 
 Future<void> _settle() => Future<void>.delayed(Duration.zero);
 
@@ -24,69 +30,142 @@ final List<Pet> _pets = [
   ),
 ];
 
-MyPetsViewModel _make(PetRepositoryFake repository) {
-  final MyPetsViewModel viewModel = MyPetsViewModel(petRepository: repository);
-  addTearDown(viewModel.dispose);
-  return viewModel;
+class _Setup {
+  _Setup({List<Pet> pets = const [], PetsState? state, int? petCount}) {
+    repo = PetRepositoryFake(pets: pets, state: state);
+    session = FakeSession(hasProfile: true, petCount: petCount);
+    queue = PetDeleteQueue(
+      repository: repo,
+      auth: AuthRepositoryFake(
+        users: UserRepositoryFake(),
+        signedIn: const AppUser(uid: 'u1'),
+      ),
+    );
+    vm = MyPetsViewModel(
+      petRepository: repo,
+      deleteQueue: queue,
+      session: session,
+    );
+    addTearDown(() {
+      vm.dispose();
+      queue.dispose();
+    });
+  }
+
+  late final PetRepositoryFake repo;
+  late final FakeSession session;
+  late final PetDeleteQueue queue;
+  late final MyPetsViewModel vm;
 }
 
 void main() {
-  test('starts loading, then shows the pets', () async {
-    final MyPetsViewModel viewModel = _make(PetRepositoryFake(pets: _pets));
-    expect(viewModel.loading, isTrue);
+  test('starts loading, then shows the pets and the count', () async {
+    final _Setup s = _Setup(pets: _pets);
+    expect(s.vm.loading, isTrue);
 
     await _settle();
 
-    expect(viewModel.loading, isFalse);
-    expect(viewModel.pets.map((pet) => pet.name), ['Bantay', 'Muning']);
+    expect(s.vm.loading, isFalse);
+    expect(s.vm.pets.map((pet) => pet.name), ['Bantay', 'Muning']);
+    expect(s.vm.countText, '2 pets');
   });
 
-  test('an empty list when the user has no pets', () async {
-    final MyPetsViewModel viewModel = _make(PetRepositoryFake());
+  test('"1 pet"', () async {
+    final _Setup s = _Setup(pets: [_pets.first]);
     await _settle();
-
-    expect(viewModel.loading, isFalse);
-    expect(viewModel.pets, isEmpty);
+    expect(s.vm.countText, '1 pet');
   });
 
-  test('follows changes from the repository', () async {
-    final PetRepositoryFake repository = PetRepositoryFake();
-    final MyPetsViewModel viewModel = _make(repository);
+  test('a pet in its undo window is hidden at once, back on Undo', () async {
+    final _Setup s = _Setup(pets: _pets);
     await _settle();
 
-    await repository.addPet(
-      const PetDraft(name: 'Kaido', species: Species.dog),
+    s.queue.delete(_pets.first);
+    expect(s.vm.pets.map((pet) => pet.name), ['Muning']);
+
+    s.queue.undo(_pets.first.id);
+    expect(s.vm.pets, hasLength(2));
+  });
+
+  group('empty list from the phone cache (first launch, offline)', () {
+    test('cached profile says 0 pets → "No pets yet", no endless spinner', () {
+      final _Setup s = _Setup(
+        state: const PetsReady([], fromCache: true),
+        petCount: 0,
+      );
+      return _settle().then((_) {
+        expect(s.vm.loading, isFalse);
+        expect(s.vm.pets, isEmpty);
+      });
+    });
+
+    test('profile has pets (or is unknown) → wait for the server', () async {
+      final _Setup s = _Setup(
+        state: const PetsReady([], fromCache: true),
+        petCount: 2,
+      );
+      await _settle();
+      expect(s.vm.loading, isTrue);
+
+      s.session.petCount = null;
+      expect(s.vm.loading, isTrue);
+
+      s.repo.setState(const PetsReady([]));
+      await _settle();
+      expect(s.vm.loading, isFalse);
+    });
+  });
+
+  test('BR-07: Add is refused at 20 pets', () async {
+    final _Setup s = _Setup(
+      pets: [
+        for (int i = 0; i < 20; i++)
+          Pet(id: 'p$i', name: 'Pet $i', species: Species.cat),
+      ],
     );
     await _settle();
+    expect(s.vm.canAdd, isFalse);
+    expect(MyPetsViewModel.limitMessage, 'You can add up to 20 pets.');
 
-    expect(viewModel.pets.single.name, 'Kaido');
+    s.queue.delete(s.vm.pets.first);
+    expect(s.vm.canAdd, isTrue);
+    s.queue.undo('p0');
   });
 
   test('an error, then retry reads again', () async {
-    final PetRepositoryFake repository = PetRepositoryFake(
+    final _Setup s = _Setup(
       pets: _pets,
       state: const PetsFailed(PetException(PetError.offline)),
     );
-    final MyPetsViewModel viewModel = _make(repository);
     await _settle();
+    expect(s.vm.error?.error, PetError.offline);
+    expect(s.vm.pets, isEmpty);
 
-    expect(viewModel.error?.error, PetError.offline);
-    expect(viewModel.pets, isEmpty);
-
-    repository.setState(null);
-    viewModel.retry();
-    expect(viewModel.loading, isTrue);
+    s.repo.setState(null);
+    s.vm.retry();
+    expect(s.vm.loading, isTrue);
     await _settle();
-
-    expect(viewModel.error, isNull);
-    expect(viewModel.pets, hasLength(2));
+    expect(s.vm.error, isNull);
+    expect(s.vm.pets, hasLength(2));
   });
 
-  test('closing the screen while loading does not throw', () async {
-    final MyPetsViewModel viewModel = MyPetsViewModel(
-      petRepository: PetRepositoryFake(state: const PetsLoading()),
+  test('dispose stops listening to the session', () async {
+    final FakeSession session = FakeSession(hasProfile: true);
+    final PetRepositoryFake repo = PetRepositoryFake(pets: _pets);
+    final PetDeleteQueue queue = PetDeleteQueue(
+      repository: repo,
+      auth: AuthRepositoryFake(users: UserRepositoryFake()),
     );
-    viewModel.dispose();
-    await expectLater(_settle(), completes);
+    addTearDown(queue.dispose);
+    final MyPetsViewModel vm = MyPetsViewModel(
+      petRepository: repo,
+      deleteQueue: queue,
+      session: session,
+    );
+    await _settle();
+    expect(session.isListenedTo, isTrue);
+
+    vm.dispose();
+    expect(session.isListenedTo, isFalse);
   });
 }

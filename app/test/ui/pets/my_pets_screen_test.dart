@@ -1,88 +1,201 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import 'package:furkeeper/app/theme/app_theme.dart';
+import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/data/models/pet.dart';
+import 'package:furkeeper/data/models/sex.dart';
 import 'package:furkeeper/data/models/species.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
+import 'package:furkeeper/ui/core/app_background.dart';
+import 'package:furkeeper/ui/core/app_shell.dart';
 import 'package:furkeeper/ui/pets/my_pets_screen.dart';
-import 'package:furkeeper/ui/pets/my_pets_viewmodel.dart';
+import 'package:furkeeper/ui/pets/no_pets_view.dart';
+import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 
-Future<void> _pumpScreen(WidgetTester tester, PetRepository repository) {
-  return tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.light,
-      home: ChangeNotifierProvider(
-        create: (_) => MyPetsViewModel(petRepository: repository),
-        child: const MyPetsScreen(),
-      ),
-    ),
+import '../../helpers/pump_app.dart';
+
+final Pet _mingming = Pet(
+  id: 'Pet1aaaaaaaaaaaaaaaa',
+  name: 'Mingming',
+  species: Species.cat,
+  breed: 'Persian',
+  sex: Sex.female,
+  weightKg: 3.5,
+  createdAt: DateTime(2026, 1, 1),
+);
+final Pet _kaido = Pet(
+  id: 'Pet2bbbbbbbbbbbbbbbb',
+  name: 'Kaido',
+  species: Species.dog,
+  breed: 'Aspin',
+  sex: Sex.male,
+  weightKg: 9.8,
+  createdAt: DateTime(2026, 2, 1),
+);
+final Pet _muning = Pet(
+  id: 'Pet3cccccccccccccccc',
+  name: 'Muning',
+  species: Species.cat,
+  breed: 'Puspin',
+  passedAway: true,
+  passedAwayAt: DateTime(2026, 3, 1),
+  createdAt: DateTime(2025, 1, 1),
+);
+
+/// The app on the Pets tab.
+Future<GoRouter> _openPets(
+  WidgetTester tester,
+  PetRepository repo, {
+  PetDeleteQueue? queue,
+}) async {
+  final GoRouter router = await pumpApp(
+    tester,
+    petRepository: repo,
+    petDeleteQueue: queue,
   );
+  await tester.tap(
+    find.descendant(of: find.byType(AppTabBar), matching: find.text('Pets')),
+  );
+  await tester.pumpAndSettle();
+  return router;
+}
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('shows the pets with their species', (tester) async {
-    await _pumpScreen(
+  testWidgets('header, count, Add pill, on the app background', (tester) async {
+    await _openPets(tester, PetRepositoryFake(pets: [_mingming, _kaido]));
+
+    expect(find.text('My pets'), findsOneWidget);
+    expect(find.text('2 pets'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Add'), findsOneWidget);
+    expect(
+      tester.widget<AppBackground>(find.byType(AppBackground)).page,
+      MyPetsScreen.pageColor,
+    );
+  });
+
+  testWidgets('cards: name, sex mark, species · breed, age · weight', (
+    tester,
+  ) async {
+    await _openPets(tester, PetRepositoryFake(pets: [_mingming, _kaido]));
+
+    expect(find.text('Mingming'), findsOneWidget);
+    expect(find.text('Cat · Persian'), findsOneWidget);
+    expect(find.text('3.5 kg'), findsOneWidget);
+    expect(find.text('Dog · Aspin'), findsOneWidget);
+    expect(find.text('View details'), findsNWidgets(2));
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.female)).color,
+      AppColors.femaleText,
+    );
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.male)).color,
+      AppColors.maleText,
+    );
+  });
+
+  testWidgets('passed-away pets last, faded, "In loving memory"', (
+    tester,
+  ) async {
+    await _openPets(tester, PetRepositoryFake(pets: [_muning, _kaido]));
+
+    expect(
+      tester.getTopLeft(find.text('Muning')).dy,
+      greaterThan(tester.getTopLeft(find.text('Kaido')).dy),
+    );
+    expect(find.text('In loving memory'), findsOneWidget);
+    expect(
+      find.ancestor(of: find.text('Muning'), matching: find.byType(Opacity)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a card is one button for TalkBack and opens Pet details', (
+    tester,
+  ) async {
+    final SemanticsHandle semantics = tester.ensureSemantics();
+    final GoRouter router = await _openPets(
+      tester,
+      PetRepositoryFake(pets: [_kaido]),
+    );
+
+    expect(find.bySemanticsLabel('Kaido, Dog, view details'), findsOneWidget);
+    await _tap(tester, find.text('Kaido'));
+
+    expect(
+      router.routerDelegate.currentConfiguration.uri.path,
+      '/pets/${_kaido.id}',
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('no pets: the No pets yet content; Add a pet opens the form', (
+    tester,
+  ) async {
+    await _openPets(tester, PetRepositoryFake());
+
+    expect(find.text(NoPetsView.title), findsOneWidget);
+    expect(find.text(NoPetsView.guideLabel), findsOneWidget);
+    expect(find.text('0 pets'), findsNothing);
+
+    await _tap(tester, find.text(NoPetsView.addLabel));
+    expect(find.text('Add a pet'), findsWidgets);
+    expect(find.text('Save pet'), findsOneWidget);
+  });
+
+  testWidgets('20 pets: Add shows the limit message', (tester) async {
+    await _openPets(
       tester,
       PetRepositoryFake(
         pets: [
-          Pet(
-            id: 'p1',
-            name: 'Bantay',
-            species: Species.dog,
-            createdAt: DateTime(2026, 1, 1),
-          ),
-          Pet(
-            id: 'p2',
-            name: 'Muning',
-            species: Species.cat,
-            createdAt: DateTime(2026, 2, 1),
-          ),
+          for (int i = 0; i < 20; i++)
+            Pet(
+              id: 'p$i',
+              name: 'Pet $i',
+              species: Species.cat,
+              createdAt: DateTime(2026, 1, i + 1),
+            ),
         ],
       ),
     );
-    await tester.pumpAndSettle();
 
-    expect(find.text('Bantay'), findsOneWidget);
-    expect(find.text('Dog'), findsOneWidget);
-    expect(find.text('Muning'), findsOneWidget);
-    expect(find.text('Cat'), findsOneWidget);
+    await _tap(tester, find.widgetWithText(FilledButton, 'Add'));
+    expect(find.text('You can add up to 20 pets.'), findsOneWidget);
+    expect(find.text('Save pet'), findsNothing);
   });
 
-  testWidgets('shows the loading state, then the list', (tester) async {
-    final PetRepositoryFake repository = PetRepositoryFake(
-      state: const PetsLoading(),
+  testWidgets('a pet waiting to be deleted is hidden', (tester) async {
+    final PetRepositoryFake repo = PetRepositoryFake(pets: [_mingming, _kaido]);
+    await _openPets(tester, repo);
+    final PetDeleteQueue queue = Provider.of<PetDeleteQueue>(
+      tester.element(find.byType(MyPetsScreen)),
+      listen: false,
     );
-    await _pumpScreen(tester, repository);
+
+    queue.delete(_kaido);
     await tester.pump();
-
-    expect(find.text('Screen 19'), findsOneWidget);
-
-    repository.setState(null);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Screen 19'), findsNothing);
+    expect(find.text('Kaido'), findsNothing);
+    expect(find.text('1 pet'), findsOneWidget);
+    queue.undo(_kaido.id);
   });
 
-  testWidgets('shows the empty state with no pets', (tester) async {
-    await _pumpScreen(tester, PetRepositoryFake());
-    await tester.pumpAndSettle();
-
-    expect(find.text('Screen 17'), findsOneWidget);
-  });
-
-  testWidgets('shows an error with Retry when loading fails', (tester) async {
-    await _pumpScreen(
+  testWidgets('a read error shows Retry', (tester) async {
+    await _openPets(
       tester,
       PetRepositoryFake(
         state: const PetsFailed(PetException(PetError.offline)),
       ),
     );
-    await tester.pumpAndSettle();
-
     expect(find.text('Retry'), findsOneWidget);
   });
 }

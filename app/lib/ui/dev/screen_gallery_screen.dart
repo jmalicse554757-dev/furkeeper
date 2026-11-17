@@ -9,7 +9,10 @@ import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/ui/clinics/empty_clinics_view.dart';
 import 'package:furkeeper/ui/home/loading_skeleton_view.dart';
 import 'package:furkeeper/ui/offline/no_internet_view.dart';
-import 'package:furkeeper/ui/pets/empty_pets_view.dart';
+import 'package:furkeeper/ui/pets/no_pets_view.dart';
+
+/// Gallery state views have no real actions.
+void _noop() {}
 
 const Map<String, String> _petParams = {AppRouteParams.petId: 'demo'};
 const Map<String, String> _recordParams = {
@@ -74,7 +77,11 @@ const List<GalleryEntry> galleryScreens = [
     AppRouteNames.allowNotifications,
   ),
   GalleryEntry.route(16, 'Allow location', AppRouteNames.allowLocation),
-  GalleryEntry.state(17, 'Empty: no pets yet', EmptyPetsView()),
+  GalleryEntry.state(
+    17,
+    'Empty: no pets yet',
+    NoPetsView(onAddPet: _noop, onOpenGuide: _noop),
+  ),
   GalleryEntry.state(18, 'Empty: no clinics found', EmptyClinicsView()),
   GalleryEntry.state(19, 'Loading skeleton', LoadingSkeletonView()),
   GalleryEntry.route(20, 'Choose your Buddy', AppRouteNames.chooseBuddy),

@@ -37,6 +37,7 @@ import 'package:furkeeper/ui/onboarding/splash_viewmodel.dart';
 import 'package:furkeeper/ui/onboarding/welcome_screen.dart';
 import 'package:furkeeper/ui/onboarding/welcome_viewmodel.dart';
 import 'package:furkeeper/ui/pets/add_pet_screen.dart';
+import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/pets/edit_pet_screen.dart';
 import 'package:furkeeper/ui/pets/pet_form_viewmodel.dart';
 import 'package:furkeeper/ui/pets/pet_details_screen.dart';
@@ -123,6 +124,8 @@ GoRouter createAppRouter({
                 builder: (_, _) => ChangeNotifierProvider(
                   create: (context) => MyPetsViewModel(
                     petRepository: context.read<PetRepository>(),
+                    deleteQueue: context.read<PetDeleteQueue>(),
+                    session: session,
                   ),
                   child: const MyPetsScreen(),
                 ),

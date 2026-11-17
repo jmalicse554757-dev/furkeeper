@@ -91,5 +91,9 @@ UserProfile profileFromMap(Map<String, Object?> data) {
     createdAt: createdAt is DateTime ? createdAt : null,
     policyVersion: data[UserFields.policyVersion] as String? ?? '',
     settings: settingsFromMap(data[UserFields.settings]),
+    petCount: switch (data[UserFields.petCount]) {
+      final num n => n.toInt(),
+      _ => 0,
+    },
   );
 }

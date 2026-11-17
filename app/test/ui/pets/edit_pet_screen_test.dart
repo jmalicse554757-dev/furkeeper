@@ -188,17 +188,4 @@ void main() {
 
     expect(find.text('Welcome back'), findsOneWidget);
   });
-
-  testWidgets('until 3D: a card on the Pets tab opens Edit pet', (
-    tester,
-  ) async {
-    await pumpApp(tester, petRepository: PetRepositoryFake(pets: [_kaido]));
-    await tester.tap(find.text('Pets'));
-    await tester.pumpAndSettle();
-
-    await _tap(tester, find.text('Kaido'));
-
-    expect(find.text('Edit pet'), findsOneWidget);
-    expect(_text(tester, 'Name'), 'Kaido');
-  });
 }
