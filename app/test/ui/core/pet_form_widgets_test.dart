@@ -63,6 +63,48 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('on a 390 px screen: pills sized to their text, ≤ 2 rows', (
+      tester,
+    ) async {
+      // Real glyph widths (the default test font draws every letter as a
+      // square).
+      await tester.runAsync(() async {
+        final FontLoader font = FontLoader('PlusJakartaSans')
+          ..addFont(
+            rootBundle.load(
+              'assets/fonts/plus_jakarta_sans/PlusJakartaSans-SemiBold.ttf',
+            ),
+          );
+        await font.load();
+      });
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      await _pump(
+        tester,
+        ChoicePills<Species>(
+          options: Species.values,
+          labelOf: (s) => s.label,
+          selected: Species.dog,
+          onSelected: (_) {},
+        ),
+      );
+
+      final Set<double> rows = {};
+      for (final Species s in Species.values) {
+        final Finder pill = find.ancestor(
+          of: find.text(s.label),
+          matching: find.byType(AnimatedContainer),
+        );
+        final Rect box = tester.getRect(pill);
+        expect(box.width, lessThan(390 / 2), reason: s.label);
+        expect(box.height, 38, reason: s.label);
+        rows.add(box.top);
+      }
+      expect(rows.length, lessThanOrEqualTo(2));
+    });
+
     testWidgets('each pill has a 44 px tap area', (tester) async {
       await _pump(
         tester,

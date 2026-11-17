@@ -86,6 +86,8 @@ class _Pill extends StatelessWidget {
         child: SizedBox(
           height: AppSpacing.minTouchTarget,
           child: Center(
+            // widthFactor 1: as wide as the pill, not the whole row.
+            widthFactor: 1,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 150),
               height: 38,
@@ -94,12 +96,15 @@ class _Pill extends StatelessWidget {
                 color: selected ? AppColors.teal700 : AppColors.cardGray,
                 borderRadius: BorderRadius.circular(19),
               ),
-              alignment: Alignment.center,
-              child: Text(
-                label,
-                style: AppTextStyles.bodySmall.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: selected ? AppColors.white : AppColors.ink,
+              // No `alignment` here: it would make the pill fill the row.
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  label,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: selected ? AppColors.white : AppColors.ink,
+                  ),
                 ),
               ),
             ),
@@ -213,6 +218,7 @@ class ToggleChip extends StatelessWidget {
         child: SizedBox(
           height: AppSpacing.minTouchTarget,
           child: Center(
+            widthFactor: 1,
             child: Container(
               height: 30,
               padding: const EdgeInsets.symmetric(horizontal: 12),
