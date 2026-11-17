@@ -14,7 +14,10 @@ abstract final class AppColors {
   static const Color veryLightTeal = Color(0xFFF0FDFA);
   static const Color cardGray = Color(0xFFF5F6F7);
   static const Color ink = Color(0xFF111827);
-  static const Color gray = Color(0xFF6B7280);
+
+  /// Secondary text (and gray icons). #4B5563 since Nov 17: #6B7280 was
+  /// 4.47:1 on #F5F6F7, below WCAG AA 4.5:1 (now about 7:1).
+  static const Color gray = Color(0xFF4B5563);
 
   /// Due soon.
   static const Color amber = Color(0xFFB45309);
