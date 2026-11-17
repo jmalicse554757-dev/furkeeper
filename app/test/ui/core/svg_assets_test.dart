@@ -11,6 +11,13 @@ void main() {
   const Map<String, Size> expectedSizes = {
     AppAssets.logo: Size(200, 200),
     AppAssets.mochiHello: Size(48, 61),
+    AppAssets.decorPaw: Size(24, 24),
+    AppAssets.decorHeart: Size(24, 24),
+    AppAssets.decorSyringe: Size(24, 24),
+    AppAssets.decorBone: Size(24, 24),
+    AppAssets.decorStethoscope: Size(24, 24),
+    AppAssets.decorBell: Size(24, 24),
+    AppAssets.decorPill: Size(24, 24),
   };
 
   test('every asset has an expected size', () {
