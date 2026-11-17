@@ -23,4 +23,7 @@ abstract interface class SessionState implements Listenable {
 
   /// The profile's pet counter (BR-07), or null without a profile.
   int? get petCount;
+
+  /// The profile name (for the Home greeting), or null without a profile.
+  String? get profileName;
 }
