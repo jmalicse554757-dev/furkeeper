@@ -39,6 +39,13 @@ abstract final class AppColors {
   /// Divider lines ("or").
   static const Color divider = Color(0xFFE5E7EB);
 
+  /// Sex toggle, selected (Joshua, Nov 17; a prototype difference).
+  /// Text and icon on their background: ≥ 4.5:1.
+  static const Color maleTint = Color(0xFFDBEAFE);
+  static const Color maleText = Color(0xFF1D4ED8);
+  static const Color femaleTint = Color(0xFFFCE7F3);
+  static const Color femaleText = Color(0xFFBE185D);
+
   /// Google sign-in button, Light theme (Google branding guidelines).
   static const Color googleStroke = Color(0xFF747775);
   static const Color googleText = Color(0xFF1F1F1F);

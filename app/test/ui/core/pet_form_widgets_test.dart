@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
 import 'package:furkeeper/data/models/sex.dart';
 import 'package:furkeeper/data/models/species.dart';
@@ -151,6 +154,120 @@ void main() {
       await tester.tap(find.text('Female'));
       await tester.pumpAndSettle();
       expect(sex, isNull);
+      semantics.dispose();
+    });
+  });
+
+  group('Sex toggle (icons + tints, prototype difference Nov 17)', () {
+    double contrast(Color a, Color b) {
+      final double la = a.computeLuminance();
+      final double lb = b.computeLuminance();
+      return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+    }
+
+    test('selected text/icon colors reach 4.5:1 on their tint', () {
+      expect(
+        contrast(AppColors.maleText, AppColors.maleTint),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contrast(AppColors.femaleText, AppColors.femaleTint),
+        greaterThanOrEqualTo(4.5),
+      );
+    });
+
+    Future<void> pumpSex(WidgetTester tester, Sex? sex) => _pump(
+      tester,
+      SegmentedToggle<Sex>(
+        options: Sex.values,
+        labelOf: (s) => s.label,
+        selected: sex,
+        onChanged: (_) {},
+        styleOf: sexStyle,
+      ),
+    );
+
+    BoxDecoration segment(WidgetTester tester, String label) =>
+        tester
+                .widget<AnimatedContainer>(
+                  find.ancestor(
+                    of: find.text(label),
+                    matching: find.byType(AnimatedContainer),
+                  ),
+                )
+                .decoration!
+            as BoxDecoration;
+
+    Color textColor(WidgetTester tester, String label) =>
+        tester.widget<Text>(find.text(label)).style!.color!;
+
+    Color iconColor(WidgetTester tester, IconData icon) =>
+        tester.widget<Icon>(find.byIcon(icon)).color!;
+
+    testWidgets('nothing selected: both transparent and gray, with icons', (
+      tester,
+    ) async {
+      await pumpSex(tester, null);
+      for (final (String label, IconData icon) in [
+        ('Male', Icons.male),
+        ('Female', Icons.female),
+      ]) {
+        expect(segment(tester, label).color, Colors.transparent);
+        expect(textColor(tester, label), AppColors.gray);
+        expect(iconColor(tester, icon), AppColors.gray);
+        expect(tester.getSize(find.byIcon(icon)).width, 18);
+      }
+    });
+
+    testWidgets('Male selected: blue tint, no shadow; Female stays gray', (
+      tester,
+    ) async {
+      await pumpSex(tester, Sex.male);
+      expect(segment(tester, 'Male').color, AppColors.maleTint);
+      expect(segment(tester, 'Male').boxShadow, isNull);
+      expect(textColor(tester, 'Male'), AppColors.maleText);
+      expect(iconColor(tester, Icons.male), AppColors.maleText);
+      expect(segment(tester, 'Female').color, Colors.transparent);
+      expect(textColor(tester, 'Female'), AppColors.gray);
+    });
+
+    testWidgets('Female selected: pink tint, no shadow', (tester) async {
+      await pumpSex(tester, Sex.female);
+      expect(segment(tester, 'Female').color, AppColors.femaleTint);
+      expect(segment(tester, 'Female').boxShadow, isNull);
+      expect(textColor(tester, 'Female'), AppColors.femaleText);
+      expect(iconColor(tester, Icons.female), AppColors.femaleText);
+    });
+
+    testWidgets('52 px, 44 px+ taps, label read once, icon not read', (
+      tester,
+    ) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      await pumpSex(tester, Sex.male);
+
+      expect(tester.getSize(find.byType(SegmentedToggle<Sex>)).height, 52);
+      expect(
+        tester
+            .getSize(
+              find
+                  .ancestor(
+                    of: find.text('Male'),
+                    matching: find.byType(GestureDetector),
+                  )
+                  .first,
+            )
+            .height,
+        greaterThanOrEqualTo(44),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Male')),
+        isSemantics(
+          label: 'Male',
+          isButton: true,
+          isSelected: true,
+          hasSelectedState: true,
+        ),
+      );
       semantics.dispose();
     });
   });

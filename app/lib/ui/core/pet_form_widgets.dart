@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
+import 'package:furkeeper/data/models/sex.dart';
 import 'package:furkeeper/ui/core/buddy_image.dart';
 import 'package:furkeeper/utils/date_text.dart';
 
@@ -124,6 +125,7 @@ class SegmentedToggle<T> extends StatelessWidget {
     required this.labelOf,
     required this.selected,
     required this.onChanged,
+    this.styleOf,
   });
 
   final List<T> options;
@@ -132,6 +134,57 @@ class SegmentedToggle<T> extends StatelessWidget {
 
   /// Null = cleared.
   final ValueChanged<T?> onChanged;
+
+  /// Optional icon + tint per option (the Sex toggle). Without it the
+  /// selected option is a white pill with a shadow.
+  final SegmentStyle Function(T option)? styleOf;
+
+  Widget _segment(T option) {
+    final bool isSelected = option == selected;
+    final SegmentStyle? style = styleOf?.call(option);
+    final Color background = !isSelected
+        ? Colors.transparent
+        : style?.selectedBackground ?? AppColors.white;
+    final Color foreground = !isSelected
+        ? AppColors.gray
+        : style?.selectedForeground ?? AppColors.ink;
+    final IconData? icon = style?.icon;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(10),
+        // A tinted pill needs no shadow; the plain white one does.
+        boxShadow: isSelected && style == null
+            ? const [
+                BoxShadow(
+                  color: Color(0x14000000),
+                  blurRadius: 4,
+                  offset: Offset(0, 1),
+                ),
+              ]
+            : null,
+      ),
+      alignment: Alignment.center,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            // The label already says Male / Female.
+            ExcludeSemantics(child: Icon(icon, size: 18, color: foreground)),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            labelOf(option),
+            style: AppTextStyles.bodySmall.copyWith(
+              fontWeight: FontWeight.w600,
+              color: foreground,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -155,34 +208,7 @@ class SegmentedToggle<T> extends StatelessWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => onChanged(option == selected ? null : option),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    decoration: BoxDecoration(
-                      color: option == selected
-                          ? AppColors.white
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: option == selected
-                          ? const [
-                              BoxShadow(
-                                color: Color(0x14000000),
-                                blurRadius: 4,
-                                offset: Offset(0, 1),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      labelOf(option),
-                      style: AppTextStyles.bodySmall.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: option == selected
-                            ? AppColors.ink
-                            : AppColors.gray,
-                      ),
-                    ),
-                  ),
+                  child: _segment(option),
                 ),
               ),
             ),
@@ -191,6 +217,36 @@ class SegmentedToggle<T> extends StatelessWidget {
     );
   }
 }
+
+/// How one [SegmentedToggle] option looks when selected.
+class SegmentStyle {
+  const SegmentStyle({
+    required this.icon,
+    required this.selectedBackground,
+    required this.selectedForeground,
+  });
+
+  final IconData icon;
+  final Color selectedBackground;
+
+  /// Icon and text color when selected.
+  final Color selectedForeground;
+}
+
+/// The Sex toggle's look (prototype difference, Nov 17): icons, and a blue
+/// or pink tint when selected.
+SegmentStyle sexStyle(Sex sex) => switch (sex) {
+  Sex.male => const SegmentStyle(
+    icon: Icons.male,
+    selectedBackground: AppColors.maleTint,
+    selectedForeground: AppColors.maleText,
+  ),
+  Sex.female => const SegmentStyle(
+    icon: Icons.female,
+    selectedBackground: AppColors.femaleTint,
+    selectedForeground: AppColors.femaleText,
+  ),
+};
 
 /// A small on/off chip ("Not sure"): 30 px visual, 44 px tap area.
 class ToggleChip extends StatelessWidget {

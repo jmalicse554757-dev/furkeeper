@@ -372,6 +372,7 @@ class _PetFormScreenState extends State<PetFormScreen> {
                 labelOf: (s) => s.label,
                 selected: _vm.sex,
                 onChanged: _vm.setSex,
+                styleOf: sexStyle,
               ),
             ),
           ],
