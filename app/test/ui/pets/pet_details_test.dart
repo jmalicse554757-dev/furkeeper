@@ -57,10 +57,8 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
-Finder _tab(String label) => find.descendant(
-  of: find.byType(TabBar),
-  matching: find.text(label),
-);
+Finder _tab(String label) =>
+    find.descendant(of: find.byType(TabBar), matching: find.text(label));
 
 Future<void> _menu(WidgetTester tester, String item) async {
   await _tap(tester, find.byTooltip('More options'));
@@ -275,14 +273,18 @@ void main() {
         ),
         findsOneWidget,
       );
-      await _tap(tester, find.text('Delete'));
+      // Not pumpAndSettle: the 10 s countdown animates the whole time.
+      await tester.tap(find.text('Delete'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
 
       expect(router.routerDelegate.currentConfiguration.uri.path, '/pets');
       expect(find.text('Bantay'), findsNothing);
       expect(find.text('Bantay deleted.'), findsOneWidget);
 
-      await tester.tap(find.text('Undo'));
-      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Undo ('));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Bantay'), findsOneWidget);
       expect(repo.calls['deletePet'], isNull);
     });

@@ -232,16 +232,97 @@ void main() {
       return s.queue;
     }
 
-    testWidgets('"Kaido deleted." with Undo for 10 s', (tester) async {
+    double lineWidth(WidgetTester tester) =>
+        tester.getSize(find.byKey(const ValueKey('undoTimeLine'))).width;
+
+    testWidgets('"Kaido deleted." with Undo for 10 s; Undo works', (
+      tester,
+    ) async {
       final PetDeleteQueue queue = await show(tester);
       final SnackBar bar = tester.widget<SnackBar>(find.byType(SnackBar));
       expect(find.text('Kaido deleted.'), findsOneWidget);
       expect(bar.duration, const Duration(seconds: 10));
       expect(bar.persist, isFalse);
 
-      await tester.tap(find.text('Undo'));
+      await tester.tap(find.textContaining('Undo ('));
       await tester.pump();
       expect(queue.isHidden(_kaido.id), isFalse);
+      await tester.pumpAndSettle();
+      expect(find.text('Kaido deleted.'), findsNothing);
+    });
+
+    testWidgets('the number counts down: 10 at 0 s, 5 at 5 s, 1 at 9 s', (
+      tester,
+    ) async {
+      await show(tester);
+      // show() already let 0.5 s pass; the count started with the bar.
+      expect(find.text('Undo (10)'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 4500)); // 5 s in
+      expect(find.text('Undo (5)'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 4)); // 9 s in
+      expect(find.text('Undo (1)'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 2)); // let the delete run
+    });
+
+    testWidgets('the Teal line shrinks from full width to nothing', (
+      tester,
+    ) async {
+      await show(tester);
+      final double full = tester.getSize(find.byType(SnackBar)).width;
+      expect(lineWidth(tester), closeTo(full * 0.95, full * 0.02));
+      expect(
+        tester.getSize(find.byKey(const ValueKey('undoTimeLine'))).height,
+        3,
+      );
+
+      await tester.pump(const Duration(milliseconds: 4500));
+      expect(lineWidth(tester), closeTo(full / 2, full * 0.02));
+      await tester.pump(const Duration(seconds: 6));
+    });
+
+    testWidgets('reduce motion: the line stays full; the number still counts', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await show(tester);
+      final double full = tester.getSize(find.byType(SnackBar)).width;
+
+      await tester.pump(const Duration(milliseconds: 4500));
+      expect(lineWidth(tester), full);
+      expect(find.text('Undo (5)'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+    });
+
+    testWidgets('TalkBack hears the message once, with "10 seconds"', (
+      tester,
+    ) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      final PetDeleteQueue queue = await show(tester);
+      // The snackbar merges its content into one node: the message, then
+      // the Undo button (double-tap = Undo).
+      const String label =
+          'Kaido deleted. Undo available for 10 seconds.\nUndo';
+      expect(find.semantics.byLabel(label), findsOne);
+
+      await tester.pump(const Duration(seconds: 3));
+      // The same text 3 s later: read once, the countdown isn't re-read.
+      expect(find.semantics.byLabel(label), findsOne);
+      expect(
+        find.semantics.byPredicate((n) => n.label.contains(RegExp(r'\(\d+\)'))),
+        findsNothing,
+      );
+
+      tester.semantics.tap(find.semantics.byLabel(label));
+      await tester.pump();
+      expect(queue.isHidden(_kaido.id), isFalse);
+      await tester.pumpAndSettle();
+      semantics.dispose();
     });
 
     testWidgets('with TalkBack it still leaves after 10 s', (tester) async {

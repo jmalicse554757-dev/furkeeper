@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:furkeeper/app/theme/app_colors.dart';
+import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/data/models/app_user.dart';
 import 'package:furkeeper/data/models/pet.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
@@ -130,10 +132,11 @@ class PetDeleteQueue extends ChangeNotifier {
   }
 }
 
-/// The "{name} deleted." snackbar with Undo for the whole window. It's
-/// `persist: false`, so it leaves after 10 s even with TalkBack on (Flutter
-/// would otherwise keep a snackbar with an action until it's tapped, while
-/// the delete has already happened).
+/// The "{name} deleted." snackbar with a counting-down "Undo (10…1)" and a
+/// Teal line along its top edge that shrinks over the window (BR-09).
+///
+/// `persist: false`, so it leaves after the window even with TalkBack on
+/// (Flutter would otherwise keep it, while the delete has already run).
 void showPetDeletedSnackBar(
   ScaffoldMessengerState messenger,
   PetDeleteQueue queue,
@@ -143,13 +146,122 @@ void showPetDeletedSnackBar(
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text('${pet.name} deleted.'),
+        padding: EdgeInsets.zero,
         duration: queue.undoWindow,
         persist: false,
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () => queue.undo(pet.id),
+        content: UndoCountdown(
+          message: '${pet.name} deleted.',
+          window: queue.undoWindow,
+          onUndo: () {
+            queue.undo(pet.id);
+            messenger.hideCurrentSnackBar();
+          },
         ),
       ),
     );
+}
+
+/// The snackbar body: message, "Undo (n)" and the shrinking time line.
+/// TalkBack hears "{message} Undo available for N seconds." once (the number
+/// isn't re-read every second). With reduce motion the line stays full
+/// width (BR-30); the number still counts down.
+class UndoCountdown extends StatefulWidget {
+  const UndoCountdown({
+    super.key,
+    required this.message,
+    required this.window,
+    required this.onUndo,
+  });
+
+  final String message;
+  final Duration window;
+  final VoidCallback onUndo;
+
+  /// The time line along the top edge.
+  static const double lineHeight = 3;
+
+  @override
+  State<UndoCountdown> createState() => _UndoCountdownState();
+}
+
+class _UndoCountdownState extends State<UndoCountdown>
+    with SingleTickerProviderStateMixin {
+  // preserve: "remove animations" must not shorten the 10 s count.
+  late final AnimationController _time = AnimationController(
+    vsync: this,
+    duration: widget.window,
+    animationBehavior: AnimationBehavior.preserve,
+  )..forward();
+
+  @override
+  void dispose() {
+    _time.dispose();
+    super.dispose();
+  }
+
+  int get _seconds => widget.window.inSeconds;
+
+  /// 10 at the start, 1 in the last second.
+  int _left(double progress) =>
+      ((1 - progress) * _seconds).ceil().clamp(1, _seconds);
+
+  @override
+  Widget build(BuildContext context) {
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      label: '${widget.message} Undo available for $_seconds seconds.',
+      child: AnimatedBuilder(
+        animation: _time,
+        builder: (context, _) {
+          final double left = reduceMotion ? 1 : 1 - _time.value;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: left,
+                  child: Container(
+                    key: const ValueKey('undoTimeLine'),
+                    height: UndoCountdown.lineHeight,
+                    color: AppColors.teal,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: ExcludeSemantics(child: Text(widget.message)),
+                    ),
+                    Semantics(
+                      button: true,
+                      label: 'Undo',
+                      onTap: widget.onUndo,
+                      excludeSemantics: true,
+                      child: TextButton(
+                        onPressed: widget.onUndo,
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFF5EEAD4),
+                          minimumSize: const Size(
+                            AppSpacing.minTouchTarget,
+                            AppSpacing.minTouchTarget,
+                          ),
+                        ),
+                        child: Text('Undo (${_left(_time.value)})'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
