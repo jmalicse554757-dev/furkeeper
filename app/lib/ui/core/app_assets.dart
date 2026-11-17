@@ -24,7 +24,14 @@ abstract final class AppAssets {
     decorPill,
   ];
 
-  static const List<String> all = [logo, mochiHello, ...decor];
+  /// Pet faces for pets without a photo (prototype v2, 48×48).
+  static const String faceDog = 'assets/pets/dog.svg';
+  static const String faceCat = 'assets/pets/cat.svg';
+  static const String facePaw = 'assets/pets/paw.svg';
+
+  static const List<String> faces = [faceDog, faceCat, facePaw];
+
+  static const List<String> all = [logo, mochiHello, ...decor, ...faces];
 
   /// Google's official Light "G" tile, 40×40 dp, unmodified (PNG, with
   /// 2.0x-4.0x variants). Only its centre 20×20 dp is shown.

@@ -79,6 +79,7 @@ flutter:
     - assets/brand/
     - assets/buddy/
     - assets/decor/
+    - assets/pets/
     # Official Google G (see assets/brand/google/SOURCE.md); 2.0x-4.0x picked up automatically.
     - assets/brand/google/g_light.png
     - assets/legal/

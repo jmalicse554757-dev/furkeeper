@@ -18,6 +18,9 @@ void main() {
     AppAssets.decorStethoscope: Size(24, 24),
     AppAssets.decorBell: Size(24, 24),
     AppAssets.decorPill: Size(24, 24),
+    AppAssets.faceDog: Size(48, 48),
+    AppAssets.faceCat: Size(48, 48),
+    AppAssets.facePaw: Size(48, 48),
   };
 
   test('every asset has an expected size', () {
