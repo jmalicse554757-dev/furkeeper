@@ -104,20 +104,51 @@ void main() {
     );
   });
 
-  testWidgets('passed-away pets last, faded, "In loving memory"', (
+  testWidgets('memorial: living pets, then the "In loving memory" section', (
     tester,
   ) async {
+    final SemanticsHandle semantics = tester.ensureSemantics();
     await _openPets(tester, PetRepositoryFake(pets: [_muning, _kaido]));
 
+    final double kaido = tester.getTopLeft(find.text('Kaido')).dy;
+    final double heading = tester.getTopLeft(find.text('In loving memory')).dy;
+    final double muning = tester.getTopLeft(find.text('Muning')).dy;
+    expect(kaido, lessThan(heading));
+    expect(heading, lessThan(muning));
+
+    // Heading: coral heart, 15/700 secondary.
+    final TextStyle style = tester
+        .widget<Text>(find.text('In loving memory'))
+        .style!;
+    expect(style.fontSize, 15);
+    expect(style.fontWeight, FontWeight.w700);
+    expect(style.color, AppColors.gray);
     expect(
-      tester.getTopLeft(find.text('Muning')).dy,
-      greaterThan(tester.getTopLeft(find.text('Kaido')).dy),
+      tester
+          .widget<Icon>(
+            find.descendant(
+              of: find.byType(MemorialHeading),
+              matching: find.byType(Icon),
+            ),
+          )
+          .color,
+      AppColors.coral,
     );
-    expect(find.text('In loving memory'), findsOneWidget);
-    expect(
-      find.ancestor(of: find.text('Muning'), matching: find.byType(Opacity)),
-      findsOneWidget,
-    );
+
+    // Memorial card: full opacity, "Forever loved" instead of age/weight.
+    expect(find.text('Forever loved'), findsOneWidget);
+    expect(find.byType(Opacity), findsNothing);
+    expect(find.bySemanticsLabel('Muning, in loving memory'), findsOneWidget);
+    expect(find.text('2 pets'), findsOneWidget); // all pets
+    semantics.dispose();
+  });
+
+  testWidgets('no memorial pets: no "In loving memory" heading', (
+    tester,
+  ) async {
+    await _openPets(tester, PetRepositoryFake(pets: [_mingming, _kaido]));
+    expect(find.text('In loving memory'), findsNothing);
+    expect(find.byType(MemorialHeading), findsNothing);
   });
 
   testWidgets('a card is one button for TalkBack and opens Pet details', (

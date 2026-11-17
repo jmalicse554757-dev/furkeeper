@@ -20,7 +20,7 @@ import 'package:furkeeper/utils/date_text.dart';
 import 'package:furkeeper/utils/pet_summary.dart';
 import 'package:furkeeper/utils/result.dart';
 
-enum _MenuAction { edit, markPassedAway, undoPassedAway, delete }
+enum _MenuAction { edit, moveToMemorial, removeFromMemorial, delete }
 
 /// Pet details (screen 7, prototype v2 page 8). Plain white page inside
 /// the tabs. Share (PDF, Dec 3–5) and the Add record button (M4) come later.
@@ -86,16 +86,16 @@ class _Details extends StatelessWidget {
           AppRouteNames.editPet,
           pathParameters: {AppRouteParams.petId: pet.id},
         );
-      case _MenuAction.markPassedAway:
+      case _MenuAction.moveToMemorial:
         if (await _confirmPassedAway(context) && context.mounted) {
           await _run(context, vm.markPassedAway);
         }
-      case _MenuAction.undoPassedAway:
+      case _MenuAction.removeFromMemorial:
         // Restoring needs no dialog (planner, Nov 17).
         await _run(
           context,
           vm.undoPassedAway,
-          done: '${pet.name} is no longer marked as passed away.',
+          done: '${pet.name} is back with your pets.',
         );
       case _MenuAction.delete:
         if (await _confirmDelete(context) && context.mounted) {
@@ -136,7 +136,7 @@ class _Details extends StatelessWidget {
       await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: Text('Mark ${pet.name} as passed away?'),
+          title: Text('Move ${pet.name} to memorial?'),
           content: Text(
             "${pet.name}'s records stay here, read-only. You won't get "
             'reminders for ${pet.name}.',
@@ -148,7 +148,7 @@ class _Details extends StatelessWidget {
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Mark as passed away'),
+              child: const Text('Move to memorial'),
             ),
           ],
         ),
@@ -196,13 +196,13 @@ class _Details extends StatelessWidget {
               child: Text('Edit pet'),
             ),
             const PopupMenuItem(
-              value: _MenuAction.markPassedAway,
-              child: Text('Mark as passed away'),
+              value: _MenuAction.moveToMemorial,
+              child: Text('Move to memorial'),
             ),
           ] else
             const PopupMenuItem(
-              value: _MenuAction.undoPassedAway,
-              child: Text('Undo passed away'),
+              value: _MenuAction.removeFromMemorial,
+              child: Text('Remove from memorial'),
             ),
           const PopupMenuItem(
             value: _MenuAction.delete,
@@ -255,8 +255,9 @@ class _Details extends StatelessWidget {
                         ),
                       ),
                       if (pet.passedAway) ...[
-                        const SizedBox(height: 6),
-                        const _MemoryPill(),
+                        const SizedBox(height: 12),
+                        MemorialBanner(pet: pet),
+                        const SizedBox(height: 4),
                       ],
                       const SizedBox(height: 4),
                       Text(
@@ -327,29 +328,62 @@ class _Details extends StatelessWidget {
   }
 }
 
-/// "In loving memory" under the name (BR-10).
-class _MemoryPill extends StatelessWidget {
-  const _MemoryPill();
+/// The memorial banner under the name (BR-10): coral heart, "In loving
+/// memory of {name}" and, with a birthday, "{born} – {memorial year}".
+class MemorialBanner extends StatelessWidget {
+  const MemorialBanner({super.key, required this.pet});
+
+  final Pet pet;
+
+  /// "2019 – 2026"; null without a birthday. The memorial year comes from
+  /// passedAwayAt (now, while that server time is still pending).
+  static String? years(Pet pet) {
+    final DateTime? born = pet.birthday;
+    if (born == null) return null;
+    final int memorial = (pet.passedAwayAt ?? DateTime.now()).year;
+    return '${born.year} – $memorial';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final String? span = years(pet);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.buttonGray,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.favorite_rounded, size: 14, color: passedAwayRing),
-          const SizedBox(width: 6),
-          Text(
-            'In loving memory',
-            style: AppTextStyles.caption.copyWith(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppColors.gray,
+          const ExcludeSemantics(
+            child: Icon(
+              Icons.favorite_rounded,
+              size: 18,
+              color: AppColors.coral,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'In loving memory of ${pet.name}',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.fieldLabel,
+                  ),
+                ),
+                if (span != null)
+                  Text(
+                    span,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      fontSize: 13,
+                      color: AppColors.gray,
+                    ),
+                  ),
+              ],
             ),
           ),
         ],

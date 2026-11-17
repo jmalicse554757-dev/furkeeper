@@ -34,6 +34,17 @@ class MyPetsScreen extends StatelessWidget {
     context.pushNamed(AppRouteNames.addPet);
   }
 
+  static Widget _card(BuildContext context, Pet pet) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.s16),
+    child: MyPetCard(
+      pet: pet,
+      onTap: () => context.goNamed(
+        AppRouteNames.petDetails,
+        pathParameters: {AppRouteParams.petId: pet.id},
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final MyPetsViewModel viewModel = context.read<MyPetsViewModel>();
@@ -75,17 +86,17 @@ class MyPetsScreen extends StatelessWidget {
                             context.pushNamed(AppRouteNames.guide),
                       ),
                     )
-                  else
-                    for (final Pet pet in pets) ...[
-                      MyPetCard(
-                        pet: pet,
-                        onTap: () => context.goNamed(
-                          AppRouteNames.petDetails,
-                          pathParameters: {AppRouteParams.petId: pet.id},
-                        ),
-                      ),
+                  else ...[
+                    for (final Pet pet in pets.where((p) => !p.passedAway))
+                      _card(context, pet),
+                    if (pets.any((p) => p.passedAway)) ...[
+                      const SizedBox(height: AppSpacing.s8),
+                      const MemorialHeading(),
                       const SizedBox(height: AppSpacing.s16),
+                      for (final Pet pet in pets.where((p) => p.passedAway))
+                        _card(context, pet),
                     ],
+                  ],
                 ],
               );
             },
@@ -147,6 +158,41 @@ class _Header extends StatelessWidget {
   }
 }
 
+/// "In loving memory" above the memorial pets (BR-10): a small coral heart,
+/// 15/700 secondary text. The list adds the gap above it.
+class MemorialHeading extends StatelessWidget {
+  const MemorialHeading({super.key});
+
+  static const String text = 'In loving memory';
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      header: true,
+      child: Row(
+        children: [
+          const ExcludeSemantics(
+            child: Icon(
+              Icons.favorite_rounded,
+              size: 16,
+              color: AppColors.coral,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            text,
+            style: AppTextStyles.body.copyWith(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: AppColors.gray,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// One pet on My pets: the photo tile with a white details card overlapping
 /// it on the right. The whole card is one tap target.
 class MyPetCard extends StatelessWidget {
@@ -170,7 +216,7 @@ class MyPetCard extends StatelessWidget {
       color: AppColors.gray,
       fontWeight: FontWeight.w500,
     );
-    Widget details = Container(
+    final Widget details = Container(
       constraints: const BoxConstraints(minHeight: PetTile.height - 20),
       padding: const EdgeInsets.fromLTRB(20, 14, 16, 12),
       decoration: BoxDecoration(
@@ -214,16 +260,9 @@ class MyPetCard extends StatelessWidget {
             style: line,
           ),
           if (pet.passedAway)
-            Row(
-              children: [
-                const Icon(
-                  Icons.favorite_rounded,
-                  size: 14,
-                  color: passedAwayRing,
-                ),
-                const SizedBox(width: 6),
-                Text('In loving memory', style: line),
-              ],
+            Text(
+              'Forever loved',
+              style: line.copyWith(fontSize: 13, fontWeight: FontWeight.w500),
             )
           else if (ageWeight != null)
             Text(ageWeight, style: line),
@@ -251,8 +290,6 @@ class MyPetCard extends StatelessWidget {
         ],
       ),
     );
-    if (pet.passedAway) details = Opacity(opacity: 0.75, child: details);
-
     return Semantics(
       button: true,
       label: petCardLabel(pet),

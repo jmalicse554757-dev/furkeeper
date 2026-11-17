@@ -178,16 +178,14 @@ void main() {
       }
     });
 
-    testWidgets('menu: Edit pet, Mark as passed away, Delete pet', (
-      tester,
-    ) async {
+    testWidgets('menu: Edit pet, Move to memorial, Delete pet', (tester) async {
       await _open(tester, PetRepositoryFake(pets: [_bantay]));
       await _tap(tester, find.byTooltip('More options'));
 
       expect(find.text('Edit pet'), findsOneWidget);
-      expect(find.text('Mark as passed away'), findsOneWidget);
+      expect(find.text('Move to memorial'), findsOneWidget);
       expect(find.text('Delete pet'), findsOneWidget);
-      expect(find.text('Undo passed away'), findsNothing);
+      expect(find.text('Remove from memorial'), findsNothing);
     });
 
     testWidgets('Edit pet → the form → Save changes → back here', (
@@ -211,14 +209,14 @@ void main() {
       expect(find.text('13 kg'), findsOneWidget);
     });
 
-    testWidgets('mark as passed away (gentle confirm), then undo', (
+    testWidgets('move to memorial (gentle confirm), banner, then remove', (
       tester,
     ) async {
       final PetRepositoryFake repo = PetRepositoryFake(pets: [_bantay]);
       await _open(tester, repo);
-      await _menu(tester, 'Mark as passed away');
+      await _menu(tester, 'Move to memorial');
 
-      expect(find.text('Mark Bantay as passed away?'), findsOneWidget);
+      expect(find.text('Move Bantay to memorial?'), findsOneWidget);
       expect(
         find.text(
           "Bantay's records stay here, read-only. You won't get reminders "
@@ -226,10 +224,12 @@ void main() {
         ),
         findsOneWidget,
       );
-      await _tap(tester, find.text('Mark as passed away').last);
+      await _tap(tester, find.text('Move to memorial').last);
 
       expect(repo.pets.single.passedAway, isTrue);
-      expect(find.text('In loving memory'), findsOneWidget);
+      expect(find.text('In loving memory of Bantay'), findsOneWidget);
+      // Born 2024; moved to the memorial this year (the fake uses now).
+      expect(find.text('2024 – ${DateTime.now().year}'), findsOneWidget);
       expect(
         (tester
                     .widget<Container>(
@@ -246,18 +246,15 @@ void main() {
         isA<Border>().having((b) => b.top.color, 'color', passedAwayRing),
       );
 
-      // Passed away: only Undo passed away and Delete pet.
+      // Memorial: only Remove from memorial and Delete pet.
       await _tap(tester, find.byTooltip('More options'));
       expect(find.text('Edit pet'), findsNothing);
-      expect(find.text('Mark as passed away'), findsNothing);
+      expect(find.text('Move to memorial'), findsNothing);
       expect(find.text('Delete pet'), findsOneWidget);
-      await _tap(tester, find.text('Undo passed away'));
+      await _tap(tester, find.text('Remove from memorial'));
 
       expect(repo.pets.single.passedAway, isFalse);
-      expect(
-        find.text('Bantay is no longer marked as passed away.'),
-        findsOneWidget,
-      );
+      expect(find.text('Bantay is back with your pets.'), findsOneWidget);
     });
 
     testWidgets('delete: confirm → back to My pets, hidden, Undo brings it '
@@ -312,6 +309,30 @@ void main() {
       expect(find.text('This pet is no longer here.'), findsOneWidget);
       await _tap(tester, find.bySemanticsLabel('Back'));
       expect(router.routerDelegate.currentConfiguration.uri.path, '/pets');
+    });
+  });
+
+  group('memorial banner years', () {
+    test('born – memorial year (from passedAwayAt)', () {
+      expect(
+        MemorialBanner.years(
+          _bantay.copyWith(passedAway: true, passedAwayAt: DateTime(2026, 3)),
+        ),
+        '2024 – 2026',
+      );
+    });
+
+    test('no birthday: no years line', () {
+      expect(
+        MemorialBanner.years(
+          _bantay.copyWith(
+            birthday: null,
+            passedAway: true,
+            passedAwayAt: DateTime(2026),
+          ),
+        ),
+        isNull,
+      );
     });
   });
 }

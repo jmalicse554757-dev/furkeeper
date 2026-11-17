@@ -34,9 +34,6 @@ String detailsLine(Pet pet, DateTime now) => [
 ].join(' · ');
 
 /// What TalkBack reads for a My pets card.
-String petCardLabel(Pet pet) {
-  final String base = '${pet.name}, ${pet.species.label}';
-  return pet.passedAway
-      ? '$base, in loving memory, view details'
-      : '$base, view details';
-}
+String petCardLabel(Pet pet) => pet.passedAway
+    ? '${pet.name}, in loving memory'
+    : '${pet.name}, ${pet.species.label}, view details';

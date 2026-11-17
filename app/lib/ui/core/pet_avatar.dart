@@ -166,11 +166,9 @@ class PetTile extends StatelessWidget {
         child: PetPicture(pet: pet, faceSize: 84),
       ),
     );
+    // Memorial: greyscale only, full opacity.
     if (pet.passedAway) {
-      tile = Opacity(
-        opacity: 0.75,
-        child: ColorFiltered(colorFilter: greyscale, child: tile),
-      );
+      tile = ColorFiltered(colorFilter: greyscale, child: tile);
     }
     return ExcludeSemantics(child: tile);
   }

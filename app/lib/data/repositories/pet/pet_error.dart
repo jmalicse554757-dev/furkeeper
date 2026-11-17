@@ -25,7 +25,8 @@ enum PetError {
     notSignedIn => 'Please log in again.',
     limitReached => 'You can add up to 20 pets.',
     passedAway =>
-      'This pet is marked as passed away. Undo that first to make changes.',
+      'This pet is in the memorial. Remove it from the memorial first to '
+          'make changes.',
     notAllowed => "Couldn't save this change. Please try again.",
     offline => "You're offline. Check your connection and try again.",
     timeout => 'This is taking too long. Check your connection and try again.',

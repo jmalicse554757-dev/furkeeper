@@ -46,7 +46,7 @@ void main() {
     expect(petCardLabel(full), 'Mingming, Cat, view details');
     expect(
       petCardLabel(bare.copyWith(passedAway: true)),
-      'Muning, Cat, in loving memory, view details',
+      'Muning, in loving memory',
     );
   });
 }

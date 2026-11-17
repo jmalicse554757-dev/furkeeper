@@ -97,7 +97,7 @@ void main() {
     expect(image.errorBuilder, isNotNull); // a broken file shows the face
   });
 
-  testWidgets('My pets tile: 118×132; passed away = grey and faded', (
+  testWidgets('My pets tile: 118×132; memorial = greyscale, full opacity', (
     tester,
   ) async {
     await _pump(tester, const PetTile(pet: _bird));
@@ -107,8 +107,8 @@ void main() {
     expect(find.byType(Opacity), findsNothing);
 
     await _pump(tester, PetTile(pet: _bird.copyWith(passedAway: true)));
-    expect(tester.widget<Opacity>(find.byType(Opacity)).opacity, 0.75);
     expect(find.byType(ColorFiltered), findsOneWidget);
+    expect(find.byType(Opacity), findsNothing);
   });
 
   testWidgets('avatars are decorative (not read by TalkBack)', (tester) async {
