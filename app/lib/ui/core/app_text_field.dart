@@ -12,6 +12,7 @@ class AppTextField extends StatefulWidget {
   const AppTextField({
     super.key,
     required this.label,
+    this.labelSuffix,
     required this.controller,
     this.hint,
     this.helper,
@@ -30,6 +31,9 @@ class AppTextField extends StatefulWidget {
   });
 
   final String label;
+
+  /// Gray text after the label, e.g. "(optional)".
+  final String? labelSuffix;
   final TextEditingController controller;
   final String? hint;
   final String? helper;
@@ -77,17 +81,13 @@ class _AppTextFieldState extends State<AppTextField> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ExcludeSemantics(
-          child: Text(
-            widget.label,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.fieldLabel,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+          child: FieldLabel(widget.label, suffix: widget.labelSuffix),
         ),
         const SizedBox(height: AppSpacing.s8),
         Semantics(
-          label: widget.label,
+          label: widget.labelSuffix == null
+              ? widget.label
+              : '${widget.label} ${widget.labelSuffix}',
           child: TextField(
             controller: widget.controller,
             enabled: widget.enabled,
@@ -160,6 +160,38 @@ class _AppTextFieldState extends State<AppTextField> {
         ),
         child: Text(_hidden ? 'Show' : 'Hide'),
       ),
+    );
+  }
+}
+
+/// A form label: 14/600 #374151, with an optional [suffix] such as
+/// "(optional)" in secondary gray 500 (prototype v2).
+class FieldLabel extends StatelessWidget {
+  const FieldLabel(this.text, {super.key, this.suffix});
+
+  final String text;
+  final String? suffix;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextStyle style = AppTextStyles.bodySmall.copyWith(
+      color: AppColors.fieldLabel,
+      fontWeight: FontWeight.w600,
+    );
+    final String? extra = suffix;
+    if (extra == null) return Text(text, style: style);
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.end,
+      children: [
+        Text(text, style: style),
+        Text(
+          ' $extra',
+          style: style.copyWith(
+            color: AppColors.gray,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
     );
   }
 }

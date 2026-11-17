@@ -4,29 +4,12 @@ import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/data/models/sex.dart';
+import 'package:furkeeper/ui/core/app_text_field.dart';
 import 'package:furkeeper/ui/core/buddy_image.dart';
 import 'package:furkeeper/utils/date_text.dart';
 
 // Building blocks of the Add pet / Edit pet form (prototype 5). Visual
 // sizes follow the prototype; every tap target is at least 44 px.
-
-/// A field label (like AppTextField's): 14/600, #374151.
-class FieldLabel extends StatelessWidget {
-  const FieldLabel(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: AppTextStyles.bodySmall.copyWith(
-        color: AppColors.fieldLabel,
-        fontWeight: FontWeight.w600,
-      ),
-    );
-  }
-}
 
 /// Single-choice pills (the species chips): 38 px tall, selected = Teal 700
 /// fill with white text (4.5:1), others gray. Tapping the selected one
@@ -396,6 +379,7 @@ class DateField extends StatelessWidget {
     required this.onClear,
     this.placeholder = 'Pick a date',
     this.errorText,
+    this.labelSuffix,
   });
 
   final String label;
@@ -405,6 +389,9 @@ class DateField extends StatelessWidget {
   final String placeholder;
   final String? errorText;
 
+  /// Gray text after the label, e.g. "(optional)".
+  final String? labelSuffix;
+
   @override
   Widget build(BuildContext context) {
     final DateTime? date = value;
@@ -412,7 +399,7 @@ class DateField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ExcludeSemantics(child: FieldLabel(label)),
+        ExcludeSemantics(child: FieldLabel(label, suffix: labelSuffix)),
         const SizedBox(height: AppSpacing.s8),
         Material(
           color: AppColors.cardGray,

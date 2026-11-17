@@ -63,6 +63,15 @@ void main() {
   ) async {
     await _open(tester, PetRepositoryFake(pets: [_kaido]));
 
+    // Prototype v2 page 9: Back and the title on one row; label suffixes.
+    expect(
+      tester.getCenter(find.text('Edit pet')).dy,
+      closeTo(tester.getCenter(find.bySemanticsLabel('Back')).dy, 4),
+    );
+    expect(find.text(' (optional)'), findsNWidgets(2));
+    expect(find.text(' (vets often ask)'), findsOneWidget);
+    expect(find.text('e.g. chicken, skin allergy'), findsOneWidget);
+
     expect(find.text('Edit pet'), findsOneWidget);
     expect(_text(tester, 'Name'), 'Kaido');
     expect(_text(tester, 'Breed'), 'Aspin');
@@ -91,16 +100,27 @@ void main() {
     expect(router.canPop(), isFalse);
   });
 
-  testWidgets('a pet with a photo offers Remove photo', (tester) async {
+  testWidgets('a red "Remove photo" link under the photo (not in the sheet)', (
+    tester,
+  ) async {
     final PetRepositoryFake repo = PetRepositoryFake(pets: [_kaido])
       ..withPhoto.add(_kaido.id);
     await _open(tester, repo);
 
+    final TextButton link = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Remove photo'),
+    );
+    expect(link.style!.foregroundColor!.resolve({}), const Color(0xFFB91C1C));
+
     await _tap(tester, find.bySemanticsLabel('Change pet photo'));
-    expect(find.text('Remove photo'), findsOneWidget);
+    expect(find.text('Take photo'), findsOneWidget);
+    expect(find.text('Remove photo'), findsOneWidget); // only the link
+    await tester.tapAt(const Offset(10, 10)); // close the sheet
+    await tester.pumpAndSettle();
 
     await _tap(tester, find.text('Remove photo'));
     expect(find.bySemanticsLabel('Add pet photo'), findsOneWidget);
+    expect(find.text('Remove photo'), findsNothing);
 
     await _tap(tester, find.text('Save changes'));
     expect(repo.withPhoto, isEmpty);

@@ -29,6 +29,7 @@ class PetFormScreen extends StatefulWidget {
   static const String skipLabel = 'Skip';
   static const String bubbleText = "Let's meet your pet!";
   static const String photoHelp = 'Photos are saved on this phone.';
+  static const String removePhotoLabel = 'Remove photo';
   static const String notSureNote =
       'No problem. You can add it later from the pet\'s Info tab.';
 
@@ -36,7 +37,7 @@ class PetFormScreen extends StatefulWidget {
   State<PetFormScreen> createState() => _PetFormScreenState();
 }
 
-enum _PhotoAction { camera, gallery, remove }
+enum _PhotoAction { camera, gallery }
 
 class _PetFormScreenState extends State<PetFormScreen> {
   late final PetFormViewModel _vm = context.read<PetFormViewModel>();
@@ -154,15 +155,6 @@ class _PetFormScreenState extends State<PetFormScreen> {
               title: const Text('Choose from gallery'),
               onTap: () => Navigator.of(context).pop(_PhotoAction.gallery),
             ),
-            if (_vm.canRemovePhoto)
-              ListTile(
-                leading: const Icon(Icons.delete_outline, color: AppColors.red),
-                title: const Text(
-                  'Remove photo',
-                  style: TextStyle(color: AppColors.red),
-                ),
-                onTap: () => Navigator.of(context).pop(_PhotoAction.remove),
-              ),
           ],
         ),
       ),
@@ -172,8 +164,6 @@ class _PetFormScreenState extends State<PetFormScreen> {
         await _vm.pickPhoto.execute(PhotoSource.camera);
       case _PhotoAction.gallery:
         await _vm.pickPhoto.execute(PhotoSource.gallery);
-      case _PhotoAction.remove:
-        _vm.removePhoto();
       case null:
         break;
     }
@@ -201,15 +191,7 @@ class _PetFormScreenState extends State<PetFormScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _header(),
-                  const SizedBox(height: AppSpacing.s16),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      _title,
-                      style: AppTextStyles.display.copyWith(fontSize: 28),
-                    ),
-                  ),
+                  ..._header(),
                   const SizedBox(height: AppSpacing.s24),
                   ..._photoAndName(),
                   const SizedBox(height: AppSpacing.s24),
@@ -224,8 +206,9 @@ class _PetFormScreenState extends State<PetFormScreen> {
                     const SizedBox(height: AppSpacing.s24),
                     AppTextField(
                       label: 'Allergies and conditions',
+                      labelSuffix: '(optional)',
                       controller: _allergies,
-                      hint: 'Optional',
+                      hint: 'e.g. chicken, skin allergy',
                       maxLines: 4,
                       maxUtf16Units: PetLimits.allergies,
                       textCapitalization: TextCapitalization.sentences,
@@ -243,9 +226,27 @@ class _PetFormScreenState extends State<PetFormScreen> {
     );
   }
 
-  Widget _header() {
-    if (_vm.mode == PetFormMode.addFirstTime) {
-      return Row(
+  Widget _titleText() => Semantics(
+    header: true,
+    child: Text(_title, style: AppTextStyles.display.copyWith(fontSize: 28)),
+  );
+
+  /// First-time: Mochi bubble + Skip, title below (prototype 5). Otherwise
+  /// Back and the title on one row (prototype v2 page 9).
+  List<Widget> _header() {
+    if (_vm.mode != PetFormMode.addFirstTime) {
+      return [
+        Row(
+          children: [
+            RoundBackButton(onPressed: _leave),
+            const SizedBox(width: AppSpacing.s16),
+            Expanded(child: _titleText()),
+          ],
+        ),
+      ];
+    }
+    return [
+      Row(
         children: [
           const Expanded(
             child: Align(
@@ -269,12 +270,10 @@ class _PetFormScreenState extends State<PetFormScreen> {
             child: const Text(PetFormScreen.skipLabel),
           ),
         ],
-      );
-    }
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: RoundBackButton(onPressed: _leave),
-    );
+      ),
+      const SizedBox(height: AppSpacing.s16),
+      _titleText(),
+    ];
   }
 
   List<Widget> _photoAndName() {
@@ -283,9 +282,31 @@ class _PetFormScreenState extends State<PetFormScreen> {
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PhotoCircle(
-            image: _vm.photoFile == null ? null : FileImage(_vm.photoFile!),
-            onTap: _photoSheet,
+          Column(
+            children: [
+              PhotoCircle(
+                image: _vm.photoFile == null ? null : FileImage(_vm.photoFile!),
+                onTap: _photoSheet,
+              ),
+              // Prototype v2 page 9: a red link under the photo.
+              if (_vm.canRemovePhoto)
+                TextButton(
+                  onPressed: _vm.removePhoto,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.red,
+                    minimumSize: const Size(
+                      AppSpacing.minTouchTarget,
+                      AppSpacing.minTouchTarget,
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    textStyle: AppTextStyles.caption.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  child: const Text(PetFormScreen.removePhotoLabel),
+                ),
+            ],
           ),
           const SizedBox(width: AppSpacing.s16),
           Expanded(
@@ -346,6 +367,7 @@ class _PetFormScreenState extends State<PetFormScreen> {
       Expanded(
         child: DateField(
           label: 'Birthday',
+          labelSuffix: '(optional)',
           value: _vm.birthday,
           errorText: _vm.birthdayError,
           onTap: _pickBirthday,
@@ -395,7 +417,9 @@ class _PetFormScreenState extends State<PetFormScreen> {
   List<Widget> _parents() => [
     Row(
       children: [
-        const Expanded(child: FieldLabel("Parents' breed (vets often ask)")),
+        const Expanded(
+          child: FieldLabel("Parents' breed", suffix: '(vets often ask)'),
+        ),
         ToggleChip(
           label: 'Not sure',
           selected: _vm.parentsNotSure,
