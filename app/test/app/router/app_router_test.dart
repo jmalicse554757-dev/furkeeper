@@ -7,6 +7,7 @@ import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/router/route_guards.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
+import 'package:furkeeper/ui/core/app_shell.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/dev/screen_gallery_screen.dart';
 
@@ -60,7 +61,7 @@ GoRouter createAppRouterForPaths() {
 
 Future<void> _tapTab(WidgetTester tester, String label) async {
   await tester.tap(
-    find.descendant(of: find.byType(NavigationBar), matching: find.text(label)),
+    find.descendant(of: find.byType(AppTabBar), matching: find.text(label)),
   );
   await tester.pumpAndSettle();
 }
