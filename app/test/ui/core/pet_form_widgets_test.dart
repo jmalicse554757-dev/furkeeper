@@ -271,6 +271,62 @@ void main() {
     });
   });
 
+  testWidgets('ToggleChip looks like pages 5/9: outlined white pill', (
+    tester,
+  ) async {
+    BoxDecoration pill() =>
+        tester
+                .widget<Container>(
+                  find
+                      .ancestor(
+                        of: find.text('Not sure'),
+                        matching: find.byType(Container),
+                      )
+                      .first,
+                )
+                .decoration!
+            as BoxDecoration;
+    TextStyle text() => tester.widget<Text>(find.text('Not sure')).style!;
+
+    await _pump(
+      tester,
+      ToggleChip(label: 'Not sure', selected: false, onChanged: (_) {}),
+    );
+    expect(pill().color, AppColors.white);
+    expect((pill().border! as Border).top.color, const Color(0xFFE5E7EB));
+    expect((pill().border! as Border).top.width, 1);
+    expect(text().color, AppColors.gray);
+    expect(text().fontSize, 12);
+    expect(text().fontWeight, FontWeight.w700);
+    expect(find.byType(Icon), findsNothing);
+
+    await _pump(
+      tester,
+      ToggleChip(label: 'Not sure', selected: true, onChanged: (_) {}),
+    );
+    expect(pill().color, const Color(0xFFF0FDFA));
+    expect((pill().border! as Border).top.color, const Color(0xFF0D9488));
+    expect((pill().border! as Border).top.width, 1.5);
+    expect(text().color, AppColors.teal700);
+  });
+
+  testWidgets('a small field label is 13/500 secondary (Mother / Father)', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      AppTextField(
+        label: 'Mother',
+        controller: TextEditingController(),
+        smallLabel: true,
+      ),
+    );
+    final TextStyle style = tester.widget<Text>(find.text('Mother')).style!;
+    expect(style.fontSize, 13);
+    expect(style.fontWeight, FontWeight.w500);
+    expect(style.color, AppColors.gray);
+  });
+
   testWidgets('ToggleChip: toggled state, 44 px tap area', (tester) async {
     final SemanticsHandle semantics = tester.ensureSemantics();
     bool on = false;

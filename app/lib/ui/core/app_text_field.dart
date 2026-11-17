@@ -13,6 +13,7 @@ class AppTextField extends StatefulWidget {
     super.key,
     required this.label,
     this.labelSuffix,
+    this.smallLabel = false,
     required this.controller,
     this.hint,
     this.helper,
@@ -34,6 +35,9 @@ class AppTextField extends StatefulWidget {
 
   /// Gray text after the label, e.g. "(optional)".
   final String? labelSuffix;
+
+  /// A 13/500 secondary label (Mother / Father).
+  final bool smallLabel;
   final TextEditingController controller;
   final String? hint;
   final String? helper;
@@ -81,7 +85,11 @@ class _AppTextFieldState extends State<AppTextField> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ExcludeSemantics(
-          child: FieldLabel(widget.label, suffix: widget.labelSuffix),
+          child: FieldLabel(
+            widget.label,
+            suffix: widget.labelSuffix,
+            small: widget.smallLabel,
+          ),
         ),
         const SizedBox(height: AppSpacing.s8),
         Semantics(
@@ -167,17 +175,26 @@ class _AppTextFieldState extends State<AppTextField> {
 /// A form label: 14/600 #374151, with an optional [suffix] such as
 /// "(optional)" in secondary gray 500 (prototype v2).
 class FieldLabel extends StatelessWidget {
-  const FieldLabel(this.text, {super.key, this.suffix});
+  const FieldLabel(this.text, {super.key, this.suffix, this.small = false});
 
   final String text;
   final String? suffix;
 
+  /// A sub-label (Mother / Father, pages 5 and 9): 13/500 secondary.
+  final bool small;
+
   @override
   Widget build(BuildContext context) {
-    final TextStyle style = AppTextStyles.bodySmall.copyWith(
-      color: AppColors.fieldLabel,
-      fontWeight: FontWeight.w600,
-    );
+    final TextStyle style = small
+        ? AppTextStyles.bodySmall.copyWith(
+            fontSize: 13,
+            color: AppColors.gray,
+            fontWeight: FontWeight.w500,
+          )
+        : AppTextStyles.bodySmall.copyWith(
+            color: AppColors.fieldLabel,
+            fontWeight: FontWeight.w600,
+          );
     final String? extra = suffix;
     if (extra == null) return Text(text, style: style);
     return Wrap(

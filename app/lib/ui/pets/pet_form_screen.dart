@@ -440,6 +440,7 @@ class _PetFormScreenState extends State<PetFormScreen> {
           Expanded(
             child: AppTextField(
               label: 'Mother',
+              smallLabel: true,
               controller: _mother,
               hint: 'e.g. Shih Tzu',
               minHeight: 46,
@@ -452,6 +453,7 @@ class _PetFormScreenState extends State<PetFormScreen> {
           Expanded(
             child: AppTextField(
               label: 'Father',
+              smallLabel: true,
               controller: _father,
               hint: 'e.g. Shih Tzu',
               minHeight: 46,

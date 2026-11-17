@@ -245,36 +245,26 @@ class ToggleChip extends StatelessWidget {
           height: AppSpacing.minTouchTarget,
           child: Center(
             widthFactor: 1,
+            // Prototype pages 5/9: an outlined white pill; selected = light
+            // teal fill, 1.5 px Teal border, Teal 700 text.
             child: Container(
               height: 30,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
-                color: selected ? AppColors.veryLightTeal : AppColors.cardGray,
+                color: selected ? AppColors.veryLightTeal : AppColors.white,
                 borderRadius: BorderRadius.circular(15),
                 border: Border.all(
-                  color: selected ? AppColors.teal700 : AppColors.cardGray,
+                  color: selected ? AppColors.teal : AppColors.divider,
+                  width: selected ? 1.5 : 1,
                 ),
               ),
               alignment: Alignment.center,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (selected) ...[
-                    const Icon(
-                      Icons.check_rounded,
-                      size: 16,
-                      color: AppColors.teal700,
-                    ),
-                    const SizedBox(width: 4),
-                  ],
-                  Text(
-                    label,
-                    style: AppTextStyles.caption.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: selected ? AppColors.teal700 : AppColors.gray,
-                    ),
-                  ),
-                ],
+              child: Text(
+                label,
+                style: AppTextStyles.caption.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: selected ? AppColors.teal700 : AppColors.gray,
+                ),
               ),
             ),
           ),
