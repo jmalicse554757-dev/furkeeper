@@ -23,6 +23,7 @@ const Map<int, String> _builtScreenText = {
   5: 'Add a pet', // the gallery opens the normal mode
   7: 'This pet is no longer here.', // the gallery's demo id
   17: 'Mochi is waiting for a friend',
+  19: "Mochi is fetching your pets' records…",
   13: 'Welcome back',
   14: 'Forgot password?',
 };

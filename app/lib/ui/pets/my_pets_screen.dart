@@ -11,6 +11,7 @@ import 'package:furkeeper/data/models/sex.dart';
 import 'package:furkeeper/ui/core/app_background.dart';
 import 'package:furkeeper/ui/core/pet_avatar.dart';
 import 'package:furkeeper/ui/core/secondary_button.dart';
+import 'package:furkeeper/ui/home/loading_skeleton_view.dart';
 import 'package:furkeeper/ui/pets/my_pets_viewmodel.dart';
 import 'package:furkeeper/ui/pets/no_pets_view.dart';
 import 'package:furkeeper/utils/pet_summary.dart';
@@ -56,9 +57,11 @@ class MyPetsScreen extends StatelessWidget {
           child: ListenableBuilder(
             listenable: viewModel,
             builder: (context, _) {
-              // A spinner until 3E brings the loading skeleton (19).
               if (viewModel.loading) {
-                return const Center(child: CircularProgressIndicator());
+                return const LoadingSkeletonView(
+                  layout: SkeletonLayout.list,
+                  background: false,
+                );
               }
               if (viewModel.error != null) {
                 return _LoadError(onRetry: viewModel.retry);

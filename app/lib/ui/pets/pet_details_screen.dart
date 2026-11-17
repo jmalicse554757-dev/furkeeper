@@ -12,6 +12,7 @@ import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/ui/core/auth_scaffold.dart';
 import 'package:furkeeper/ui/core/pet_avatar.dart';
 import 'package:furkeeper/ui/pets/edit_pet_screen.dart';
+import 'package:furkeeper/ui/home/loading_skeleton_view.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/pets/pet_details_viewmodel.dart';
 import 'package:furkeeper/ui/pets/pet_form_viewmodel.dart';
@@ -56,7 +57,10 @@ class PetDetailsScreen extends StatelessWidget {
         if (vm.loading) {
           return const Scaffold(
             backgroundColor: AppColors.white,
-            body: Center(child: CircularProgressIndicator()),
+            body: LoadingSkeletonView(
+              layout: SkeletonLayout.details,
+              background: false,
+            ),
           );
         }
         return AuthScaffold(
