@@ -135,27 +135,22 @@ class SegmentedToggle<T> extends StatelessWidget {
   /// Null = cleared.
   final ValueChanged<T?> onChanged;
 
-  /// Optional icon + tint per option (the Sex toggle). Without it the
-  /// selected option is a white pill with a shadow.
+  /// Optional colors per option (the Sex toggle). Without it the selected
+  /// option is a white pill with ink text.
   final SegmentStyle Function(T option)? styleOf;
 
   Widget _segment(T option) {
     final bool isSelected = option == selected;
     final SegmentStyle? style = styleOf?.call(option);
-    final Color background = !isSelected
-        ? Colors.transparent
-        : style?.selectedBackground ?? AppColors.white;
-    final Color foreground = !isSelected
-        ? AppColors.gray
-        : style?.selectedForeground ?? AppColors.ink;
-    final IconData? icon = style?.icon;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 150),
       decoration: BoxDecoration(
-        color: background,
+        color: isSelected
+            ? style?.selectedBackground ?? AppColors.white
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(10),
-        // A tinted pill needs no shadow; the plain white one does.
-        boxShadow: isSelected && style == null
+        // The prototype's selected pill: rounded, light shadow.
+        boxShadow: isSelected
             ? const [
                 BoxShadow(
                   color: Color(0x14000000),
@@ -166,22 +161,15 @@ class SegmentedToggle<T> extends StatelessWidget {
             : null,
       ),
       alignment: Alignment.center,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            // The label already says Male / Female.
-            ExcludeSemantics(child: Icon(icon, size: 18, color: foreground)),
-            const SizedBox(width: 6),
-          ],
-          Text(
-            labelOf(option),
-            style: AppTextStyles.bodySmall.copyWith(
-              fontWeight: FontWeight.w600,
-              color: foreground,
-            ),
-          ),
-        ],
+      child: Text(
+        labelOf(option),
+        style: AppTextStyles.body.copyWith(
+          fontSize: 15,
+          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+          color: isSelected
+              ? style?.selectedForeground ?? AppColors.ink
+              : AppColors.gray,
+        ),
       ),
     );
   }
@@ -221,28 +209,24 @@ class SegmentedToggle<T> extends StatelessWidget {
 /// How one [SegmentedToggle] option looks when selected.
 class SegmentStyle {
   const SegmentStyle({
-    required this.icon,
     required this.selectedBackground,
     required this.selectedForeground,
   });
 
-  final IconData icon;
   final Color selectedBackground;
 
-  /// Icon and text color when selected.
+  /// Text color when selected.
   final Color selectedForeground;
 }
 
-/// The Sex toggle's look (prototype difference, Nov 17): icons, and a blue
-/// or pink tint when selected.
+/// The Sex toggle (prototype layout; colors are a prototype difference,
+/// Nov 17): the selected pill is blue for Male, pink for Female.
 SegmentStyle sexStyle(Sex sex) => switch (sex) {
   Sex.male => const SegmentStyle(
-    icon: Icons.male,
     selectedBackground: AppColors.maleTint,
     selectedForeground: AppColors.maleText,
   ),
   Sex.female => const SegmentStyle(
-    icon: Icons.female,
     selectedBackground: AppColors.femaleTint,
     selectedForeground: AppColors.femaleText,
   ),

@@ -158,14 +158,14 @@ void main() {
     });
   });
 
-  group('Sex toggle (icons + tints, prototype difference Nov 17)', () {
+  group('Sex toggle (prototype pill, colors are a Nov 17 difference)', () {
     double contrast(Color a, Color b) {
       final double la = a.computeLuminance();
       final double lb = b.computeLuminance();
       return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
     }
 
-    test('selected text/icon colors reach 4.5:1 on their tint', () {
+    test('selected text colors reach 4.5:1 on their pill', () {
       expect(
         contrast(AppColors.maleText, AppColors.maleTint),
         greaterThanOrEqualTo(4.5),
@@ -198,48 +198,47 @@ void main() {
                 .decoration!
             as BoxDecoration;
 
-    Color textColor(WidgetTester tester, String label) =>
-        tester.widget<Text>(find.text(label)).style!.color!;
+    TextStyle textStyle(WidgetTester tester, String label) =>
+        tester.widget<Text>(find.text(label)).style!;
 
-    Color iconColor(WidgetTester tester, IconData icon) =>
-        tester.widget<Icon>(find.byIcon(icon)).color!;
-
-    testWidgets('nothing selected: both transparent and gray, with icons', (
+    testWidgets('no icons; nothing selected: transparent, gray 15/600', (
       tester,
     ) async {
       await pumpSex(tester, null);
-      for (final (String label, IconData icon) in [
-        ('Male', Icons.male),
-        ('Female', Icons.female),
-      ]) {
+      expect(find.byType(Icon), findsNothing);
+      for (final String label in ['Male', 'Female']) {
         expect(segment(tester, label).color, Colors.transparent);
-        expect(textColor(tester, label), AppColors.gray);
-        expect(iconColor(tester, icon), AppColors.gray);
-        expect(tester.getSize(find.byIcon(icon)).width, 18);
+        expect(segment(tester, label).boxShadow, isNull);
+        expect(textStyle(tester, label).color, AppColors.gray);
+        expect(textStyle(tester, label).fontSize, 15);
+        expect(textStyle(tester, label).fontWeight, FontWeight.w600);
       }
     });
 
-    testWidgets('Male selected: blue tint, no shadow; Female stays gray', (
+    testWidgets('Male selected: blue pill with the shadow, text 15/700', (
       tester,
     ) async {
       await pumpSex(tester, Sex.male);
       expect(segment(tester, 'Male').color, AppColors.maleTint);
-      expect(segment(tester, 'Male').boxShadow, isNull);
-      expect(textColor(tester, 'Male'), AppColors.maleText);
-      expect(iconColor(tester, Icons.male), AppColors.maleText);
+      expect(segment(tester, 'Male').boxShadow, isNotEmpty);
+      expect(textStyle(tester, 'Male').color, AppColors.maleText);
+      expect(textStyle(tester, 'Male').fontSize, 15);
+      expect(textStyle(tester, 'Male').fontWeight, FontWeight.w700);
       expect(segment(tester, 'Female').color, Colors.transparent);
-      expect(textColor(tester, 'Female'), AppColors.gray);
+      expect(textStyle(tester, 'Female').color, AppColors.gray);
     });
 
-    testWidgets('Female selected: pink tint, no shadow', (tester) async {
+    testWidgets('Female selected: pink pill with the shadow, text 15/700', (
+      tester,
+    ) async {
       await pumpSex(tester, Sex.female);
       expect(segment(tester, 'Female').color, AppColors.femaleTint);
-      expect(segment(tester, 'Female').boxShadow, isNull);
-      expect(textColor(tester, 'Female'), AppColors.femaleText);
-      expect(iconColor(tester, Icons.female), AppColors.femaleText);
+      expect(segment(tester, 'Female').boxShadow, isNotEmpty);
+      expect(textStyle(tester, 'Female').color, AppColors.femaleText);
+      expect(textStyle(tester, 'Female').fontWeight, FontWeight.w700);
     });
 
-    testWidgets('52 px, 44 px+ taps, label read once, icon not read', (
+    testWidgets('52 px, 44 px+ taps, selected state, label read once', (
       tester,
     ) async {
       final SemanticsHandle semantics = tester.ensureSemantics();
