@@ -14,6 +14,7 @@ import 'package:furkeeper/ui/home/home_screen.dart';
 import 'package:furkeeper/ui/home/home_viewmodel.dart';
 import 'package:furkeeper/ui/home/loading_skeleton_view.dart';
 import 'package:furkeeper/ui/pets/my_pets_screen.dart';
+import 'package:furkeeper/ui/pets/no_pets_view.dart';
 
 import '../../helpers/fake_session.dart';
 import '../../helpers/pump_app.dart';
@@ -200,5 +201,50 @@ void main() {
       ),
     );
     expect(find.text('Retry'), findsOneWidget);
+  });
+
+  group('No pets yet (17, page 19)', () {
+    testWidgets('"Welcome," + name, SOS 44 px, the invite, white page', (
+      tester,
+    ) async {
+      await _home(tester);
+
+      expect(find.text('Welcome,'), findsOneWidget);
+      expect(find.text('Joshua'), findsOneWidget);
+      expect(find.text(NoPetsView.title), findsOneWidget);
+      expect(find.text('NEXT UP'), findsNothing);
+      expect(
+        tester.widget<AppBackground>(find.byType(AppBackground)).page,
+        Colors.white,
+      );
+      expect(tester.widget<SosPill>(find.byType(SosPill)).height, 44);
+    });
+
+    testWidgets('Add a pet → the form; the guide link → the guide', (
+      tester,
+    ) async {
+      final GoRouter router = await _home(tester);
+      await _tap(tester, find.text(NoPetsView.addLabel));
+      expect(find.text('Save pet'), findsOneWidget);
+
+      router.go('/home');
+      await tester.pumpAndSettle();
+      await _tap(tester, find.text(NoPetsView.guideLabel));
+      expect(_path(router), '/guide');
+    });
+
+    testWidgets('offline first launch with 0 pets: no endless skeleton', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        session: FakeSession(hasProfile: true, petCount: 0),
+        petRepository: PetRepositoryFake(
+          state: const PetsReady([], fromCache: true),
+        ),
+      );
+      expect(find.byType(LoadingSkeletonView), findsNothing);
+      expect(find.text(NoPetsView.title), findsOneWidget);
+    });
   });
 }

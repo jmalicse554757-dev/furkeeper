@@ -103,28 +103,81 @@ class _NoPetsHome extends StatelessWidget {
 
   final HomeViewModel vm;
 
+  /// No pets yet (17, prototype v2 page 19): "Welcome," + name and SOS on
+  /// top, the invite in the middle; white page with the app background.
   @override
   Widget build(BuildContext context) {
     return AppBackground(
       child: SafeArea(
         bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.gutter),
-          children: [
-            if (kDebugMode)
-              Align(
-                alignment: Alignment.centerRight,
-                child: IconButton(
-                  tooltip: 'Screen gallery',
-                  icon: const Icon(Icons.grid_view, size: 20),
-                  onPressed: () => context.pushNamed(AppRouteNames.gallery),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.gutter,
+            AppSpacing.s24,
+            AppSpacing.gutter,
+            0,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Welcome,',
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: AppColors.gray,
+                          ),
+                        ),
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            vm.firstName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.display.copyWith(fontSize: 26),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (kDebugMode)
+                    IconButton(
+                      tooltip: 'Screen gallery',
+                      icon: const Icon(Icons.grid_view, size: 20),
+                      onPressed: () => context.pushNamed(AppRouteNames.gallery),
+                    ),
+                  const SosPill(height: 44),
+                ],
+              ),
+              // The invite sits in the middle; it scrolls on short screens.
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) => SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.s24,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: constraints.maxHeight - AppSpacing.s24 * 2,
+                      ),
+                      child: Center(
+                        child: NoPetsView(
+                          onAddPet: () => HomeScreen.addPet(context, vm),
+                          onOpenGuide: () =>
+                              context.pushNamed(AppRouteNames.guide),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            NoPetsView(
-              onAddPet: () => HomeScreen.addPet(context, vm),
-              onOpenGuide: () => context.pushNamed(AppRouteNames.guide),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
