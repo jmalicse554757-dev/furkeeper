@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:furkeeper/ui/home/home_screen.dart';
 import 'package:furkeeper/app/config/policy.dart';
 import 'package:furkeeper/data/models/app_user.dart';
 import 'package:furkeeper/data/models/user_profile.dart';
@@ -188,7 +189,7 @@ void main() {
     await tester.enterText(_field('Password'), 'secret123');
     await _tap(tester, find.widgetWithText(FilledButton, 'Log in'));
 
-    expect(find.text('Screen 6'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('policy change → Consent (c) → Home (BR-05)', (tester) async {
@@ -213,7 +214,7 @@ void main() {
 
     await _tickBothAndSubmit(tester, 'Accept and continue');
 
-    expect(find.text('Screen 6'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(app.users.profileOf('u1')!.policyVersion, kBasePolicyVersion);
   });
 

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:furkeeper/ui/home/home_screen.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 
@@ -105,7 +106,7 @@ void main() {
 
     testWidgets('ready → Home', (tester) async {
       await pumpApp(tester, session: FakeSession());
-      expect(find.text('Screen 6'), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
     });
   });
 
@@ -120,7 +121,7 @@ void main() {
 
     session.status = SessionStatus.ready;
     await tester.pumpAndSettle();
-    expect(find.text('Screen 6'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('leaving the Splash early does not navigate later', (

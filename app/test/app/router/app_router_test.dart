@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:furkeeper/ui/home/home_screen.dart';
 import 'package:furkeeper/app/router/app_router.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/router/route_guards.dart';
@@ -21,6 +22,7 @@ const Map<int, String> _builtScreenText = {
   3: 'Create your account',
   4: 'Your privacy',
   5: 'Add a pet', // the gallery opens the normal mode
+  6: 'Mochi is waiting for a friend', // pumpApp has no pets
   7: 'This pet is no longer here.', // the gallery's demo id
   17: 'Mochi is waiting for a friend',
   19: "Mochi is fetching your pets' records…",
@@ -140,12 +142,12 @@ void main() {
 
   testWidgets('the tabs switch', (tester) async {
     await _pumpApp(tester);
-    expect(find.text('Screen 6'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
 
     await _tapTab(tester, 'Pets');
     expect(find.text('My pets'), findsOneWidget);
     expect(find.text('Mochi is waiting for a friend'), findsOneWidget);
-    expect(find.text('Screen 6'), findsNothing);
+    expect(find.byType(HomeScreen), findsNothing);
 
     await _tapTab(tester, 'Vets');
     expect(find.text('Screen 9'), findsOneWidget);
@@ -154,7 +156,7 @@ void main() {
     expect(find.text('Screen 11'), findsOneWidget);
 
     await _tapTab(tester, 'Home');
-    expect(find.text('Screen 6'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('a tab keeps its place after switching away', (tester) async {
@@ -260,7 +262,7 @@ void main() {
 
     session.status = SessionStatus.ready;
     await tester.pumpAndSettle();
-    expect(find.text('Screen 6'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('signed out on Consent: clearing the draft sends to Log in', (

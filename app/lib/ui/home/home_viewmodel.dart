@@ -22,18 +22,30 @@ class HomeViewModel extends ChangeNotifier {
   }) : _clock = clock ?? DateTime.now {
     _deleteQueue.addListener(notifyListeners);
     _session.addListener(notifyListeners);
+    _listen();
+    _scheduleGreetingChange();
+  }
+
+  void _listen() {
+    _sub?.cancel();
     _sub = _petRepository.watchPets().listen((PetsState state) {
       _state = state;
       notifyListeners();
     });
-    _scheduleGreetingChange();
+  }
+
+  /// Reads the pets again after an error.
+  void retry() {
+    _state = const PetsLoading();
+    notifyListeners();
+    _listen();
   }
 
   final PetRepository _petRepository;
   final PetDeleteQueue _deleteQueue;
   final SessionState _session;
   final DateTime Function() _clock;
-  late final StreamSubscription<PetsState> _sub;
+  StreamSubscription<PetsState>? _sub;
   Timer? _hourTimer;
   PetsState _state = const PetsLoading();
 
@@ -104,7 +116,7 @@ class HomeViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _hourTimer?.cancel();
-    _sub.cancel();
+    _sub?.cancel();
     _deleteQueue.removeListener(notifyListeners);
     _session.removeListener(notifyListeners);
     super.dispose();

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:furkeeper/ui/home/home_screen.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/data/models/species.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
@@ -221,7 +222,7 @@ void main() {
 
       expect(app.repo.pets.single.name, 'Kaido');
       expect(app.repo.pets.single.species, Species.dog);
-      expect(find.text('Screen 6'), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
     });
 
     testWidgets('normal: Save pet → back to where Add was opened', (
@@ -234,7 +235,7 @@ void main() {
       await _tap(tester, find.text('Save pet'));
 
       expect(app.repo.pets, hasLength(1));
-      expect(find.text('Screen 6'), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
       expect(app.router.canPop(), isFalse);
     });
 
@@ -248,7 +249,7 @@ void main() {
 
       await _tap(tester, find.text('Save pet'));
 
-      expect(find.text('Screen 6'), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
       expect(find.text(PetFormViewModel.pendingSyncMessage), findsOneWidget);
     });
 
@@ -290,7 +291,7 @@ void main() {
       await _tap(tester, find.text('Skip'));
 
       expect(find.text('Discard changes?'), findsNothing);
-      expect(find.text('Screen 6'), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
     });
 
     testWidgets('Skip on a dirty form asks; Keep editing stays', (
@@ -317,7 +318,7 @@ void main() {
       await _tap(tester, find.text('Discard'));
 
       expect(app.events, contains('discard missing.jpg'));
-      expect(find.text('Screen 6'), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
     });
 
     testWidgets('system back on a dirty form asks too', (tester) async {
@@ -337,7 +338,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
-      expect(find.text('Screen 6'), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
     });
   });
 }

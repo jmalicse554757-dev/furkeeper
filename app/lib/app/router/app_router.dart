@@ -36,6 +36,7 @@ import 'package:furkeeper/ui/onboarding/splash_screen.dart';
 import 'package:furkeeper/ui/onboarding/splash_viewmodel.dart';
 import 'package:furkeeper/ui/onboarding/welcome_screen.dart';
 import 'package:furkeeper/ui/onboarding/welcome_viewmodel.dart';
+import 'package:furkeeper/ui/home/home_viewmodel.dart';
 import 'package:furkeeper/ui/pets/add_pet_screen.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/pets/pet_details_viewmodel.dart';
@@ -114,7 +115,18 @@ GoRouter createAppRouter({
         branches: [
           StatefulShellBranch(
             routes: [
-              _page(AppPaths.home, AppRouteNames.home, const HomeScreen()),
+              GoRoute(
+                path: AppPaths.home,
+                name: AppRouteNames.home,
+                builder: (_, _) => ChangeNotifierProvider(
+                  create: (context) => HomeViewModel(
+                    petRepository: context.read<PetRepository>(),
+                    deleteQueue: context.read<PetDeleteQueue>(),
+                    session: session,
+                  ),
+                  child: const HomeScreen(),
+                ),
+              ),
             ],
           ),
           StatefulShellBranch(

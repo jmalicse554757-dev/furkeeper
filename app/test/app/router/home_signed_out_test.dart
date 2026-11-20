@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:furkeeper/ui/home/home_screen.dart';
 import 'package:furkeeper/app/config/policy.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/data/models/app_user.dart';
@@ -68,7 +69,7 @@ void main() {
 
       expect(find.text(title), findsOneWidget);
       expect(paths, isNot(contains(AppPaths.home)));
-      expect(find.text('Screen 6'), findsNothing);
+      expect(find.byType(HomeScreen), findsNothing);
     });
   }
 
@@ -77,7 +78,7 @@ void main() {
   ) async {
     final FakeSession session = FakeSession();
     await pumpApp(tester, session: session);
-    expect(find.text('Screen 6'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
 
     session.status = SessionStatus.loading;
     await tester.pumpAndSettle();
@@ -85,7 +86,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Welcome back'), findsOneWidget);
-    expect(find.text('Screen 6'), findsNothing);
+    expect(find.byType(HomeScreen), findsNothing);
   });
 
   testWidgets('cold start with an account deleted in the console → Log in, '
@@ -141,7 +142,7 @@ void main() {
       userRepository: users,
       onboardingRepository: onboarding,
     );
-    expect(find.text('Screen 6'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
 
     await tester.tap(find.byTooltip('Screen gallery'));
     await tester.pumpAndSettle();

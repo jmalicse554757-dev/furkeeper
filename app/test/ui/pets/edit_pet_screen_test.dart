@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:furkeeper/ui/home/home_screen.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/data/models/pet.dart';
 import 'package:furkeeper/data/models/sex.dart';
@@ -96,7 +97,7 @@ void main() {
     expect(saved.breed, isNull);
     expect(saved.weightKg, 13.5);
     expect(saved.allergies, 'Chicken');
-    expect(find.text('Screen 6'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(router.canPop(), isFalse);
   });
 
@@ -143,7 +144,7 @@ void main() {
 
     expect(find.text(EditPetScreen.goneMessage), findsOneWidget);
     await _tap(tester, find.bySemanticsLabel('Back'));
-    expect(find.text('Screen 6'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('a passed-away pet can not be edited (BR-10)', (tester) async {
@@ -163,14 +164,21 @@ void main() {
       pets: [_kaido],
       state: const PetsLoading(),
     );
-    await pumpApp(tester, petRepository: repo).then((router) {
-      router.pushNamed(
-        AppRouteNames.editPet,
-        pathParameters: {AppRouteParams.petId: _kaido.id},
-      );
-    });
+    // Home behind it shimmers while loading: fixed pumps, not pumpAndSettle.
+    final GoRouter router = await pumpApp(
+      tester,
+      petRepository: repo,
+      settle: false,
+    );
+    for (int i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    router.pushNamed(
+      AppRouteNames.editPet,
+      pathParameters: {AppRouteParams.petId: _kaido.id},
+    );
     await tester.pump();
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
     repo.setState(null);
