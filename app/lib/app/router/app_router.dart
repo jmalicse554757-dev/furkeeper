@@ -9,6 +9,7 @@ import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dar
 import 'package:furkeeper/data/models/record_type.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
+import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
@@ -55,6 +56,7 @@ import 'package:furkeeper/ui/records/add_record_screen.dart';
 import 'package:furkeeper/ui/records/record_details_screen.dart';
 import 'package:furkeeper/ui/records/share_record_screen.dart';
 import 'package:furkeeper/ui/reminders/allow_notifications_screen.dart';
+import 'package:furkeeper/ui/reminders/allow_notifications_viewmodel.dart';
 import 'package:furkeeper/ui/reminders/notifications_screen.dart';
 import 'package:furkeeper/ui/reports/my_reports_screen.dart';
 import 'package:furkeeper/ui/reports/report_problem_screen.dart';
@@ -270,6 +272,7 @@ GoRouter createAppRouter({
             create: (context) => PetFormViewModel(
               petRepository: context.read<PetRepository>(),
               photos: context.read<PetPhotoService>(),
+              reminders: context.read<ReminderRepository>(),
               mode: firstTime ? PetFormMode.addFirstTime : PetFormMode.add,
             ),
             child: AddPetScreen(
@@ -315,10 +318,15 @@ GoRouter createAppRouter({
         AppRouteNames.clinicDetails,
         const ClinicDetailsScreen(),
       ),
-      _page(
-        AppPaths.allowNotifications,
-        AppRouteNames.allowNotifications,
-        const AllowNotificationsScreen(),
+      GoRoute(
+        path: AppPaths.allowNotifications,
+        name: AppRouteNames.allowNotifications,
+        builder: (_, _) => ChangeNotifierProvider(
+          create: (context) => AllowNotificationsViewModel(
+            reminders: context.read<ReminderRepository>(),
+          ),
+          child: const AllowNotificationsScreen(),
+        ),
       ),
       _page(
         AppPaths.allowLocation,

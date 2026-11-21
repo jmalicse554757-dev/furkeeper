@@ -119,7 +119,11 @@ class _PetFormScreenState extends State<PetFormScreen> {
         const SnackBar(content: Text(PetFormViewModel.pendingSyncMessage)),
       );
     }
-    _exit();
+    if (await _vm.askForReminders()) {
+      if (mounted) context.goNamed(AppRouteNames.allowNotifications);
+      return;
+    }
+    if (mounted) _exit();
   }
 
   Future<void> _pickBirthday() async {

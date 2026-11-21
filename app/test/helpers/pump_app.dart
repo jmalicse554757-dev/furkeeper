@@ -68,7 +68,8 @@ Future<GoRouter> pumpApp(
           value: recordRepository ?? RecordRepositoryFake(),
         ),
         Provider<ReminderRepository>.value(
-          value: reminderRepository ?? ReminderRepositoryFake(),
+          // Explainer already shown: flows that add a pet go on as before.
+          value: reminderRepository ?? ReminderRepositoryFake(shown: true),
         ),
         Provider<PetPhotoService>.value(
           value: petPhotoService ?? FakePetPhotoService([]),
