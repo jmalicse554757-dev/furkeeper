@@ -292,10 +292,13 @@ GoRouter createAppRouter({
           );
         },
       ),
-      _page(
-        AppPaths.recordDetails,
-        AppRouteNames.recordDetails,
-        const RecordDetailsScreen(),
+      GoRoute(
+        path: AppPaths.recordDetails,
+        name: AppRouteNames.recordDetails,
+        builder: (_, state) => RecordDetailsScreen(
+          petId: state.pathParameters[AppRouteParams.petId]!,
+          recordId: state.pathParameters[AppRouteParams.recordId]!,
+        ),
       ),
       _page(
         AppPaths.shareRecord,

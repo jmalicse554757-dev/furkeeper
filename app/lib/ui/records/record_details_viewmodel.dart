@@ -1,0 +1,200 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+
+import 'package:furkeeper/data/models/pet.dart';
+import 'package:furkeeper/data/models/pet_record.dart';
+import 'package:furkeeper/data/repositories/pet/pet_error.dart';
+import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
+import 'package:furkeeper/data/repositories/record/record_repository.dart';
+import 'package:furkeeper/utils/care_status.dart';
+import 'package:furkeeper/utils/command.dart';
+import 'package:furkeeper/utils/result.dart';
+
+/// Which "Remind me" chip (3 days / 1 day before / on the day).
+enum RemindWhen { d3, d1, d0 }
+
+/// Record details (prototype v2 page 25): one record of one pet, live.
+class RecordDetailsViewModel extends ChangeNotifier {
+  RecordDetailsViewModel({
+    required this.petId,
+    required this.recordId,
+    required this._pets,
+    required this._records,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now {
+    _petSub = _pets.watchPets().listen((PetsState state) {
+      _petsState = state;
+      notifyListeners();
+    });
+    _recordSub = _records.watchRecords({petId}).listen((RecordsState state) {
+      _recordsState = state;
+      _reloadPhotosIfChanged();
+      notifyListeners();
+    });
+    toggleRemind = Command1<RecordWrite, RemindWhen>(_toggleRemind);
+    delete = Command0<RecordWrite>(_delete);
+  }
+
+  final String petId;
+  final String recordId;
+  final PetRepository _pets;
+  final RecordRepository _records;
+  final DateTime Function() _now;
+
+  late final StreamSubscription<PetsState> _petSub;
+  late final StreamSubscription<RecordsState> _recordSub;
+  PetsState _petsState = const PetsLoading();
+  RecordsState _recordsState = const RecordsLoading();
+
+  late final Command1<RecordWrite, RemindWhen> toggleRemind;
+  late final Command0<RecordWrite> delete;
+
+  List<File> _photos = const [];
+  DateTime? _photosFor;
+  bool _photosLoaded = false;
+  bool _disposed = false;
+
+  Pet? get pet => switch (_petsState) {
+    PetsReady(:final pets) => pets.where((p) => p.id == petId).firstOrNull,
+    _ => null,
+  };
+
+  /// All of the pet's records, newest first.
+  List<PetRecord> get _all => switch (_recordsState) {
+    RecordsReady r => r.of(petId),
+    _ => const [],
+  };
+
+  PetRecord? get record => _all.where((r) => r.id == recordId).firstOrNull;
+
+  bool get loading {
+    if (_petsState is PetsFailed || _recordsState is RecordsFailed) {
+      return false;
+    }
+    final bool petsWaiting = switch (_petsState) {
+      PetsLoading() => true,
+      PetsReady(:final fromCache) => pet == null && fromCache,
+      PetsFailed() => false,
+    };
+    final bool recordsWaiting = switch (_recordsState) {
+      RecordsLoading() => true,
+      RecordsReady(:final fromCache) => record == null && fromCache,
+      RecordsFailed() => false,
+    };
+    return petsWaiting || recordsWaiting;
+  }
+
+  PetException? get error => switch ((_petsState, _recordsState)) {
+    (PetsFailed(:final error), _) => error,
+    (_, RecordsFailed(:final error)) => error,
+    _ => null,
+  };
+
+  /// Deleted or unknown: "This record is no longer here."
+  bool get gone => !loading && error == null && (pet == null || record == null);
+
+  /// BR-10: a pet in the memorial: no Edit, Delete or reminder changes.
+  bool get readOnly => pet?.passedAway ?? true;
+
+  DateTime get today => todayDate(_now());
+
+  /// BR-13 status, or null for a one-off record.
+  CareStatus? get status {
+    final PetRecord? r = record;
+    if (r == null) return null;
+    return statusOf(r, latest: latestIds(_all).contains(r.id), today: today);
+  }
+
+  /// "Remind me" shows for an open item of a living pet.
+  bool get showsReminders {
+    final CareStatus? s = status;
+    return s != null && s != CareStatus.done && !readOnly;
+  }
+
+  bool remindOn(RemindWhen when) {
+    final PetRecord? r = record;
+    if (r == null) return false;
+    return switch (when) {
+      RemindWhen.d3 => r.remindD3,
+      RemindWhen.d1 => r.remindD1,
+      RemindWhen.d0 => r.remindD0,
+    };
+  }
+
+  // ---------- Photos ----------
+
+  List<File> get photos => _photos;
+  bool get photosLoaded => _photosLoaded;
+
+  /// Photos change only through Edit, which also changes updatedAt.
+  void _reloadPhotosIfChanged() {
+    final PetRecord? r = record;
+    if (r == null) return;
+    final DateTime? stamp = r.updatedAt ?? r.createdAt;
+    if (_photosLoaded && stamp == _photosFor) return;
+    _photosFor = stamp;
+    unawaited(_loadPhotos());
+  }
+
+  /// Reloads after returning from Edit (a pending edit keeps updatedAt).
+  Future<void> refreshPhotos() => _loadPhotos();
+
+  Future<void> _loadPhotos() async {
+    final List<File> files = await _records.photosFor(petId, recordId);
+    if (_disposed) return;
+    _photos = files;
+    _photosLoaded = true;
+    notifyListeners();
+  }
+
+  // ---------- Actions ----------
+
+  Future<Result<RecordWrite>> _toggleRemind(RemindWhen when) async {
+    final Pet? p = pet;
+    final PetRecord? r = record;
+    if (p == null || r == null) {
+      return const Result.error(PetException(PetError.unknown));
+    }
+    final RecordDraft draft = RecordDraft.fromRecord(r);
+    return _records.updateRecord(p, r, switch (when) {
+      RemindWhen.d3 => draft.copyWith(remindD3: !r.remindD3),
+      RemindWhen.d1 => draft.copyWith(remindD1: !r.remindD1),
+      RemindWhen.d0 => draft.copyWith(remindD0: !r.remindD0),
+    });
+  }
+
+  Future<Result<RecordWrite>> _delete() async {
+    final Pet? p = pet;
+    final PetRecord? r = record;
+    if (p == null || r == null) {
+      return const Result.error(PetException(PetError.unknown));
+    }
+    return _records.deleteRecord(p, r);
+  }
+
+  /// The last failed action's text, or null.
+  String? get actionError {
+    for (final Result<RecordWrite>? result in [
+      toggleRemind.result,
+      delete.result,
+    ]) {
+      if (result case Error(error: final PetException e)) {
+        return e.error.message;
+      }
+      if (result is Error) return PetError.unknown.message;
+    }
+    return null;
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _petSub.cancel();
+    _recordSub.cancel();
+    toggleRemind.dispose();
+    delete.dispose();
+    super.dispose();
+  }
+}

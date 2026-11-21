@@ -25,6 +25,7 @@ const Map<int, String> _builtScreenText = {
   6: 'Mochi is waiting for a friend', // pumpApp has no pets
   7: 'This pet is no longer here.', // the gallery's demo id
   8: 'New record', // no pet in the gallery link
+  23: 'This record is no longer here.', // the gallery's demo ids
   17: 'Mochi is waiting for a friend',
   19: "Mochi is fetching your pets' records…",
   13: 'Welcome back',
