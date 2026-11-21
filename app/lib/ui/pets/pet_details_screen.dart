@@ -7,6 +7,7 @@ import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/data/models/pet.dart';
+import 'package:furkeeper/data/models/record_type.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/ui/core/auth_scaffold.dart';
@@ -16,6 +17,9 @@ import 'package:furkeeper/ui/home/loading_skeleton_view.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/pets/pet_details_viewmodel.dart';
 import 'package:furkeeper/ui/pets/pet_form_viewmodel.dart';
+import 'package:furkeeper/ui/records/add_record_screen.dart';
+import 'package:furkeeper/ui/records/record_details_screen.dart';
+import 'package:furkeeper/ui/records/widgets/record_tab_view.dart';
 import 'package:furkeeper/utils/command.dart';
 import 'package:furkeeper/utils/date_text.dart';
 import 'package:furkeeper/utils/pet_summary.dart';
@@ -24,13 +28,24 @@ import 'package:furkeeper/utils/result.dart';
 enum _MenuAction { edit, moveToMemorial, removeFromMemorial, delete }
 
 /// Pet details (screen 7, prototype v2 page 8). Plain white page inside
-/// the tabs. Share (PDF, Dec 3–5) and the Add record button (M4) come later.
+/// the tabs. Share (PDF) comes Dec 3–5.
 class PetDetailsScreen extends StatelessWidget {
   const PetDetailsScreen({super.key});
 
   static const List<String> tabs = ['Care', 'Meds', 'Visits', 'Weight', 'Info'];
 
-  /// The empty text of each record tab until M4.
+  /// The record tab behind each tab label (Info has none).
+  static const List<RecordTab?> recordTabs = [
+    RecordTab.care,
+    RecordTab.meds,
+    RecordTab.visits,
+    RecordTab.weight,
+    null,
+  ];
+
+  static const String addRecordLabel = 'Add record';
+
+  /// The empty text of each record tab.
   static const Map<String, String> emptyTexts = {
     'Care': 'No care records yet.',
     'Meds': 'No medicines yet.',
@@ -224,6 +239,26 @@ class _Details extends StatelessWidget {
       length: PetDetailsScreen.tabs.length,
       child: Scaffold(
         backgroundColor: AppColors.white,
+        // BR-10: a pet in the memorial gets no new records.
+        floatingActionButton: pet.passedAway
+            ? null
+            : Builder(
+                builder: (context) => FloatingActionButton(
+                  tooltip: PetDetailsScreen.addRecordLabel,
+                  backgroundColor: AppColors.teal700,
+                  foregroundColor: AppColors.white,
+                  shape: const CircleBorder(),
+                  onPressed: () {
+                    final int index = DefaultTabController.of(context).index;
+                    openRecordForm(
+                      context,
+                      pet,
+                      type: vm.fabType(PetDetailsScreen.recordTabs[index]),
+                    );
+                  },
+                  child: const Icon(Icons.add_rounded, size: 30),
+                ),
+              ),
         body: SafeArea(
           bottom: false,
           child: NestedScrollView(
@@ -273,7 +308,11 @@ class _Details extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: AppSpacing.s24),
-                      _Stats(pet: pet),
+                      _Stats(
+                        weightKg: vm.latestWeight,
+                        upToDate: vm.upToDate,
+                        allergies: pet.allergies,
+                      ),
                       const SizedBox(height: AppSpacing.s16),
                     ],
                   ),
@@ -319,10 +358,25 @@ class _Details extends StatelessWidget {
             ],
             body: TabBarView(
               children: [
-                for (final String tab in PetDetailsScreen.tabs)
-                  tab == 'Info'
-                      ? _InfoTab(pet: pet)
-                      : _EmptyTab(PetDetailsScreen.emptyTexts[tab]!),
+                for (int i = 0; i < PetDetailsScreen.tabs.length; i++)
+                  if (PetDetailsScreen.recordTabs[i] case final RecordTab t)
+                    RecordTabView(
+                      tab: t,
+                      vm: vm,
+                      emptyText: PetDetailsScreen
+                          .emptyTexts[PetDetailsScreen.tabs[i]]!,
+                      onOpen: (record) => openRecordDetails(context, record),
+                      onAddRabies: pet.passedAway
+                          ? null
+                          : () => openRecordForm(
+                              context,
+                              pet,
+                              type: RecordType.vaccine,
+                              title: 'Anti-rabies',
+                            ),
+                    )
+                  else
+                    _InfoTab(pet: pet),
               ],
             ),
           ),
@@ -398,13 +452,23 @@ class MemorialBanner extends StatelessWidget {
 
 /// Weight | Up to date | Allergies (#F9FAFB, radius 18).
 class _Stats extends StatelessWidget {
-  const _Stats({required this.pet});
+  const _Stats({
+    required this.weightKg,
+    required this.upToDate,
+    required this.allergies,
+  });
 
-  final Pet pet;
+  /// The newest weight entry, else the pet's weight.
+  final double? weightKg;
+
+  /// Null shows "—" (no open care records).
+  final int? upToDate;
+  final String? allergies;
 
   @override
   Widget build(BuildContext context) {
-    final double? kg = pet.weightKg;
+    final double? kg = weightKg;
+    final int? percent = upToDate;
     Widget stat(String value, String label, {Color color = AppColors.ink}) =>
         Expanded(
           child: Semantics(
@@ -447,34 +511,16 @@ class _Stats extends StatelessWidget {
         children: [
           stat(kg == null ? '—' : weightText(kg), 'Weight'),
           divider(),
-          // The up-to-date percent comes with M4's records.
-          stat('—', 'Up to date', color: AppColors.teal700),
+          stat(
+            percent == null ? '—' : '$percent%',
+            'Up to date',
+            color: percent != null && percent < 100
+                ? AppColors.amber
+                : AppColors.teal700,
+          ),
           divider(),
-          stat(pet.allergies ?? 'None', 'Allergies'),
+          stat(allergies ?? 'None', 'Allergies'),
         ],
-      ),
-    );
-  }
-}
-
-class _EmptyTab extends StatelessWidget {
-  const _EmptyTab(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.gutter,
-        AppSpacing.s32,
-        AppSpacing.gutter,
-        0,
-      ),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: AppTextStyles.body.copyWith(color: AppColors.gray),
       ),
     );
   }

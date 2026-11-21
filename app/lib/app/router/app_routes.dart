@@ -93,6 +93,10 @@ abstract final class AppRouteParams {
   static const String petQuery = 'pet';
   static const String recordQuery = 'record';
   static const String typeQuery = 'type';
+
+  /// A preset title ("Anti-rabies" from the BR-15 row), never the
+  /// user's own text.
+  static const String titleQuery = 'title';
   static const String clinicId = 'clinicId';
   static const String articleId = 'articleId';
 }

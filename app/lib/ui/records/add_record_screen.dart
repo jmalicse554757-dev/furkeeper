@@ -25,6 +25,7 @@ void openRecordForm(
   Pet pet, {
   PetRecord? record,
   RecordType? type,
+  String? title,
 }) {
   context.pushNamed(
     AppRouteNames.addRecord,
@@ -32,6 +33,7 @@ void openRecordForm(
       AppRouteParams.petQuery: pet.id,
       AppRouteParams.recordQuery: ?record?.id,
       AppRouteParams.typeQuery: ?type?.wire,
+      AppRouteParams.titleQuery: ?title,
     },
   );
 }
@@ -45,11 +47,13 @@ class AddRecordScreen extends StatefulWidget {
     this.petId,
     this.recordId,
     this.initialType,
+    this.initialTitle,
   });
 
   final String? petId;
   final String? recordId;
   final RecordType? initialType;
+  final String? initialTitle;
 
   static const String goneMessage = 'This record is no longer here.';
 
@@ -118,6 +122,7 @@ class _AddRecordScreenState extends State<AddRecordScreen> {
         pet: pet,
         record: record,
         initialType: widget.initialType,
+        initialTitle: widget.initialTitle,
       );
       unawaited(_petSub?.cancel());
       unawaited(_recordSub?.cancel());

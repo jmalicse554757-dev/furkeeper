@@ -41,6 +41,7 @@ class RecordFormViewModel extends ChangeNotifier {
     required this.pet,
     this.record,
     RecordType? initialType,
+    String? initialTitle,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now {
     final PetRecord? editing = record;
@@ -60,6 +61,9 @@ class RecordFormViewModel extends ChangeNotifier {
       unawaited(_loadPhotos(editing.id));
     } else {
       _type = initialType ?? RecordType.vaccine;
+      if (showsTitle && initialTitle != null) {
+        _title = fitUtf16(initialTitle.trim(), RecordLimits.title);
+      }
       _dateGiven = _today;
       _autoNextDue();
     }

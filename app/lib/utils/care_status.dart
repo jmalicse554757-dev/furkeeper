@@ -2,6 +2,7 @@ import 'package:furkeeper/data/models/pet.dart';
 import 'package:furkeeper/data/models/pet_record.dart';
 import 'package:furkeeper/data/repositories/pet/pet_firestore_mapping.dart';
 import 'package:furkeeper/utils/care_schedule.dart';
+import 'package:furkeeper/utils/date_text.dart';
 
 /// BR-13 status of a record with a next due date.
 enum CareStatus { overdue, dueSoon, upcoming, done }
@@ -97,7 +98,7 @@ int compareCare(CareItem a, CareItem b) {
 
 /// The open care items of [pet], most urgent first. A pet in the memorial
 /// has none (no reminders, BR-10).
-List<CareItem> careItems(Pet pet, List<PetRecord> records, DateTime today) {
+List<CareItem> careItemsOf(Pet pet, List<PetRecord> records, DateTime today) {
   if (pet.passedAway) return const [];
   final Set<String> latest = latestIds(records);
   final List<CareItem> items = [];
@@ -118,12 +119,17 @@ List<CareItem> careItems(Pet pet, List<PetRecord> records, DateTime today) {
   return items;
 }
 
-/// Pet details "Up to date": open items not overdue ÷ all open items, in
-/// whole percent; null with none ("—").
+/// Pet details "Up to date": open records not overdue ÷ all open records,
+/// in whole percent; null with none ("—"). The BR-15 prompt isn't a record
+/// and isn't counted (M4 plan).
 int? upToDatePercent(List<CareItem> items) {
-  if (items.isEmpty) return null;
-  final int ok = items.where((i) => i.status != CareStatus.overdue).length;
-  return (ok * 100 / items.length).round();
+  final List<CareItem> real = [
+    for (final CareItem i in items)
+      if (!i.isRabiesPrompt) i,
+  ];
+  if (real.isEmpty) return null;
+  final int ok = real.where((i) => i.status != CareStatus.overdue).length;
+  return (ok * 100 / real.length).round();
 }
 
 /// Home progress: care tasks due this month, and how many are done.
@@ -196,3 +202,36 @@ String _monthDay(DateTime date) => '${_months[date.month - 1]} ${date.day}';
 
 /// Today as a date only.
 DateTime todayDate([DateTime? now]) => dateOnly(now ?? DateTime.now());
+
+/// Pet details row status order: overdue, due soon, upcoming, one-off,
+/// done.
+int statusRank(CareStatus? status) => switch (status) {
+  CareStatus.overdue => 0,
+  CareStatus.dueSoon => 1,
+  CareStatus.upcoming => 2,
+  null => 3,
+  CareStatus.done => 4,
+};
+
+/// The second line of a Pet details row (prototype v2 page 8):
+/// "Overdue since Oct 24", "Due Fri, Oct 30", "Due today", "Next Aug 20,
+/// 2027", "Done Nov 3, 2026" or "Given Oct 21, 2026".
+String rowSubtitle(PetRecord record, CareStatus? status, DateTime today) {
+  final DateTime? due = record.nextDue;
+  final DateTime? doneAt = record.doneAt;
+  switch (status) {
+    case CareStatus.overdue:
+      return 'Overdue since ${_monthDay(due!)}';
+    case CareStatus.dueSoon:
+      final int days = daysUntil(due!, today);
+      if (days == 0) return 'Due today';
+      if (days == 1) return 'Due tomorrow';
+      return 'Due ${_weekdays[due.weekday - 1]}, ${_monthDay(due)}';
+    case CareStatus.upcoming:
+      return 'Next ${shortDate(due!)}';
+    case CareStatus.done when doneAt != null:
+      return 'Done ${shortDate(doneAt)}';
+    case CareStatus.done || null:
+      return 'Given ${shortDate(record.dateGiven)}';
+  }
+}

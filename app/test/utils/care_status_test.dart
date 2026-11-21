@@ -74,7 +74,7 @@ void main() {
 
   group('careItems', () {
     test('only open items, most urgent first; BR-15 prompt after overdue', () {
-      final List<CareItem> items = careItems(dog, [
+      final List<CareItem> items = careItemsOf(dog, [
         rec(
           'soon',
           title: 'Flea',
@@ -97,8 +97,8 @@ void main() {
     });
 
     test('an anti-rabies record removes the prompt; overdue one stays', () {
-      expect(careItems(dog, [rabies()], today).single.record!.id, 'rab');
-      final List<CareItem> late = careItems(dog, [
+      expect(careItemsOf(dog, [rabies()], today).single.record!.id, 'rab');
+      final List<CareItem> late = careItemsOf(dog, [
         rabies(due: DateTime(2026, 11, 1)),
       ], today);
       expect(late.single.status, CareStatus.overdue);
@@ -107,9 +107,9 @@ void main() {
 
     test('no prompt for other species; nothing for a memorial pet', () {
       const Pet bird = Pet(id: 'p1', name: 'Kiwi', species: Species.bird);
-      expect(careItems(bird, const [], today), isEmpty);
+      expect(careItemsOf(bird, const [], today), isEmpty);
       expect(
-        careItems(dog.copyWith(passedAway: true), [
+        careItemsOf(dog.copyWith(passedAway: true), [
           rec('late', due: DateTime(2026, 1, 1)),
         ], today),
         isEmpty,
@@ -117,9 +117,11 @@ void main() {
     });
   });
 
-  test('upToDatePercent: not overdue ÷ open items; null with none', () {
+  test('upToDatePercent: not overdue ÷ open records; null with none', () {
     expect(upToDatePercent(const []), isNull);
-    final List<CareItem> items = careItems(dog, [
+    // A dog with no records: only the BR-15 prompt, which isn't counted.
+    expect(upToDatePercent(careItemsOf(dog, const [], today)), isNull);
+    final List<CareItem> items = careItemsOf(dog, [
       rabies(),
       rec('late', due: DateTime(2026, 11, 1)),
       rec(
