@@ -246,10 +246,60 @@ service cloud.firestore {
           && counterMoved(petId, -1);
 
         // ---------- users/{uid}/pets/{petId}/records/{recordId} ----------
-        // Read and delete now (delete pet needs it). Create and update open in M4.
+        // M4 (BR-11–16). Photos stay on the phone, so no photo field.
+
+        function validRemind(r) {
+          return r is map
+            && r.keys().hasOnly(['d3', 'd1', 'd0'])
+            && (!('d3' in r) || r.d3 is bool)
+            && (!('d1' in r) || r.d1 is bool)
+            && (!('d0' in r) || r.d0 is bool);
+        }
+
+        // The whole record as it will be after the write.
+        function validRecord(d) {
+          return d.keys().hasOnly(['type', 'title', 'dateGiven', 'nextDue', 'product', 'lotNo', 'clinicName',
+                                   'vetName', 'notes', 'weightKg', 'remind', 'doneAt', 'createdAt', 'updatedAt'])
+            && d.keys().hasAll(['type', 'title', 'dateGiven', 'createdAt', 'updatedAt'])
+            && d.type in ['vaccine', 'deworming', 'flea_tick', 'heartworm', 'medication', 'vet_visit', 'weight']
+            && d.title is string && d.title.size() <= 60 && d.title.trim().size() >= 1
+            && d.dateGiven is timestamp && d.dateGiven <= request.time            // BR-11
+            && (!('nextDue' in d) || (d.nextDue is timestamp && d.nextDue > d.dateGiven)) // BR-12
+            && optText(d, 'product', 60)
+            && optText(d, 'lotNo', 30)
+            && optText(d, 'clinicName', 80)
+            && optText(d, 'vetName', 60)
+            && optText(d, 'notes', 500)
+            && (!('weightKg' in d) || (d.weightKg is number && d.weightKg >= 0.05 && d.weightKg <= 150))
+            && (d.type != 'weight' || 'weightKg' in d)
+            && (!('remind' in d) || validRemind(d.remind))
+            && (!('doneAt' in d) || d.doneAt is timestamp)
+            && d.createdAt is timestamp
+            && d.updatedAt is timestamp;
+        }
+
+        // BR-10: no new or changed records while the pet is in memory.
+        function petIsLiving() {
+          return exists(petPath(uid, petId)) && get(petPath(uid, petId)).data.passedAway == false;
+        }
+
         match /records/{recordId} {
-          allow read, delete: if isOwner(uid);
-          allow create, update: if false;
+          allow read: if isOwner(uid);
+
+          allow create: if isOwner(uid)
+            && petIsLiving()
+            && validRecord(request.resource.data)
+            && request.resource.data.createdAt == request.time
+            && request.resource.data.updatedAt == request.time;
+
+          allow update: if isOwner(uid)
+            && petIsLiving()
+            && validRecord(request.resource.data)
+            && request.resource.data.createdAt == resource.data.createdAt
+            && request.resource.data.updatedAt == request.time;
+
+          // Delete pet (BR-09) and "Delete this record" both need it.
+          allow delete: if isOwner(uid);
         }
       }
     }
