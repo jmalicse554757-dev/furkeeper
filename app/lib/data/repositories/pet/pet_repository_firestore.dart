@@ -7,6 +7,7 @@ import 'package:furkeeper/data/models/app_user.dart';
 import 'package:furkeeper/data/models/pet.dart';
 import 'package:furkeeper/data/repositories/auth/auth_error.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
+import 'package:furkeeper/data/repositories/offline_write.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_firestore_mapping.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
@@ -21,6 +22,7 @@ class PetRepositoryFirestore implements PetRepository {
     required this._service,
     required this._photos,
     required this._auth,
+    this._recordPhotos,
     this.pendingAfter = const Duration(seconds: 3),
     this.readLimit = accountActionLimit,
     void Function(String message)? log,
@@ -30,6 +32,9 @@ class PetRepositoryFirestore implements PetRepository {
 
   final PetFirestoreService _service;
   final PetPhotoService _photos;
+
+  /// The pet's record photos go with it on delete (BR-09).
+  final RecordPhotoService? _recordPhotos;
 
   /// Who is signed in (Decisions Log: repo-to-repo dependency).
   final AuthRepository _auth;
@@ -132,56 +137,24 @@ class PetRepositoryFirestore implements PetRepository {
     return PetsReady(_latest, fromCache: snapshot.fromCache);
   }
 
-  static String _code(Object error) =>
-      error is ServiceException ? error.code : error.runtimeType.toString();
+  static String _code(Object error) => errorCode(error);
 
-  /// Runs [commit]. Not confirmed after [pendingAfter]: if [pendingLocally]
-  /// says the phone has it, returns `pendingSync: true` and lets it finish
-  /// in the background (a later failure is logged for M11 and calls
-  /// [onFailure]); otherwise it's a timeout.
+  /// See [offlineFirstWrite].
   Future<Result<PetWrite>> _write(
     String action,
     String petId,
     Future<void> commit,
     Future<bool> Function() pendingLocally, {
     Future<void> Function()? onFailure,
-  }) async {
-    final Deadline deadline = Deadline(pendingAfter);
-    try {
-      await deadline.run(commit);
-      return Result.ok(PetWrite(petId: petId));
-    } on TimeoutException {
-      bool pending = false;
-      try {
-        pending = await pendingLocally();
-      } on Object {
-        pending = false;
-      }
-      if (pending) {
-        commit.then(
-          (_) {},
-          onError: (Object error) {
-            _log(
-              'Pet $action failed after it was saved on the phone '
-              '(${_code(error)})',
-            );
-            if (onFailure != null) unawaited(onFailure());
-          },
-        );
-        return Result.ok(PetWrite(petId: petId, pendingSync: true));
-      }
-      commit.ignore();
-      _log('Pet $action timed out');
-      await onFailure?.call();
-      return const Result.error(PetException(PetError.timeout));
-    } on ServiceException catch (error) {
-      _log('Pet $action failed (${error.code})');
-      await onFailure?.call();
-      return Result.error(petExceptionFor(error));
-    } finally {
-      deadline.cancel();
-    }
-  }
+  }) => offlineFirstWrite(
+    label: 'Pet $action',
+    commit: commit,
+    pendingLocally: pendingLocally,
+    value: (bool pending) => PetWrite(petId: petId, pendingSync: pending),
+    pendingAfter: pendingAfter,
+    log: _log,
+    onFailure: onFailure,
+  );
 
   /// Deletes the pet's photo file; a failure is only logged.
   Future<void> _deletePhoto(String petId) async {
@@ -333,7 +306,6 @@ class PetRepositoryFirestore implements PetRepository {
       readDeadline.cancel();
     }
     // TODO(M5): cancel the pet's reminders.
-    // TODO(M4): more than 498 records needs more than one batch.
     final Result<PetWrite> result = await _write(
       'delete',
       pet.id,
@@ -341,7 +313,14 @@ class PetRepositoryFirestore implements PetRepository {
       () => _service.counterPendingLocally(uid),
     );
     // The photo goes once the pet is gone (or going) from Firestore.
-    if (result is Ok<PetWrite>) await _deletePhoto(pet.id);
+    if (result is Ok<PetWrite>) {
+      await _deletePhoto(pet.id);
+      try {
+        await _recordPhotos?.deletePetRecordPhotos(pet.id);
+      } on Object {
+        _log('Record photos delete failed');
+      }
+    }
     return result;
   }
 }

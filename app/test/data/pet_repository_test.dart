@@ -17,6 +17,7 @@ import 'package:furkeeper/utils/result.dart';
 
 import '../helpers/fake_pet_photo_service.dart';
 import '../helpers/fake_pet_service.dart';
+import '../helpers/fake_record_service.dart';
 
 const AppUser _alice = AppUser(uid: 'alice', email: 'alice@example.com');
 const AppUser _bob = AppUser(uid: 'bob', email: 'bob@example.com');
@@ -48,6 +49,7 @@ class _Setup {
       service: service,
       photos: photos,
       auth: auth,
+      recordPhotos: recordPhotos,
       pendingAfter: const Duration(milliseconds: 20),
       log: logs.add,
     );
@@ -58,6 +60,9 @@ class _Setup {
     events: events,
   );
   late final FakePetPhotoService photos = FakePetPhotoService(events);
+  late final FakeRecordPhotoService recordPhotos = FakeRecordPhotoService(
+    events,
+  );
   final List<String> logs = [];
   late final AuthRepositoryFake auth;
   late final PetRepositoryFirestore repo;
@@ -562,7 +567,11 @@ void main() {
       final _Setup s = _Setup();
       s.photos.saved['p1'] = 'old';
       await s.repo.deletePet(kaido);
-      expect(s.events, ['write deletePet', 'deletePhoto p1']);
+      expect(s.events, [
+        'write deletePet',
+        'deletePhoto p1',
+        'deletePetRecordPhotos p1',
+      ]);
     });
 
     test('delete fails → the photo stays', () async {

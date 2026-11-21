@@ -1,0 +1,188 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:furkeeper/data/models/pet.dart';
+import 'package:furkeeper/data/models/pet_record.dart';
+import 'package:furkeeper/data/models/record_type.dart';
+import 'package:furkeeper/data/models/species.dart';
+import 'package:furkeeper/utils/care_status.dart';
+
+final DateTime today = DateTime(2026, 11, 21); // a Saturday
+
+PetRecord rec(
+  String id, {
+  RecordType type = RecordType.deworming,
+  String title = 'Deworming',
+  DateTime? given,
+  DateTime? due,
+  bool done = false,
+}) => PetRecord(
+  id: id,
+  petId: 'p1',
+  type: type,
+  title: title,
+  dateGiven: given ?? DateTime(2026, 9, 1),
+  nextDue: due,
+  doneAt: done ? DateTime(2026, 11, 1) : null,
+);
+
+PetRecord rabies({DateTime? due}) => rec(
+  'rab',
+  type: RecordType.vaccine,
+  title: 'Anti-rabies',
+  due: due ?? DateTime(2027, 9, 1),
+);
+
+const Pet dog = Pet(id: 'p1', name: 'Kaido', species: Species.dog);
+
+void main() {
+  group('statusOf (BR-13)', () {
+    CareStatus? status(
+      DateTime? due, {
+      bool latest = true,
+      bool done = false,
+    }) => statusOf(
+      rec('r', due: due, done: done),
+      latest: latest,
+      today: today,
+    );
+
+    test('overdue, due soon (0–6 days), upcoming', () {
+      expect(status(DateTime(2026, 11, 20)), CareStatus.overdue);
+      expect(status(DateTime(2026, 11, 21)), CareStatus.dueSoon);
+      expect(status(DateTime(2026, 11, 27)), CareStatus.dueSoon);
+      expect(status(DateTime(2026, 11, 28)), CareStatus.upcoming);
+    });
+
+    test('done when marked done or replaced by a newer record', () {
+      expect(status(DateTime(2026, 10, 1), done: true), CareStatus.done);
+      expect(status(DateTime(2026, 10, 1), latest: false), CareStatus.done);
+    });
+
+    test('a one-off record has no status', () {
+      expect(status(null), isNull);
+    });
+  });
+
+  test('latestIds: newest of each type + title (any case)', () {
+    final List<PetRecord> records = [
+      rec('new', title: 'deworming ', given: DateTime(2026, 11, 1)),
+      rec('old', given: DateTime(2026, 8, 1)),
+      rec('w', type: RecordType.weight, title: 'Weight'),
+    ];
+    expect(latestIds(records), {'new', 'w'});
+  });
+
+  group('careItems', () {
+    test('only open items, most urgent first; BR-15 prompt after overdue', () {
+      final List<CareItem> items = careItems(dog, [
+        rec(
+          'soon',
+          title: 'Flea',
+          type: RecordType.fleaTick,
+          due: DateTime(2026, 11, 25),
+        ),
+        rec('late', due: DateTime(2026, 11, 1)),
+        rec('one-off', type: RecordType.vetVisit, title: 'Checkup'),
+        rec(
+          'done',
+          title: 'Heartworm',
+          type: RecordType.heartworm,
+          due: DateTime(2026, 11, 2),
+          done: true,
+        ),
+      ], today);
+      expect(items.map((i) => i.record?.id), ['late', null, 'soon']);
+      expect(items[1].isRabiesPrompt, isTrue);
+      expect(items[1].title, 'Anti-rabies');
+    });
+
+    test('an anti-rabies record removes the prompt; overdue one stays', () {
+      expect(careItems(dog, [rabies()], today).single.record!.id, 'rab');
+      final List<CareItem> late = careItems(dog, [
+        rabies(due: DateTime(2026, 11, 1)),
+      ], today);
+      expect(late.single.status, CareStatus.overdue);
+      expect(late.single.isRabiesPrompt, isFalse);
+    });
+
+    test('no prompt for other species; nothing for a memorial pet', () {
+      const Pet bird = Pet(id: 'p1', name: 'Kiwi', species: Species.bird);
+      expect(careItems(bird, const [], today), isEmpty);
+      expect(
+        careItems(dog.copyWith(passedAway: true), [
+          rec('late', due: DateTime(2026, 1, 1)),
+        ], today),
+        isEmpty,
+      );
+    });
+  });
+
+  test('upToDatePercent: not overdue ÷ open items; null with none', () {
+    expect(upToDatePercent(const []), isNull);
+    final List<CareItem> items = careItems(dog, [
+      rabies(),
+      rec('late', due: DateTime(2026, 11, 1)),
+      rec(
+        'flea',
+        type: RecordType.fleaTick,
+        title: 'Flea',
+        due: DateTime(2026, 12, 1),
+      ),
+    ], today);
+    expect(upToDatePercent(items), 67);
+  });
+
+  test('monthProgress: due this month, done ones counted', () {
+    final ({int done, int total}) progress = monthProgress(
+      {
+        'p1': [
+          rec('new', given: DateTime(2026, 11, 10), due: DateTime(2027, 2, 10)),
+          rec(
+            'replaced',
+            given: DateTime(2026, 8, 10),
+            due: DateTime(2026, 11, 10),
+          ),
+          rec(
+            'open',
+            type: RecordType.fleaTick,
+            title: 'Flea',
+            due: DateTime(2026, 11, 30),
+          ),
+          rec(
+            'next',
+            type: RecordType.heartworm,
+            title: 'HW',
+            due: DateTime(2026, 12, 1),
+          ),
+        ],
+      },
+      [dog],
+      today,
+    );
+    expect(progress, (done: 1, total: 2));
+  });
+
+  test('dueText', () {
+    CareItem item(DateTime due) => CareItem(
+      pet: dog,
+      record: rec('r', due: due),
+      status: CareStatus.dueSoon,
+    );
+    expect(dueText(item(DateTime(2026, 11, 20)), today), 'overdue');
+    expect(dueText(item(DateTime(2026, 11, 21)), today), 'due today');
+    expect(dueText(item(DateTime(2026, 11, 22)), today), 'due tomorrow');
+    expect(dueText(item(DateTime(2026, 11, 27)), today), 'due Fri');
+    expect(dueText(item(DateTime(2026, 12, 5)), today), 'due Dec 5');
+    expect(
+      dueText(
+        const CareItem(pet: dog, record: null, status: CareStatus.overdue),
+        today,
+      ),
+      'required by law',
+    );
+  });
+
+  test('daysUntil is date-only', () {
+    expect(daysUntil(DateTime(2026, 11, 22, 1), DateTime(2026, 11, 21, 23)), 1);
+  });
+}
