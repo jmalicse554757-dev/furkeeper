@@ -6,6 +6,7 @@ import 'package:furkeeper/data/models/species.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
+import 'package:furkeeper/data/repositories/record/record_repository_fake.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
 import 'package:furkeeper/ui/home/home_viewmodel.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
@@ -52,6 +53,7 @@ class _Setup {
     );
     vm = HomeViewModel(
       petRepository: repo,
+      recordRepository: records,
       deleteQueue: queue,
       session: session,
       clock: () => now ?? DateTime(2026, 11, 17, 9),
@@ -63,6 +65,7 @@ class _Setup {
   }
 
   late final PetRepositoryFake repo;
+  final RecordRepositoryFake records = RecordRepositoryFake();
   late final FakeSession session;
   late final PetDeleteQueue queue;
   late final HomeViewModel vm;

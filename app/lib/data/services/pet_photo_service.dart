@@ -67,6 +67,31 @@ abstract interface class PetPhotoService {
   Future<File?> fileFor(String petId);
 }
 
+/// Health record photos on this phone (BR-16, up to 3 per record):
+/// `<app documents>/pets/{petId}/records/{recordId}_{n}.jpg`. Pick and
+/// discard them with [PetPhotoService].
+abstract interface class RecordPhotoService {
+  /// The record's photos, oldest first.
+  Future<List<File>> recordPhotos(String petId, String recordId);
+
+  /// Copies [photo] in as the record's newest photo. The prepared temp file
+  /// stays until [PetPhotoService.discard].
+  Future<void> addRecordPhoto(
+    String petId,
+    String recordId,
+    PreparedPhoto photo,
+  );
+
+  /// Deletes one of the record's photos (a file from [recordPhotos]).
+  Future<void> deleteRecordPhoto(String petId, String recordId, File photo);
+
+  /// Deletes every photo of the record.
+  Future<void> deleteRecordPhotos(String petId, String recordId);
+
+  /// Deletes every record photo of the pet (delete pet, BR-09).
+  Future<void> deletePetRecordPhotos(String petId);
+}
+
 // ---------- Ports to the plugins (fakes in tests) ----------
 
 /// Opens the gallery or camera; returns the picked file's path, or null
@@ -129,7 +154,7 @@ int targetMinSide(int width, int height) {
   return (shortest * maxPhotoSide / longest).floor().clamp(1, maxPhotoSide);
 }
 
-class LocalPetPhotoService implements PetPhotoService {
+class LocalPetPhotoService implements PetPhotoService, RecordPhotoService {
   LocalPetPhotoService({
     required this._picker,
     required this._compressor,
@@ -280,6 +305,76 @@ class LocalPetPhotoService implements PetPhotoService {
   Future<File?> fileFor(String petId) async {
     final File file = _photoFile(await _photosDir(), petId);
     return await file.exists() ? file : null;
+  }
+
+  // ---------- Record photos ----------
+
+  Future<Directory> _petRecordsDir(String petId) async => Directory(
+    '${(await _photosDir()).path}${Platform.pathSeparator}$petId'
+    '${Platform.pathSeparator}records',
+  );
+
+  @override
+  Future<List<File>> recordPhotos(String petId, String recordId) async {
+    final Directory dir = await _petRecordsDir(petId);
+    if (!await dir.exists()) return const [];
+    final List<File> files = [
+      await for (final FileSystemEntity entity in dir.list())
+        if (entity is File &&
+            _baseName(entity.path).startsWith('${recordId}_') &&
+            entity.path.endsWith('.jpg'))
+          entity,
+    ];
+    files.sort((a, b) => _baseName(a.path).compareTo(_baseName(b.path)));
+    return files;
+  }
+
+  static String _baseName(String path) =>
+      path.substring(path.lastIndexOf(Platform.pathSeparator) + 1);
+
+  @override
+  Future<void> addRecordPhoto(
+    String petId,
+    String recordId,
+    PreparedPhoto photo,
+  ) async {
+    final Directory dir = await (await _petRecordsDir(petId))
+        .create(recursive: true);
+    // A sortable time stamp, so the order stays oldest → newest.
+    final String n = _now().microsecondsSinceEpoch.toString().padLeft(17, '0');
+    await File(photo.path)
+        .copy('${dir.path}${Platform.pathSeparator}${recordId}_$n.jpg');
+  }
+
+  @override
+  Future<void> deleteRecordPhoto(
+    String petId,
+    String recordId,
+    File photo,
+  ) async {
+    // Only a file of this record, never any other path.
+    for (final File file in await recordPhotos(petId, recordId)) {
+      if (file.path == photo.path) await _deleteQuietly(file.path);
+    }
+  }
+
+  @override
+  Future<void> deleteRecordPhotos(String petId, String recordId) async {
+    for (final File file in await recordPhotos(petId, recordId)) {
+      await _deleteQuietly(file.path);
+    }
+  }
+
+  @override
+  Future<void> deletePetRecordPhotos(String petId) async {
+    final Directory dir = Directory(
+      '${(await _photosDir()).path}${Platform.pathSeparator}$petId',
+    );
+    try {
+      if (await dir.exists()) await dir.delete(recursive: true);
+    } on FileSystemException {
+      _log('Could not delete record photos');
+    }
   }
 }
 

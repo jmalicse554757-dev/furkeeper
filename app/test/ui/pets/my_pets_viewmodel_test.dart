@@ -7,6 +7,7 @@ import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
+import 'package:furkeeper/data/repositories/record/record_repository_fake.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
 import 'package:furkeeper/ui/pets/my_pets_viewmodel.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
@@ -43,6 +44,7 @@ class _Setup {
     );
     vm = MyPetsViewModel(
       petRepository: repo,
+      recordRepository: records,
       deleteQueue: queue,
       session: session,
     );
@@ -53,6 +55,7 @@ class _Setup {
   }
 
   late final PetRepositoryFake repo;
+  final RecordRepositoryFake records = RecordRepositoryFake();
   late final FakeSession session;
   late final PetDeleteQueue queue;
   late final MyPetsViewModel vm;
@@ -159,6 +162,7 @@ void main() {
     addTearDown(queue.dispose);
     final MyPetsViewModel vm = MyPetsViewModel(
       petRepository: repo,
+      recordRepository: RecordRepositoryFake(),
       deleteQueue: queue,
       session: session,
     );

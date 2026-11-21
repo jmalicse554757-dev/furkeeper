@@ -10,6 +10,8 @@ import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dar
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository_local.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_firestore.dart';
+import 'package:furkeeper/data/repositories/record/record_repository.dart';
+import 'package:furkeeper/data/repositories/record/record_repository_firestore.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_firestore.dart';
 import 'package:furkeeper/data/services/auth_service.dart';
@@ -17,6 +19,7 @@ import 'package:furkeeper/data/services/google_sign_in_service.dart';
 import 'package:furkeeper/data/services/local_prefs_service.dart';
 import 'package:furkeeper/data/services/pet_firestore_service.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
+import 'package:furkeeper/data/services/record_firestore_service.dart';
 import 'package:furkeeper/data/services/user_firestore_service.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
@@ -43,7 +46,16 @@ List<SingleChildWidget> appProviders({
     create: (_) => FirestorePetService(FirebaseFirestore.instance),
   ),
   // Pet photos stay on this phone in Phase 1 (no Cloud Storage).
-  Provider<PetPhotoService>(create: (_) => LocalPetPhotoService.device()),
+  Provider<LocalPetPhotoService>(create: (_) => LocalPetPhotoService.device()),
+  Provider<PetPhotoService>(
+    create: (context) => context.read<LocalPetPhotoService>(),
+  ),
+  Provider<RecordPhotoService>(
+    create: (context) => context.read<LocalPetPhotoService>(),
+  ),
+  Provider<RecordFirestoreService>(
+    create: (_) => FirestoreRecordService(FirebaseFirestore.instance),
+  ),
 
   // Repositories.
   Provider<OnboardingRepository>(
@@ -65,6 +77,14 @@ List<SingleChildWidget> appProviders({
     create: (context) => PetRepositoryFirestore(
       service: context.read<PetFirestoreService>(),
       photos: context.read<PetPhotoService>(),
+      auth: context.read<AuthRepository>(),
+      recordPhotos: context.read<RecordPhotoService>(),
+    ),
+  ),
+  Provider<RecordRepository>(
+    create: (context) => RecordRepositoryFirestore(
+      service: context.read<RecordFirestoreService>(),
+      photos: context.read<RecordPhotoService>(),
       auth: context.read<AuthRepository>(),
     ),
   ),

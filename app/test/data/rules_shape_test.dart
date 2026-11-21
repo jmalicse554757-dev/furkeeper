@@ -5,12 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:furkeeper/app/config/policy.dart';
 import 'package:furkeeper/data/models/consent_choices.dart';
 import 'package:furkeeper/data/models/pet.dart';
+import 'package:furkeeper/data/models/pet_record.dart';
+import 'package:furkeeper/data/models/record_type.dart';
 import 'package:furkeeper/data/models/sex.dart';
 import 'package:furkeeper/data/models/species.dart';
 import 'package:furkeeper/data/models/user_settings.dart';
 import 'package:furkeeper/data/repositories/pet/pet_firestore_mapping.dart';
+import 'package:furkeeper/data/repositories/record/record_firestore_mapping.dart';
 import 'package:furkeeper/data/repositories/user/user_firestore_mapping.dart';
 import 'package:furkeeper/utils/pet_validators.dart';
+import 'package:furkeeper/utils/record_validators.dart';
 
 /// Reads the real firebase/firestore.rules, so the app's write shapes and
 /// the Rules can't drift apart without a failing test.
@@ -203,6 +207,92 @@ void main() {
         _rules,
         contains('d.weightKg <= ${PetLimits.maxWeightKg.toStringAsFixed(0)}'),
       );
+    });
+  });
+
+  group('records (validRecord)', () {
+    String body() => _rules.substring(_rules.indexOf('function validRecord'));
+
+    Set<String> quoted(String list) =>
+        RegExp(r"'([^']+)'").allMatches(list).map((m) => m.group(1)!).toSet();
+
+    Set<String> keysRule(String method) => quoted(
+      RegExp(r'd\.keys\(\)\s*\.' + method + r'\(\[([^\]]*)\]\)')
+          .firstMatch(body())!
+          .group(1)!,
+    );
+
+    final RecordDraft full = RecordDraft(
+      type: RecordType.vaccine,
+      title: 'Anti-rabies',
+      dateGiven: DateTime(2026, 11, 2),
+      nextDue: DateTime(2027, 11, 2),
+      product: 'Rabisin',
+      lotNo: 'L-1',
+      clinicName: 'Clinic',
+      vetName: 'Dr. A',
+      notes: 'Fine',
+      weightKg: 12,
+    );
+
+    test('a full new record + server keys == the Rules keys', () {
+      expect({
+        ...newRecordToMap(full).keys,
+        RecordFields.doneAt,
+        RecordFields.createdAt,
+        RecordFields.updatedAt,
+      }, keysRule('hasOnly'));
+    });
+
+    test('a minimal record has every required key', () {
+      final Map<String, Object?> map = newRecordToMap(
+        RecordDraft(
+          type: RecordType.deworming,
+          title: 'Deworming',
+          dateGiven: DateTime(2026, 11, 2),
+        ),
+      );
+      expect({
+        ...map.keys,
+        RecordFields.createdAt,
+        RecordFields.updatedAt,
+      }, containsAll(keysRule('hasAll')));
+    });
+
+    test('every optional form field is allowed', () {
+      expect(keysRule('hasOnly'), containsAll(RecordFields.optional));
+    });
+
+    test('type list and remind keys match the Rules', () {
+      expect(
+        RecordType.values.map((t) => t.wire).toSet(),
+        quoted(
+          RegExp(r'd\.type in \[([^\]]*)\]').firstMatch(body())!.group(1)!,
+        ),
+      );
+      expect(_hasOnlyAfter('function validRemind', 'r.keys()'), {
+        RecordFields.remindD3,
+        RecordFields.remindD1,
+        RecordFields.remindD0,
+      });
+    });
+
+    test('text limits match the Rules', () {
+      expect(body(), contains('d.title.size() <= ${RecordLimits.title}'));
+      expect(
+        body(),
+        contains("optText(d, 'product', ${RecordLimits.product})"),
+      );
+      expect(body(), contains("optText(d, 'lotNo', ${RecordLimits.lotNo})"));
+      expect(
+        body(),
+        contains("optText(d, 'clinicName', ${RecordLimits.clinicName})"),
+      );
+      expect(
+        body(),
+        contains("optText(d, 'vetName', ${RecordLimits.vetName})"),
+      );
+      expect(body(), contains("optText(d, 'notes', ${RecordLimits.notes})"));
     });
   });
 }

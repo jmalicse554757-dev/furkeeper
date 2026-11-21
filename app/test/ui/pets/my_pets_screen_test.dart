@@ -160,7 +160,10 @@ void main() {
       PetRepositoryFake(pets: [_kaido]),
     );
 
-    expect(find.bySemanticsLabel('Kaido, Dog, view details'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Kaido, Dog, view details, All up to date'),
+      findsOneWidget,
+    );
     await _tap(tester, find.text('Kaido'));
 
     expect(

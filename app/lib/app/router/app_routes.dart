@@ -87,6 +87,17 @@ abstract final class AppRouteNames {
 abstract final class AppRouteParams {
   static const String petId = 'petId';
   static const String recordId = 'recordId';
+
+  /// Add record's query: `?pet=<id>&record=<id>&type=<wire>` (random ids,
+  /// never names; kept after an app restart, unlike `extra`).
+  static const String petQuery = 'pet';
+  static const String recordQuery = 'record';
+  static const String typeQuery = 'type';
+
+  /// A preset title ("Anti-rabies" from the BR-15 row), never the
+  /// user's own text: the form ignores anything that isn't one of its
+  /// quick picks.
+  static const String titleQuery = 'title';
   static const String clinicId = 'clinicId';
   static const String articleId = 'articleId';
 }

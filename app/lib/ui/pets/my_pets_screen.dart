@@ -14,6 +14,7 @@ import 'package:furkeeper/ui/core/secondary_button.dart';
 import 'package:furkeeper/ui/home/loading_skeleton_view.dart';
 import 'package:furkeeper/ui/pets/my_pets_viewmodel.dart';
 import 'package:furkeeper/ui/pets/no_pets_view.dart';
+import 'package:furkeeper/utils/care_status.dart';
 import 'package:furkeeper/utils/pet_summary.dart';
 
 /// My pets (screen 33, prototype v2 page 7): the Pets tab.
@@ -35,10 +36,20 @@ class MyPetsScreen extends StatelessWidget {
     context.pushNamed(AppRouteNames.addPet);
   }
 
-  static Widget _card(BuildContext context, Pet pet) => Padding(
+  static Widget _card(
+    BuildContext context,
+    MyPetsViewModel viewModel,
+    Pet pet,
+  ) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpacing.s16),
     child: MyPetCard(
       pet: pet,
+      status: viewModel.showsChip(pet)
+          ? PetCareChip(
+              text: viewModel.chipFor(pet),
+              status: viewModel.chipStatus(pet),
+            )
+          : null,
       onTap: () => context.goNamed(
         AppRouteNames.petDetails,
         pathParameters: {AppRouteParams.petId: pet.id},
@@ -91,13 +102,13 @@ class MyPetsScreen extends StatelessWidget {
                     )
                   else ...[
                     for (final Pet pet in pets.where((p) => !p.passedAway))
-                      _card(context, pet),
+                      _card(context, viewModel, pet),
                     if (pets.any((p) => p.passedAway)) ...[
                       const SizedBox(height: AppSpacing.s8),
                       const MemorialHeading(),
                       const SizedBox(height: AppSpacing.s16),
                       for (final Pet pet in pets.where((p) => p.passedAway))
-                        _card(context, pet),
+                        _card(context, viewModel, pet),
                     ],
                   ],
                 ],
@@ -199,10 +210,18 @@ class MemorialHeading extends StatelessWidget {
 /// One pet on My pets: the photo tile with a white details card overlapping
 /// it on the right. The whole card is one tap target.
 class MyPetCard extends StatelessWidget {
-  const MyPetCard({super.key, required this.pet, required this.onTap});
+  const MyPetCard({
+    super.key,
+    required this.pet,
+    required this.onTap,
+    this.status,
+  });
 
   final Pet pet;
   final VoidCallback onTap;
+
+  /// The care chip (M4); null hides it (memorial, or still loading).
+  final PetCareChip? status;
 
   /// How far the card reaches over the tile.
   static const double overlap = 15;
@@ -269,8 +288,10 @@ class MyPetCard extends StatelessWidget {
             )
           else if (ageWeight != null)
             Text(ageWeight, style: line),
-          // The status chip ("Deworming due Fri" / "All up to date") comes
-          // with M4's due dates.
+          if (status case final PetCareChip chip) ...[
+            const SizedBox(height: 6),
+            chip,
+          ],
           const SizedBox(height: 6),
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -293,9 +314,12 @@ class MyPetCard extends StatelessWidget {
         ],
       ),
     );
+    final PetCareChip? chip = status;
     return Semantics(
       button: true,
-      label: petCardLabel(pet),
+      label: chip == null
+          ? petCardLabel(pet)
+          : '${petCardLabel(pet)}, ${chip.label}',
       onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
@@ -338,6 +362,71 @@ class _LoadError extends StatelessWidget {
             SecondaryButton(label: 'Retry', onPressed: onRetry),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// My pets status chip (prototype v2 page 7): amber "Deworming due Fri",
+/// red "Heartworm overdue", or green "All up to date".
+class PetCareChip extends StatelessWidget {
+  const PetCareChip({super.key, required this.text, required this.status});
+
+  static const String allGood = 'All up to date';
+
+  /// Null = all up to date.
+  final String? text;
+  final CareStatus? status;
+
+  String get label => text ?? allGood;
+
+  @override
+  Widget build(BuildContext context) {
+    final (Color tint, Color dot, Color ink) = switch (status) {
+      CareStatus.overdue => (
+        AppColors.lightCoral,
+        const Color(0xFFDC2626),
+        AppColors.red,
+      ),
+      CareStatus.dueSoon => (
+        const Color(0xFFFEF3C7),
+        const Color(0xFFF59E0B),
+        AppColors.amber,
+      ),
+      _ => (
+        const Color(0xFFDCFCE7),
+        const Color(0xFF16A34A),
+        const Color(0xFF15803D),
+      ),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: tint,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.bodySmall.copyWith(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: ink,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

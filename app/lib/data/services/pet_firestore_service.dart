@@ -4,6 +4,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:furkeeper/data/services/service_exception.dart';
 
+/// The most record deletes in one batch of a pet delete (a batch holds up
+/// to 500 writes; the last one also has the pet and the counter).
+const int recordDeleteChunk = 450;
+
 /// One pet document. Timestamps are already DateTime; a server timestamp
 /// that is still pending is null (the stream API has no "estimate" option).
 class PetDoc {
@@ -69,7 +73,9 @@ abstract interface class PetFirestoreService {
   /// The ids of the pet's health records (none before M4).
   Future<List<String>> recordIds({required String uid, required String petId});
 
-  /// One batch: the records, the pet and the counter -1 (BR-09).
+  /// BR-09: the records in batches of up to [recordDeleteChunk], the last
+  /// one together with the pet and the counter -1. All batches are sent at
+  /// once (the phone applies them in order, so this works offline too).
   Future<void> deletePet({
     required String uid,
     required String petId,
@@ -218,11 +224,19 @@ class FirestorePetService implements PetFirestoreService {
     required String uid,
     required String petId,
     required List<String> recordIds,
-  }) {
+  }) async {
     final DocumentReference<Map<String, Object?>> pet = _pets(uid).doc(petId);
-    final WriteBatch batch = _db.batch();
+    final List<Future<void>> commits = [];
+    WriteBatch batch = _db.batch();
+    int inBatch = 0;
     for (final String id in recordIds) {
+      if (inBatch == recordDeleteChunk) {
+        commits.add(_commit(batch));
+        batch = _db.batch();
+        inBatch = 0;
+      }
       batch.delete(pet.collection('records').doc(id));
+      inBatch++;
     }
     batch
       ..delete(pet)
@@ -230,7 +244,8 @@ class FirestorePetService implements PetFirestoreService {
         'petCount': FieldValue.increment(-1),
         'lastPetId': petId,
       });
-    return _commit(batch);
+    commits.add(_commit(batch));
+    await Future.wait(commits);
   }
 
   @override

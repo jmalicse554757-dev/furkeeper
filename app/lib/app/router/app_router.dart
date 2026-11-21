@@ -6,7 +6,9 @@ import 'package:provider/provider.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/router/route_guards.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
+import 'package:furkeeper/data/models/record_type.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
+import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
@@ -121,6 +123,7 @@ GoRouter createAppRouter({
                 builder: (_, _) => ChangeNotifierProvider(
                   create: (context) => HomeViewModel(
                     petRepository: context.read<PetRepository>(),
+                    recordRepository: context.read<RecordRepository>(),
                     deleteQueue: context.read<PetDeleteQueue>(),
                     session: session,
                   ),
@@ -137,6 +140,7 @@ GoRouter createAppRouter({
                 builder: (_, _) => ChangeNotifierProvider(
                   create: (context) => MyPetsViewModel(
                     petRepository: context.read<PetRepository>(),
+                    recordRepository: context.read<RecordRepository>(),
                     deleteQueue: context.read<PetDeleteQueue>(),
                     session: session,
                   ),
@@ -150,6 +154,7 @@ GoRouter createAppRouter({
                       create: (context) => PetDetailsViewModel(
                         petId: state.pathParameters[AppRouteParams.petId]!,
                         petRepository: context.read<PetRepository>(),
+                        recordRepository: context.read<RecordRepository>(),
                         deleteQueue: context.read<PetDeleteQueue>(),
                       ),
                       child: const PetDetailsScreen(),
@@ -279,15 +284,26 @@ GoRouter createAppRouter({
         builder: (_, state) =>
             EditPetScreen(petId: state.pathParameters[AppRouteParams.petId]!),
       ),
-      _page(
-        AppPaths.addRecord,
-        AppRouteNames.addRecord,
-        const AddRecordScreen(),
+      GoRoute(
+        path: AppPaths.addRecord,
+        name: AppRouteNames.addRecord,
+        builder: (_, state) {
+          final Map<String, String> query = state.uri.queryParameters;
+          return AddRecordScreen(
+            petId: query[AppRouteParams.petQuery],
+            recordId: query[AppRouteParams.recordQuery],
+            initialType: RecordType.fromWire(query[AppRouteParams.typeQuery]),
+            initialTitle: query[AppRouteParams.titleQuery],
+          );
+        },
       ),
-      _page(
-        AppPaths.recordDetails,
-        AppRouteNames.recordDetails,
-        const RecordDetailsScreen(),
+      GoRoute(
+        path: AppPaths.recordDetails,
+        name: AppRouteNames.recordDetails,
+        builder: (_, state) => RecordDetailsScreen(
+          petId: state.pathParameters[AppRouteParams.petId]!,
+          recordId: state.pathParameters[AppRouteParams.recordId]!,
+        ),
       ),
       _page(
         AppPaths.shareRecord,

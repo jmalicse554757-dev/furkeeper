@@ -13,6 +13,8 @@ import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository_fake.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
+import 'package:furkeeper/data/repositories/record/record_repository.dart';
+import 'package:furkeeper/data/repositories/record/record_repository_fake.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
@@ -34,6 +36,7 @@ Future<GoRouter> pumpApp(
   AuthRepository? authRepository,
   UserRepository? userRepository,
   PetRepository? petRepository,
+  RecordRepository? recordRepository,
   PetPhotoService? petPhotoService,
   PetDeleteQueue? petDeleteQueue,
   bool settle = true,
@@ -58,6 +61,9 @@ Future<GoRouter> pumpApp(
           value: onboardingRepository ?? OnboardingRepositoryFake(seen: true),
         ),
         Provider<PetRepository>.value(value: pets),
+        Provider<RecordRepository>.value(
+          value: recordRepository ?? RecordRepositoryFake(),
+        ),
         Provider<PetPhotoService>.value(
           value: petPhotoService ?? FakePetPhotoService([]),
         ),

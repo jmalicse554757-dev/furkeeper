@@ -3,35 +3,53 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import 'package:furkeeper/data/models/pet.dart';
+import 'package:furkeeper/data/models/pet_record.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
+import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
+import 'package:furkeeper/ui/records/care_watcher.dart';
+import 'package:furkeeper/utils/care_schedule.dart';
+import 'package:furkeeper/utils/care_status.dart';
+import 'package:furkeeper/utils/command.dart';
+import 'package:furkeeper/utils/result.dart';
 
 /// Home (screen 6) and its No pets yet (17) and Loading (19) states.
 ///
-/// Before M4 there are no records: Next up says "Nothing due yet" and the
-/// Today list and monthly progress are hidden. M4 plugs a records stream in
-/// here (memorial pets never get tasks, BR-10).
+/// Next up, Today (up to 5) and the monthly progress come from the living
+/// pets' records (M4); memorial pets never get tasks (BR-10).
 class HomeViewModel extends ChangeNotifier {
   HomeViewModel({
     required this._petRepository,
+    required RecordRepository recordRepository,
     required this._deleteQueue,
     required this._session,
     DateTime Function()? clock,
-  }) : _clock = clock ?? DateTime.now {
-    _deleteQueue.addListener(notifyListeners);
+  }) : _clock = clock ?? DateTime.now,
+       _recordRepository = recordRepository {
+    _care = CareWatcher(recordRepository, now: _clock)
+      ..addListener(notifyListeners);
+    _deleteQueue.addListener(_onPetsChanged);
     _session.addListener(notifyListeners);
     _listen();
     _scheduleGreetingChange();
+    markDone = Command1<RecordWrite, CareItem>(_markDone)
+      ..addListener(notifyListeners);
+    undoDone = Command1<RecordWrite, DoneUndo>(_undoDone);
   }
 
   void _listen() {
     _sub?.cancel();
     _sub = _petRepository.watchPets().listen((PetsState state) {
       _state = state;
-      notifyListeners();
+      _onPetsChanged();
     });
+  }
+
+  void _onPetsChanged() {
+    if (_state is PetsReady) _care.follow(pets);
+    notifyListeners();
   }
 
   /// Reads the pets again after an error.
@@ -42,6 +60,8 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   final PetRepository _petRepository;
+  final RecordRepository _recordRepository;
+  late final CareWatcher _care;
   final PetDeleteQueue _deleteQueue;
   final SessionState _session;
   final DateTime Function() _clock;
@@ -81,6 +101,62 @@ class HomeViewModel extends ChangeNotifier {
   /// BR-07.
   bool get canAdd => pets.length < maxPets;
 
+  // ---------- Care tasks (M4) ----------
+
+  /// BR-14: the Done button and the Today circles.
+  late final Command1<RecordWrite, CareItem> markDone;
+
+  /// The 5 s "Undo" after Done.
+  late final Command1<RecordWrite, DoneUndo> undoDone;
+
+  /// How long Undo shows after Done.
+  static const Duration undoWindow = Duration(seconds: 5);
+
+  /// Waiting for the records (Next up shows a short "checking" line).
+  bool get recordsLoading => _care.loading;
+
+  PetException? get recordsError => _care.error;
+
+  DateTime get today => _care.today;
+
+  /// The most urgent record of the living pets (prototype v2 page 6: the
+  /// overdue heartworm, not the BR-15 prompt); the prompt only when
+  /// nothing else is open.
+  CareItem? get nextUp {
+    final List<CareItem> items = _care.allItems;
+    return items.where((i) => !i.isRabiesPrompt).firstOrNull ??
+        items.firstOrNull;
+  }
+
+  /// Today: the first 5 open items, BR-15 prompts first (Next up included,
+  /// like the prototype).
+  List<CareItem> get todayItems => _care.allItems.take(5).toList();
+
+  /// "x of y care tasks done this month"; y == 0 hides the bar.
+  ({int done, int total}) get progress => _care.progress;
+
+  Future<Result<RecordWrite>> _markDone(CareItem item) async {
+    final PetRecord? record = item.record;
+    final RecordDraft? next = record == null
+        ? null
+        : CareSchedule.nextAfterDone(item.pet, record, today);
+    if (record == null || next == null) {
+      return const Result.error(PetException(PetError.unknown));
+    }
+    return _recordRepository.markDone(item.pet, record, next);
+  }
+
+  /// What Undo needs after a successful [markDone]; null otherwise.
+  DoneUndo? undoFor(CareItem item) {
+    final PetRecord? record = item.record;
+    final Result<RecordWrite>? result = markDone.result;
+    if (record == null || result is! Ok<RecordWrite>) return null;
+    return DoneUndo(item: item, record: record, nextId: result.value.recordId);
+  }
+
+  Future<Result<RecordWrite>> _undoDone(DoneUndo undo) =>
+      _recordRepository.undoMarkDone(undo.item.pet, undo.record, undo.nextId);
+
   /// The first word of the profile name; "there" without one.
   String get firstName {
     final String name = (_session.profileName ?? '').trim();
@@ -117,8 +193,29 @@ class HomeViewModel extends ChangeNotifier {
   void dispose() {
     _hourTimer?.cancel();
     _sub?.cancel();
-    _deleteQueue.removeListener(notifyListeners);
+    _care
+      ..removeListener(notifyListeners)
+      ..dispose();
+    markDone
+      ..removeListener(notifyListeners)
+      ..dispose();
+    undoDone.dispose();
+    _deleteQueue.removeListener(_onPetsChanged);
     _session.removeListener(notifyListeners);
     super.dispose();
   }
+}
+
+/// A Done that can still be undone: the item, its record before Done, and
+/// the id of the record Done added.
+class DoneUndo {
+  const DoneUndo({
+    required this.item,
+    required this.record,
+    required this.nextId,
+  });
+
+  final CareItem item;
+  final PetRecord record;
+  final String nextId;
 }

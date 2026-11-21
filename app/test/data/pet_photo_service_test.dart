@@ -290,4 +290,65 @@ void main() {
       expect(File(photo.path).existsSync(), isFalse);
     });
   });
+
+  group('record photos (BR-16)', () {
+    Future<PreparedPhoto> prepared(String name) async {
+      final File file = File('${root.path}/$name')..writeAsBytesSync([7]);
+      return PreparedPhoto(file.path);
+    }
+
+    test('saved under pets/{petId}/records, oldest first', () async {
+      final LocalPetPhotoService s = service();
+      await s.addRecordPhoto('p1', 'r1', await prepared('a.jpg'));
+      now = now.add(const Duration(seconds: 1));
+      await s.addRecordPhoto('p1', 'r1', await prepared('b.jpg'));
+      await s.addRecordPhoto('p1', 'r2', await prepared('c.jpg'));
+      final List<File> files = await s.recordPhotos('p1', 'r1');
+      expect(files, hasLength(2));
+      expect(
+        files.first.path,
+        contains(
+          'pets${Platform.pathSeparator}p1${Platform.pathSeparator}records',
+        ),
+      );
+      expect(files.first.path, contains('r1_'));
+      expect(await s.recordPhotos('p1', 'r9'), isEmpty);
+      expect(await s.recordPhotos('p9', 'r1'), isEmpty);
+    });
+
+    test('delete one, all of a record, or all of a pet', () async {
+      final LocalPetPhotoService s = service();
+      await s.addRecordPhoto('p1', 'r1', await prepared('a.jpg'));
+      now = now.add(const Duration(seconds: 1));
+      await s.addRecordPhoto('p1', 'r1', await prepared('b.jpg'));
+      await s.addRecordPhoto('p1', 'r2', await prepared('c.jpg'));
+
+      final File first = (await s.recordPhotos('p1', 'r1')).first;
+      await s.deleteRecordPhoto('p1', 'r1', first);
+      expect(await s.recordPhotos('p1', 'r1'), hasLength(1));
+
+      await s.deleteRecordPhotos('p1', 'r1');
+      expect(await s.recordPhotos('p1', 'r1'), isEmpty);
+      expect(await s.recordPhotos('p1', 'r2'), hasLength(1));
+
+      await s.deletePetRecordPhotos('p1');
+      expect(await s.recordPhotos('p1', 'r2'), isEmpty);
+    });
+
+    test('deleteRecordPhoto never deletes a file of another record', () async {
+      final LocalPetPhotoService s = service();
+      await s.addRecordPhoto('p1', 'r2', await prepared('c.jpg'));
+      final File other = (await s.recordPhotos('p1', 'r2')).single;
+      await s.deleteRecordPhoto('p1', 'r1', other);
+      expect(other.existsSync(), isTrue);
+    });
+
+    test('the pet photo stays when its record photos go', () async {
+      final LocalPetPhotoService s = service();
+      await s.save('p1', await prepared('pet.jpg'));
+      await s.addRecordPhoto('p1', 'r1', await prepared('a.jpg'));
+      await s.deletePetRecordPhotos('p1');
+      expect(await s.fileFor('p1'), isNotNull);
+    });
+  });
 }

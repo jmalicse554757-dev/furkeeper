@@ -370,6 +370,9 @@ class DateField extends StatelessWidget {
     this.placeholder = 'Pick a date',
     this.errorText,
     this.labelSuffix,
+    this.fillColor = AppColors.cardGray,
+    this.clearable = true,
+    this.textOf = shortDate,
   });
 
   final String label;
@@ -382,6 +385,15 @@ class DateField extends StatelessWidget {
   /// Gray text after the label, e.g. "(optional)".
   final String? labelSuffix;
 
+  /// The box color (Next due on Add record is very light teal).
+  final Color fillColor;
+
+  /// False hides the clear button (a required date).
+  final bool clearable;
+
+  /// How the date is written (default "Aug 12, 2024").
+  final String Function(DateTime date) textOf;
+
   @override
   Widget build(BuildContext context) {
     final DateTime? date = value;
@@ -392,7 +404,7 @@ class DateField extends StatelessWidget {
         ExcludeSemantics(child: FieldLabel(label, suffix: labelSuffix)),
         const SizedBox(height: AppSpacing.s8),
         Material(
-          color: AppColors.cardGray,
+          color: fillColor,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
             side: error == null
@@ -405,8 +417,7 @@ class DateField extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   button: true,
-                  label:
-                      '$label, ${date == null ? 'not set' : shortDate(date)}',
+                  label: '$label, ${date == null ? 'not set' : textOf(date)}',
                   onTap: onTap,
                   excludeSemantics: true,
                   child: InkWell(
@@ -416,7 +427,7 @@ class DateField extends StatelessWidget {
                       padding: const EdgeInsets.only(left: AppSpacing.s16),
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        date == null ? placeholder : shortDate(date),
+                        date == null ? placeholder : textOf(date),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.body.copyWith(
@@ -427,14 +438,14 @@ class DateField extends StatelessWidget {
                   ),
                 ),
               ),
-              if (date != null)
+              if (date != null && clearable)
                 IconButton(
                   tooltip: 'Clear $label',
                   onPressed: onClear,
                   icon: const Icon(Icons.close_rounded, size: 20),
                   color: AppColors.gray,
                 )
-              else
+              else if (date == null)
                 const Padding(
                   padding: EdgeInsets.only(right: AppSpacing.s16),
                   child: ExcludeSemantics(

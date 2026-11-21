@@ -10,6 +10,7 @@ import 'package:furkeeper/data/models/species.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
+import 'package:furkeeper/data/repositories/record/record_repository_fake.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
 import 'package:furkeeper/ui/core/app_text_field.dart';
 import 'package:furkeeper/ui/core/pet_avatar.dart';
@@ -71,6 +72,7 @@ void main() {
       final PetDetailsViewModel vm = PetDetailsViewModel(
         petId: _bantay.id,
         petRepository: repo,
+        recordRepository: RecordRepositoryFake(),
         deleteQueue: queue,
       );
       addTearDown(vm.dispose);
@@ -132,7 +134,7 @@ void main() {
   });
 
   group('screen (prototype v2 page 8)', () {
-    testWidgets('avatar with ring, name, line, stats, tabs; no Share/FAB', (
+    testWidgets('avatar with ring, name, line, stats, tabs, FAB; no Share', (
       tester,
     ) async {
       await _open(tester, PetRepositoryFake(pets: [_bantay]));
@@ -153,7 +155,9 @@ void main() {
         expect(_tab(tab), findsOneWidget);
       }
       expect(find.text('No care records yet.'), findsOneWidget);
-      expect(find.byType(FloatingActionButton), findsNothing);
+      // BR-15: a dog with no anti-rabies record.
+      expect(find.text('Anti-rabies vaccine'), findsOneWidget);
+      expect(find.byTooltip(PetDetailsScreen.addRecordLabel), findsOneWidget);
       expect(find.byIcon(Icons.ios_share), findsNothing);
       expect(find.text('In loving memory'), findsNothing);
     });
