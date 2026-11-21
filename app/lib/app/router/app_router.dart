@@ -123,6 +123,7 @@ GoRouter createAppRouter({
                 builder: (_, _) => ChangeNotifierProvider(
                   create: (context) => HomeViewModel(
                     petRepository: context.read<PetRepository>(),
+                    recordRepository: context.read<RecordRepository>(),
                     deleteQueue: context.read<PetDeleteQueue>(),
                     session: session,
                   ),
@@ -139,6 +140,7 @@ GoRouter createAppRouter({
                 builder: (_, _) => ChangeNotifierProvider(
                   create: (context) => MyPetsViewModel(
                     petRepository: context.read<PetRepository>(),
+                    recordRepository: context.read<RecordRepository>(),
                     deleteQueue: context.read<PetDeleteQueue>(),
                     session: session,
                   ),

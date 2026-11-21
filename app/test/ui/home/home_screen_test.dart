@@ -78,10 +78,10 @@ void main() {
     expect(find.text('there'), findsOneWidget);
   });
 
-  testWidgets('Next up before M4: "Nothing due yet", no Today list', (
+  testWidgets('no open records (rabbit): "Nothing due yet", no Today list', (
     tester,
   ) async {
-    await _home(tester, pets: [_kaido]);
+    await _home(tester, pets: [_kaido.copyWith(species: Species.rabbit)]);
 
     expect(find.text('NEXT UP'), findsOneWidget);
     expect(find.text(HomeViewModel.nothingDueTitle), findsOneWidget);
@@ -89,6 +89,16 @@ void main() {
     expect(find.text('Today'), findsNothing);
     expect(find.text('Done'), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsNothing);
+  });
+
+  testWidgets('a dog with no records: BR-15 Add record is Next up', (
+    tester,
+  ) async {
+    await _home(tester, pets: [_kaido]);
+    expect(find.text('Add anti-rabies record'), findsNWidgets(2));
+    expect(find.text('Kaido · required by law'), findsNWidgets(2));
+    expect(find.text('Add record'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
   });
 
   testWidgets('My pets row: avatars, memorial ones in grey, See all + Add', (
@@ -164,7 +174,8 @@ void main() {
             Pet(
               id: 'p$i',
               name: 'P$i',
-              species: Species.cat,
+              // No BR-15 items, so My pets stays on screen.
+              species: Species.rabbit,
               createdAt: DateTime(2026, 1, i + 1),
             ),
         ],

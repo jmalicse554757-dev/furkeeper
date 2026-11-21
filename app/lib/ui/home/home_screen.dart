@@ -12,6 +12,7 @@ import 'package:furkeeper/ui/core/app_background.dart';
 import 'package:furkeeper/ui/core/buddy_image.dart';
 import 'package:furkeeper/ui/core/pet_avatar.dart';
 import 'package:furkeeper/ui/core/secondary_button.dart';
+import 'package:furkeeper/ui/home/home_care_widgets.dart';
 import 'package:furkeeper/ui/home/home_viewmodel.dart';
 import 'package:furkeeper/ui/home/loading_skeleton_view.dart';
 import 'package:furkeeper/ui/pets/my_pets_screen.dart';
@@ -54,7 +55,7 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-/// Home with pets (page 6). Before M4: no Today list, no progress bar.
+/// Home with pets (page 6): Next up, Today (M4), My pets.
 class _HomeWithPets extends StatelessWidget {
   const _HomeWithPets({required this.vm});
 
@@ -79,7 +80,11 @@ class _HomeWithPets extends StatelessWidget {
               children: [
                 _Header(greeting: vm.greeting, name: vm.firstName),
                 const SizedBox(height: AppSpacing.s24),
-                const _NextUpCard(),
+                NextUpCard(vm: vm),
+                if (vm.todayItems.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.s32),
+                  TodayList(vm: vm),
+                ],
                 const SizedBox(height: AppSpacing.s32),
                 _MyPetsRow(vm: vm),
               ],
@@ -345,51 +350,6 @@ class SosPill extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Next up (call 7): white card, radius 24, soft shadow. Before M4 it
-/// can only say that nothing is due yet.
-class _NextUpCard extends StatelessWidget {
-  const _NextUpCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: MyPetCard.shadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'NEXT UP',
-            style: AppTextStyles.bodySmall.copyWith(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.5,
-              color: AppColors.gray,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.s8),
-          Text(
-            HomeViewModel.nothingDueTitle,
-            style: AppTextStyles.title.copyWith(
-              fontWeight: FontWeight.w800,
-              color: AppColors.ink,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            HomeViewModel.nothingDueBody,
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.gray),
-          ),
-        ],
       ),
     );
   }

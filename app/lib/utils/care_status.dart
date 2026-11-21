@@ -68,21 +68,25 @@ class CareItem {
 
   DateTime? get due => record?.nextDue;
 
-  /// Overdue or due within 7 days (the "needs care this week" count).
+  /// A record overdue or due within 7 days: the My pets chip and the
+  /// "needs care this week" count. The BR-15 prompt isn't counted (it shows
+  /// on Home Today and the Care tab; prototype v2 pages 6–7).
   bool get needsCare =>
-      status == CareStatus.overdue || status == CareStatus.dueSoon;
+      !isRabiesPrompt &&
+      (status == CareStatus.overdue || status == CareStatus.dueSoon);
 
   /// The item's name: the record title, or "Anti-rabies".
   String get title => record?.title ?? 'Anti-rabies';
 }
 
-/// Most urgent first: overdue (oldest first), the BR-15 prompt, then by
-/// due date; ties by pet then title.
+/// Home Today order (prototype v2 page 6): the BR-15 prompt, then overdue
+/// (oldest first), then by due date; ties by pet then title.
 int compareCare(CareItem a, CareItem b) {
-  int rank(CareItem i) => switch (i.status) {
-    CareStatus.overdue => i.isRabiesPrompt ? 1 : 0,
-    _ => 2,
-  };
+  int rank(CareItem i) => i.isRabiesPrompt
+      ? 0
+      : i.status == CareStatus.overdue
+      ? 1
+      : 2;
   final int byRank = rank(a).compareTo(rank(b));
   if (byRank != 0) return byRank;
   final DateTime? da = a.due;
@@ -234,4 +238,31 @@ String rowSubtitle(PetRecord record, CareStatus? status, DateTime today) {
     case CareStatus.done || null:
       return 'Given ${shortDate(record.dateGiven)}';
   }
+}
+
+/// Home's second line after the pet name (prototype v2 page 6):
+/// "overdue since Oct 24", "due Fri, Oct 30", "due today", "Nov 15" or
+/// "required by law".
+String homeDueText(CareItem item, DateTime today) {
+  final DateTime? due = item.due;
+  if (due == null) return 'required by law';
+  return switch (item.status) {
+    CareStatus.overdue => 'overdue since ${_monthDay(due)}',
+    CareStatus.dueSoon => switch (daysUntil(due, today)) {
+      0 => 'due today',
+      1 => 'due tomorrow',
+      _ => 'due ${_weekdays[due.weekday - 1]}, ${_monthDay(due)}',
+    },
+    _ => due.year == today.year ? _monthDay(due) : shortDate(due),
+  };
+}
+
+/// My pets status chip (prototype v2 page 7): the most urgent record that
+/// needs care this week ("Deworming due Fri", "Heartworm overdue"), else
+/// null ("All up to date").
+String? chipText(List<CareItem> items, DateTime today) {
+  for (final CareItem item in items) {
+    if (item.needsCare) return '${item.title} ${dueText(item, today)}';
+  }
+  return null;
 }

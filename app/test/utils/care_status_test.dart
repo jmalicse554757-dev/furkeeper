@@ -73,7 +73,7 @@ void main() {
   });
 
   group('careItems', () {
-    test('only open items, most urgent first; BR-15 prompt after overdue', () {
+    test('only open items; BR-15 prompt first, then most urgent', () {
       final List<CareItem> items = careItemsOf(dog, [
         rec(
           'soon',
@@ -91,9 +91,11 @@ void main() {
           done: true,
         ),
       ], today);
-      expect(items.map((i) => i.record?.id), ['late', null, 'soon']);
-      expect(items[1].isRabiesPrompt, isTrue);
-      expect(items[1].title, 'Anti-rabies');
+      expect(items.map((i) => i.record?.id), [null, 'late', 'soon']);
+      expect(items[0].isRabiesPrompt, isTrue);
+      expect(items[0].title, 'Anti-rabies');
+      expect(items[0].needsCare, isFalse); // not in the My pets count
+      expect(items[1].needsCare, isTrue);
     });
 
     test('an anti-rabies record removes the prompt; overdue one stays', () {
