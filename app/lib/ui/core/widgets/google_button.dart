@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
-import 'package:furkeeper/ui/core/app_assets.dart';
+import 'package:furkeeper/ui/core/widgets/app_assets.dart';
 
 /// "Continue with Google", following Google's sign-in branding guidelines
 /// (Light theme): white fill, 1 px #747775 border, #1F1F1F text, and the

@@ -4,9 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
 import 'package:furkeeper/data/models/sex.dart';
 import 'package:furkeeper/data/models/species.dart';
-import 'package:furkeeper/ui/core/app_text_field.dart';
-import 'package:furkeeper/ui/core/auth_scaffold.dart';
-import 'package:furkeeper/ui/core/pet_form_widgets.dart';
+import 'package:furkeeper/ui/core/widgets/app_text_field.dart';
+import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
+import 'package:furkeeper/ui/core/widgets/form_widgets.dart';
+import 'package:furkeeper/ui/pets/widgets/pet_form_widgets.dart';
 
 /// Custom buttons replace their children's semantics (excludeSemantics), so
 /// each one must give TalkBack its own tap action. Activates every control

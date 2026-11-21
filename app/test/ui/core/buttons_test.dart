@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
-import 'package:furkeeper/ui/core/primary_button.dart';
-import 'package:furkeeper/ui/core/secondary_button.dart';
+import 'package:furkeeper/ui/core/widgets/primary_button.dart';
+import 'package:furkeeper/ui/core/widgets/secondary_button.dart';
 
 Widget _host(Widget child) {
   return MaterialApp(

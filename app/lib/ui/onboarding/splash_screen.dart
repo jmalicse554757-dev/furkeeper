@@ -7,8 +7,8 @@ import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
-import 'package:furkeeper/ui/core/app_assets.dart';
-import 'package:furkeeper/ui/core/buddy_image.dart';
+import 'package:furkeeper/ui/core/widgets/app_assets.dart';
+import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/ui/onboarding/splash_viewmodel.dart';
 
 /// Screen 1. Logo and Mochi, then on to Welcome or Home. No buttons.

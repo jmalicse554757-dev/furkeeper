@@ -9,9 +9,10 @@ import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
 import 'package:furkeeper/data/models/sex.dart';
 import 'package:furkeeper/data/models/species.dart';
-import 'package:furkeeper/ui/core/app_text_field.dart';
-import 'package:furkeeper/ui/core/pet_form_widgets.dart';
+import 'package:furkeeper/ui/core/widgets/app_text_field.dart';
+import 'package:furkeeper/ui/core/widgets/form_widgets.dart';
 import 'package:furkeeper/utils/date_text.dart';
+import 'package:furkeeper/ui/pets/widgets/pet_form_widgets.dart';
 
 Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(
   MaterialApp(

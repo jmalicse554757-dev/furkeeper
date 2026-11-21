@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
-import 'package:furkeeper/ui/core/app_background.dart';
-import 'package:furkeeper/ui/core/buddy_image.dart';
+import 'package:furkeeper/ui/core/widgets/app_background.dart';
+import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 
 /// Which screen the skeleton stands in for.
 enum SkeletonLayout { home, list, details }

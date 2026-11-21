@@ -15,7 +15,6 @@ import 'package:furkeeper/data/repositories/record/record_repository_fake.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/ui/home/home_viewmodel.dart';
-import 'package:furkeeper/ui/pets/my_pets_screen.dart';
 import 'package:furkeeper/ui/pets/my_pets_viewmodel.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/records/record_details_screen.dart';
@@ -24,6 +23,8 @@ import 'package:furkeeper/utils/result.dart';
 
 import '../../helpers/fake_session.dart';
 import '../../helpers/pump_app.dart';
+
+import 'package:furkeeper/ui/pets/widgets/my_pet_card.dart';
 
 final Pet _bantay = Pet(
   id: 'Pet1aaaaaaaaaaaaaaaa',

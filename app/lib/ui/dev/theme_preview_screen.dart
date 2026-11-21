@@ -4,9 +4,9 @@ import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_radius.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
-import 'package:furkeeper/ui/core/app_card.dart';
-import 'package:furkeeper/ui/core/primary_button.dart';
-import 'package:furkeeper/ui/core/secondary_button.dart';
+import 'package:furkeeper/ui/core/widgets/app_card.dart';
+import 'package:furkeeper/ui/core/widgets/primary_button.dart';
+import 'package:furkeeper/ui/core/widgets/secondary_button.dart';
 
 /// Temporary screen to check the theme. Remove when the real routes land.
 class ThemePreviewScreen extends StatelessWidget {

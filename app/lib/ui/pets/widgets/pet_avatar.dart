@@ -8,7 +8,7 @@ import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/data/models/pet.dart';
 import 'package:furkeeper/data/models/species.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
-import 'package:furkeeper/ui/core/app_assets.dart';
+import 'package:furkeeper/ui/core/widgets/app_assets.dart';
 
 // A pet's picture: its photo on this phone, or the prototype face. All of
 // these are decorative (the name is always shown as text next to them).

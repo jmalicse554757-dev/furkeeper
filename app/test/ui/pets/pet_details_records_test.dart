@@ -12,7 +12,7 @@ import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
 import 'package:furkeeper/data/repositories/record/record_repository_fake.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
-import 'package:furkeeper/ui/core/app_text_field.dart';
+import 'package:furkeeper/ui/core/widgets/app_text_field.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/pets/pet_details_screen.dart';
 import 'package:furkeeper/ui/pets/pet_details_viewmodel.dart';

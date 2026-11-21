@@ -7,10 +7,10 @@ import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/ui/auth/forgot_password_viewmodel.dart';
-import 'package:furkeeper/ui/core/app_text_field.dart';
-import 'package:furkeeper/ui/core/auth_scaffold.dart';
-import 'package:furkeeper/ui/core/form_bits.dart';
-import 'package:furkeeper/ui/core/primary_button.dart';
+import 'package:furkeeper/ui/core/widgets/app_text_field.dart';
+import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
+import 'package:furkeeper/ui/core/widgets/form_bits.dart';
+import 'package:furkeeper/ui/core/widgets/primary_button.dart';
 
 /// Route `extra` for Forgot password: the email typed on Log in (trimmed).
 /// In `extra`, not the URL, so the email never shows in the route log.

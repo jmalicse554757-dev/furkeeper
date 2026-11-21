@@ -7,7 +7,7 @@ import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/ui/clinics/empty_clinics_view.dart';
-import 'package:furkeeper/ui/home/loading_skeleton_view.dart';
+import 'package:furkeeper/ui/core/widgets/loading_skeleton_view.dart';
 import 'package:furkeeper/ui/offline/no_internet_view.dart';
 import 'package:furkeeper/ui/pets/no_pets_view.dart';
 

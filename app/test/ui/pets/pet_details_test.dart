@@ -12,13 +12,15 @@ import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
 import 'package:furkeeper/data/repositories/record/record_repository_fake.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
-import 'package:furkeeper/ui/core/app_text_field.dart';
-import 'package:furkeeper/ui/core/pet_avatar.dart';
+import 'package:furkeeper/ui/core/widgets/app_text_field.dart';
+import 'package:furkeeper/ui/pets/widgets/pet_avatar.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/pets/pet_details_screen.dart';
 import 'package:furkeeper/ui/pets/pet_details_viewmodel.dart';
 
 import '../../helpers/pump_app.dart';
+
+import 'package:furkeeper/ui/pets/widgets/memorial.dart';
 
 final Pet _bantay = Pet(
   id: 'Pet1aaaaaaaaaaaaaaaa',

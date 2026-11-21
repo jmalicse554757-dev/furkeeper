@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:furkeeper/ui/core/app_assets.dart';
+import 'package:furkeeper/ui/core/widgets/app_assets.dart';
 
 /// The SVGs were cleaned from the prototype by hand, so check that each
 /// one is bundled, parses and draws.

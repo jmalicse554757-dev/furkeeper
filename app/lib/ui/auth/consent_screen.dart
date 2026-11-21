@@ -9,9 +9,9 @@ import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/ui/auth/consent_viewmodel.dart';
 import 'package:furkeeper/ui/pets/add_pet_screen.dart';
-import 'package:furkeeper/ui/core/auth_scaffold.dart';
-import 'package:furkeeper/ui/core/form_bits.dart';
-import 'package:furkeeper/ui/core/primary_button.dart';
+import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
+import 'package:furkeeper/ui/core/widgets/form_bits.dart';
+import 'package:furkeeper/ui/core/widgets/primary_button.dart';
 import 'package:furkeeper/utils/result.dart';
 
 /// Screen 4. Plain-language notice and the 2 required boxes (BR-02).

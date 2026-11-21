@@ -8,12 +8,12 @@ import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/ui/auth/forgot_password_screen.dart';
 import 'package:furkeeper/ui/auth/log_in_viewmodel.dart';
-import 'package:furkeeper/ui/core/app_text_field.dart';
-import 'package:furkeeper/ui/core/auth_scaffold.dart';
-import 'package:furkeeper/ui/core/buddy_image.dart';
-import 'package:furkeeper/ui/core/form_bits.dart';
-import 'package:furkeeper/ui/core/google_button.dart';
-import 'package:furkeeper/ui/core/primary_button.dart';
+import 'package:furkeeper/ui/core/widgets/app_text_field.dart';
+import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
+import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
+import 'package:furkeeper/ui/core/widgets/form_bits.dart';
+import 'package:furkeeper/ui/core/widgets/google_button.dart';
+import 'package:furkeeper/ui/core/widgets/primary_button.dart';
 
 /// Screen 13. The guards take a ready user to Home.
 class LogInScreen extends StatefulWidget {

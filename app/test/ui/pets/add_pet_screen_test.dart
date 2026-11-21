@@ -11,7 +11,7 @@ import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/ui/auth/verify_email_sheet.dart';
-import 'package:furkeeper/ui/core/app_text_field.dart';
+import 'package:furkeeper/ui/core/widgets/app_text_field.dart';
 import 'package:furkeeper/ui/pets/add_pet_screen.dart';
 import 'package:furkeeper/ui/pets/pet_form_screen.dart';
 import 'package:furkeeper/ui/pets/pet_form_viewmodel.dart';

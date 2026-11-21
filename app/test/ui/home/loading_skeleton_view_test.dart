@@ -6,8 +6,8 @@ import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
-import 'package:furkeeper/ui/core/app_background.dart';
-import 'package:furkeeper/ui/home/loading_skeleton_view.dart';
+import 'package:furkeeper/ui/core/widgets/app_background.dart';
+import 'package:furkeeper/ui/core/widgets/loading_skeleton_view.dart';
 
 import '../../helpers/pump_app.dart';
 

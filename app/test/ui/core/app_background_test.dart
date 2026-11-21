@@ -3,7 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:furkeeper/ui/core/app_background.dart';
+import 'package:furkeeper/ui/core/widgets/app_background.dart';
 
 Future<void> _pump(
   WidgetTester tester, {

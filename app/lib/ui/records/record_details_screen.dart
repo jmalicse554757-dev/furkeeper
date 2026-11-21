@@ -13,9 +13,8 @@ import 'package:furkeeper/data/models/pet_record.dart';
 import 'package:furkeeper/data/models/record_type.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
-import 'package:furkeeper/ui/core/auth_scaffold.dart';
-import 'package:furkeeper/ui/core/form_bits.dart';
-import 'package:furkeeper/ui/pets/pet_details_screen.dart';
+import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
+import 'package:furkeeper/ui/core/widgets/form_bits.dart';
 import 'package:furkeeper/ui/records/add_record_screen.dart';
 import 'package:furkeeper/ui/records/record_details_viewmodel.dart';
 import 'package:furkeeper/ui/records/widgets/record_visuals.dart';
@@ -24,6 +23,7 @@ import 'package:furkeeper/utils/care_status.dart';
 import 'package:furkeeper/utils/date_text.dart';
 import 'package:furkeeper/utils/pet_summary.dart';
 import 'package:furkeeper/utils/result.dart';
+import 'package:furkeeper/ui/pets/widgets/memorial.dart';
 
 /// Opens Record details.
 void openRecordDetails(BuildContext context, PetRecord record) {

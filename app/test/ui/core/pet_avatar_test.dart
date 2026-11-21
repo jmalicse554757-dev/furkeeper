@@ -8,8 +8,8 @@ import 'package:furkeeper/data/models/pet.dart';
 import 'package:furkeeper/data/models/species.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
-import 'package:furkeeper/ui/core/app_assets.dart';
-import 'package:furkeeper/ui/core/pet_avatar.dart';
+import 'package:furkeeper/ui/core/widgets/app_assets.dart';
+import 'package:furkeeper/ui/pets/widgets/pet_avatar.dart';
 
 const Pet _dog = Pet(id: 'd1', name: 'Kaido', species: Species.dog);
 const Pet _cat = Pet(id: 'c1', name: 'Muning', species: Species.cat);

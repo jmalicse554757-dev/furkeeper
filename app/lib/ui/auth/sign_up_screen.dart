@@ -5,11 +5,11 @@ import 'package:provider/provider.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/ui/auth/sign_up_viewmodel.dart';
-import 'package:furkeeper/ui/core/app_text_field.dart';
-import 'package:furkeeper/ui/core/auth_scaffold.dart';
-import 'package:furkeeper/ui/core/form_bits.dart';
-import 'package:furkeeper/ui/core/google_button.dart';
-import 'package:furkeeper/ui/core/primary_button.dart';
+import 'package:furkeeper/ui/core/widgets/app_text_field.dart';
+import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
+import 'package:furkeeper/ui/core/widgets/form_bits.dart';
+import 'package:furkeeper/ui/core/widgets/google_button.dart';
+import 'package:furkeeper/ui/core/widgets/primary_button.dart';
 import 'package:furkeeper/utils/validators.dart';
 
 /// Screen 3. Step 1 of 2: no account is made here (BR-02).

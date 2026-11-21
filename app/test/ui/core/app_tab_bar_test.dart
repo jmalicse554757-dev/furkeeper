@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
-import 'package:furkeeper/ui/core/app_shell.dart';
+import 'package:furkeeper/ui/core/widgets/app_shell.dart';
 
 Future<List<int>> _pump(WidgetTester tester, {int current = 1}) async {
   final List<int> taps = [];

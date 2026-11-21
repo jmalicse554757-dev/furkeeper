@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-import 'package:furkeeper/ui/core/app_assets.dart';
+import 'package:furkeeper/ui/core/widgets/app_assets.dart';
 
 /// The soft teal page background (prototype v2: Home, My pets, No pets
 /// yet, Loading): page color → glow circles → faint line icons → [child].

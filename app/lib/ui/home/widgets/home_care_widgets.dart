@@ -8,7 +8,6 @@ import 'package:furkeeper/data/models/record_type.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/ui/home/home_viewmodel.dart';
-import 'package:furkeeper/ui/pets/my_pets_screen.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/records/add_record_screen.dart';
 import 'package:furkeeper/ui/records/record_details_screen.dart';
@@ -16,6 +15,7 @@ import 'package:furkeeper/ui/records/widgets/record_row.dart';
 import 'package:furkeeper/utils/care_status.dart';
 import 'package:furkeeper/utils/date_text.dart';
 import 'package:furkeeper/utils/result.dart';
+import 'package:furkeeper/ui/pets/widgets/my_pet_card.dart';
 
 // Home's care parts (prototype v2 page 6): the Next up card and Today.
 
