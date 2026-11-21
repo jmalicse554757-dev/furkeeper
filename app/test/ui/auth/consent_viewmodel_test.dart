@@ -9,10 +9,7 @@ import 'package:furkeeper/data/repositories/auth/auth_error.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
 import 'package:furkeeper/ui/auth/consent_viewmodel.dart';
-import 'package:furkeeper/ui/auth/forgot_password_viewmodel.dart';
-import 'package:furkeeper/ui/auth/log_in_viewmodel.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
-import 'package:furkeeper/ui/auth/sign_up_viewmodel.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/utils/result.dart';
 
@@ -27,73 +24,6 @@ void main() {
     users = UserRepositoryFake();
     auth = AuthRepositoryFake(users: users);
     draft = SignUpDraft();
-  });
-
-  group('SignUpViewModel', () {
-    SignUpViewModel make() {
-      final SignUpViewModel vm = SignUpViewModel(
-        authRepository: auth,
-        draft: draft,
-      );
-      addTearDown(vm.dispose);
-      return vm;
-    }
-
-    test('bad input → field errors, no draft', () {
-      final SignUpViewModel vm = make();
-      expect(vm.submit(name: '  ', email: 'nope', password: 'short'), isFalse);
-      expect(vm.nameError, isNotNull);
-      expect(vm.emailError, isNotNull);
-      expect(vm.passwordError, isNotNull);
-      expect(draft.hasDraft, isFalse);
-    });
-
-    test('good input → draft saved (trimmed), no Auth call (BR-02)', () {
-      final SignUpViewModel vm = make();
-      expect(
-        vm.submit(
-          name: ' Ana Cruz ',
-          email: ' ana@example.com ',
-          password: 'secret123',
-        ),
-        isTrue,
-      );
-      expect(draft.name, 'Ana Cruz');
-      expect(draft.email, 'ana@example.com');
-      expect(draft.password, 'secret123');
-      expect(auth.calls, isEmpty);
-    });
-
-    test('refills from the draft (Back from Consent)', () {
-      draft.set(name: 'Ana', email: 'ana@example.com', password: 'secret123');
-      final SignUpViewModel vm = make();
-      expect(vm.initialName, 'Ana');
-      expect(vm.initialEmail, 'ana@example.com');
-      expect(vm.initialPassword, 'secret123');
-    });
-
-    test('leave() clears the draft', () {
-      draft.set(name: 'Ana', email: 'ana@example.com', password: 'secret123');
-      make().leave();
-      expect(draft.hasDraft, isFalse);
-    });
-
-    test('Google clears the draft; cancel shows no error', () async {
-      draft.set(name: 'Ana', email: 'ana@example.com', password: 'secret123');
-      final SignUpViewModel vm = make();
-
-      await vm.google.execute(); // no googleAccount = cancel
-
-      expect(draft.hasDraft, isFalse);
-      expect(vm.googleError, isNull);
-    });
-
-    test('Google other error → message', () async {
-      auth.failNext = AuthError.googleFailed;
-      final SignUpViewModel vm = make();
-      await vm.google.execute();
-      expect(vm.googleError, AuthError.googleFailed.message);
-    });
   });
 
   group('ConsentViewModel', () {
@@ -274,83 +204,6 @@ void main() {
       auth.gate!.complete(); // the request ends later: nothing breaks
       await pumpEventQueue();
       expect(draft.finishing, isFalse);
-    });
-  });
-
-  group('LogInViewModel', () {
-    LogInViewModel make() {
-      final LogInViewModel vm = LogInViewModel(authRepository: auth);
-      addTearDown(vm.dispose);
-      return vm;
-    }
-
-    test('client checks stop the request', () async {
-      final LogInViewModel vm = make();
-      await vm.logIn.execute((email: 'nope', password: ''));
-      expect(vm.emailError, isNotNull);
-      expect(vm.passwordError, isNotNull);
-      expect(auth.calls['signInWithEmail'], isNull);
-    });
-
-    final Map<AuthError, String?> messages = {
-      AuthError.wrongCredentials: 'Email or password is wrong.',
-      AuthError.tooManyAttempts: AuthError.tooManyAttempts.message,
-      AuthError.offline: AuthError.offline.message,
-      AuthError.timeout:
-          'This is taking too long. Check your connection and try again.',
-    };
-    messages.forEach((error, text) {
-      test('${error.name} → "$text"', () async {
-        auth.failNext = error;
-        final LogInViewModel vm = make();
-        await vm.logIn.execute((email: 'ana@example.com', password: 'x1'));
-        expect(vm.error, text);
-      });
-    });
-  });
-
-  group('ForgotPasswordViewModel', () {
-    ForgotPasswordViewModel make() {
-      final ForgotPasswordViewModel vm = ForgotPasswordViewModel(
-        authRepository: auth,
-      );
-      addTearDown(vm.dispose);
-      return vm;
-    }
-
-    for (final AuthError error in [
-      AuthError.wrongCredentials, // e.g. user-not-found
-      AuthError.unknown,
-    ]) {
-      test('${error.name} still shows Sent (no enumeration)', () async {
-        auth.failNext = error;
-        final ForgotPasswordViewModel vm = make();
-        await vm.send.execute(' ana@example.com ');
-        expect(vm.isSent, isTrue);
-        expect(vm.sentTo, 'ana@example.com');
-        expect(vm.error, isNull);
-      });
-    }
-
-    for (final AuthError error in [
-      AuthError.offline,
-      AuthError.tooManyAttempts,
-      AuthError.timeout,
-    ]) {
-      test('${error.name} stays on Ask with a message', () async {
-        auth.failNext = error;
-        final ForgotPasswordViewModel vm = make();
-        await vm.send.execute('ana@example.com');
-        expect(vm.isSent, isFalse);
-        expect(vm.error, error.message);
-      });
-    }
-
-    test('a bad email is caught before any request', () async {
-      final ForgotPasswordViewModel vm = make();
-      await vm.send.execute('nope');
-      expect(vm.emailError, isNotNull);
-      expect(auth.calls['sendPasswordReset'], isNull);
     });
   });
 }

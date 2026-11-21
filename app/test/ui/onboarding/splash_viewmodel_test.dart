@@ -9,7 +9,7 @@ import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
 import 'package:furkeeper/ui/onboarding/splash_viewmodel.dart';
 
 import '../../helpers/fake_session.dart';
-import 'onboarding_test_helpers.dart';
+import '../../helpers/onboarding_test_helpers.dart';
 
 SplashViewModel _viewModel(FakeSession session, {Duration? minDisplay}) {
   final SplashViewModel viewModel = SplashViewModel(

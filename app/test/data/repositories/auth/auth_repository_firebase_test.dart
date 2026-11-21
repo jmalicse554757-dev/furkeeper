@@ -7,7 +7,7 @@ import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
 import 'package:furkeeper/utils/result.dart';
 
-import '../helpers/test_backend.dart';
+import '../../../helpers/test_backend.dart';
 
 Matcher _authError(AuthError error) => isA<Error<void>>().having(
   (e) => (e.error as AuthException).error,

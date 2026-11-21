@@ -15,9 +15,9 @@ import 'package:furkeeper/data/services/pet_firestore_service.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/utils/result.dart';
 
-import '../helpers/fake_pet_photo_service.dart';
-import '../helpers/fake_pet_service.dart';
-import '../helpers/fake_record_service.dart';
+import '../../../helpers/fake_pet_photo_service.dart';
+import '../../../helpers/fake_pet_service.dart';
+import '../../../helpers/fake_record_service.dart';
 
 const AppUser _alice = AppUser(uid: 'alice', email: 'alice@example.com');
 const AppUser _bob = AppUser(uid: 'bob', email: 'bob@example.com');

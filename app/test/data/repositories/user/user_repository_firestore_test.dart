@@ -6,7 +6,7 @@ import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_firestore.dart';
 import 'package:furkeeper/utils/result.dart';
 
-import '../helpers/fake_services.dart';
+import '../../../helpers/fake_services.dart';
 
 Matcher _authError(AuthError error) => isA<Error<void>>().having(
   (e) => (e.error as AuthException).error,

@@ -1,6 +1,4 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:furkeeper/data/models/app_user.dart';
 import 'package:furkeeper/data/models/pet.dart';
@@ -13,18 +11,12 @@ import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository_fake.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
-import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/ui/home/home_viewmodel.dart';
-import 'package:furkeeper/ui/pets/my_pets_viewmodel.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
-import 'package:furkeeper/ui/records/record_details_screen.dart';
 import 'package:furkeeper/utils/care_status.dart';
 import 'package:furkeeper/utils/result.dart';
 
 import '../../helpers/fake_session.dart';
-import '../../helpers/pump_app.dart';
-
-import 'package:furkeeper/ui/pets/widgets/my_pet_card.dart';
 
 final Pet _bantay = Pet(
   id: 'Pet1aaaaaaaaaaaaaaaa',
@@ -205,143 +197,6 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(vm.recordsError!.error, PetError.notAllowed);
       expect(vm.nextUp, isNull);
-    });
-  });
-
-  group('MyPetsViewModel care', () {
-    test('chip and "n needs care this week"', () async {
-      final PetRepositoryFake pets = PetRepositoryFake(
-        pets: [_bantay, _mingming, _muning],
-      );
-      final RecordRepositoryFake records = RecordRepositoryFake(
-        records: [
-          ..._sample(today),
-          _r(
-            'mrab',
-            _mingming,
-            type: RecordType.vaccine,
-            title: 'Anti-rabies',
-            given: today.subtract(const Duration(days: 10)),
-            due: today.add(const Duration(days: 355)),
-          ),
-        ],
-      );
-      final PetDeleteQueue queue = PetDeleteQueue(
-        repository: pets,
-        auth: AuthRepositoryFake(users: UserRepositoryFake()),
-      );
-      final MyPetsViewModel vm = MyPetsViewModel(
-        petRepository: pets,
-        recordRepository: records,
-        deleteQueue: queue,
-        session: FakeSession(hasProfile: true),
-        now: () => today,
-      );
-      addTearDown(() {
-        vm.dispose();
-        queue.dispose();
-      });
-      await Future<void>.delayed(Duration.zero);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(vm.countText, '3 pets · 1 needs care this week');
-      expect(vm.chipFor(_bantay), 'Heartworm prevention overdue');
-      expect(vm.chipStatus(_bantay), CareStatus.overdue);
-      expect(vm.chipFor(_mingming), isNull); // All up to date
-      expect(vm.showsChip(_muning), isFalse);
-    });
-  });
-
-  group('screens', () {
-    DateTime realToday() {
-      final DateTime n = DateTime.now();
-      return DateTime(n.year, n.month, n.day);
-    }
-
-    Future<GoRouter> open(WidgetTester tester, RecordRepositoryFake records) {
-      tester.view
-        ..physicalSize = const Size(1170, 2532)
-        ..devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
-      return pumpApp(
-        tester,
-        session: FakeSession(hasProfile: true, profileName: 'Joshua'),
-        petRepository: PetRepositoryFake(pets: [_bantay, _mingming, _muning]),
-        recordRepository: records,
-      );
-    }
-
-    testWidgets('Home page 6: Next up + Done, Today, progress', (tester) async {
-      final RecordRepositoryFake records = RecordRepositoryFake(
-        records: _sample(realToday()),
-      );
-      await open(tester, records);
-      expect(find.text('Heartworm prevention'), findsNWidgets(2));
-      expect(find.text('Done'), findsOneWidget);
-      expect(find.text('Today'), findsOneWidget);
-      expect(find.text('Add anti-rabies record'), findsOneWidget);
-      expect(find.text('Mingming · required by law'), findsOneWidget);
-
-      await tester.tap(find.text('Done'));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Heartworm prevention done for Bantay.'),
-        findsOneWidget,
-      );
-      expect(records.calls['markDone'], 1);
-    });
-
-    testWidgets('Done shows a 5 s Undo that reverses it', (tester) async {
-      final RecordRepositoryFake records = RecordRepositoryFake(
-        records: _sample(realToday()),
-      );
-      await open(tester, records);
-      await tester.tap(find.text('Done'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.textContaining('Undo'), findsOneWidget);
-      await tester.tap(find.textContaining('Undo'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(records.calls['undoMarkDone'], 1);
-      expect(records.records.firstWhere((r) => r.id == 'hw').isDone, isFalse);
-      await tester.pump(const Duration(seconds: 6));
-    });
-
-    testWidgets('a Today circle marks done; a row opens details', (
-      tester,
-    ) async {
-      final RecordRepositoryFake records = RecordRepositoryFake(
-        records: _sample(realToday()),
-      );
-      await open(tester, records);
-      final Finder circle = find.bySemanticsLabel(
-        'Mark done: Deworming for Bantay',
-      );
-      await tester.ensureVisible(circle);
-      await tester.pumpAndSettle();
-      await tester.tap(circle);
-      await tester.pumpAndSettle();
-      expect(records.calls['markDone'], 1);
-
-      await tester.ensureVisible(find.text('Flea and tick'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Flea and tick'));
-      await tester.pumpAndSettle();
-      expect(find.byType(RecordDetailsScreen), findsOneWidget);
-    });
-
-    testWidgets('My pets: chips and the needs-care count', (tester) async {
-      final RecordRepositoryFake records = RecordRepositoryFake(
-        records: _sample(realToday()),
-      );
-      final GoRouter router = await open(tester, records);
-      router.go(AppPaths.pets);
-      await tester.pumpAndSettle();
-      expect(find.textContaining('needs care this week'), findsOneWidget);
-      expect(find.text('Heartworm prevention overdue'), findsOneWidget);
-      expect(find.text(PetCareChip.allGood), findsOneWidget); // Mingming
-      expect(find.byType(PetCareChip), findsNWidgets(2)); // not Muning
     });
   });
 }

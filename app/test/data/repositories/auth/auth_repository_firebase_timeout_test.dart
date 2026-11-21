@@ -10,9 +10,9 @@ import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
 import 'package:furkeeper/utils/result.dart';
 
-import '../helpers/pump_app.dart';
-import '../helpers/test_backend.dart';
-import '../helpers/track.dart';
+import '../../../helpers/pump_app.dart';
+import '../../../helpers/test_backend.dart';
+import '../../../helpers/track.dart';
 
 /// Every account action gives up after 30 s with AuthError.timeout
 /// (Decisions Log 2026-11-16). Fake time: nothing really waits.

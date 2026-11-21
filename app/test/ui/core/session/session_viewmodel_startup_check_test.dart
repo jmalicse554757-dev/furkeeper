@@ -7,7 +7,7 @@ import 'package:furkeeper/data/models/app_user.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
 
-import '../../helpers/test_backend.dart';
+import '../../../helpers/test_backend.dart';
 
 const AppUser _ana = AppUser(uid: 'u1', email: 'ana@example.com');
 
