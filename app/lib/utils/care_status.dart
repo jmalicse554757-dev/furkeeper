@@ -7,7 +7,8 @@ import 'package:furkeeper/utils/date_text.dart';
 /// BR-13 status of a record with a next due date.
 enum CareStatus { overdue, dueSoon, upcoming, done }
 
-/// "Due soon" = due within this many days (today counts).
+/// BR-13: "due soon" = due in 0 to 7 days (today counts, and so does
+/// the same weekday next week). Same window as "needs care this week".
 const int dueSoonDays = 7;
 
 /// Whole days from [today] to [date] (negative = past). Dates only.
@@ -46,7 +47,7 @@ CareStatus? statusOf(
   if (!latest) return CareStatus.done;
   final int days = daysUntil(due, today);
   if (days < 0) return CareStatus.overdue;
-  if (days < dueSoonDays) return CareStatus.dueSoon;
+  if (days <= dueSoonDays) return CareStatus.dueSoon;
   return CareStatus.upcoming;
 }
 
@@ -63,8 +64,17 @@ class CareItem {
   final PetRecord? record;
   final CareStatus status;
 
-  /// BR-15: "Add anti-rabies record · required by law".
+  /// BR-15: "Add anti-rabies record · required by law" (no anti-rabies
+  /// record, or an old one with no next due date).
   bool get isRabiesPrompt => record == null;
+
+  /// BR-15 flag: the prompt, or an overdue anti-rabies record. Shown first
+  /// on Home Today and with "required by law".
+  bool get lawRequired {
+    final PetRecord? r = record;
+    return r == null ||
+        (status == CareStatus.overdue && CareSchedule.isRabies(r));
+  }
 
   DateTime? get due => record?.nextDue;
 
@@ -79,10 +89,11 @@ class CareItem {
   String get title => record?.title ?? 'Anti-rabies';
 }
 
-/// Home Today order (prototype v2 page 6): the BR-15 prompt, then overdue
-/// (oldest first), then by due date; ties by pet then title.
+/// Home Today order (prototype v2 page 6): BR-15 items (prompt or overdue
+/// anti-rabies), then overdue (oldest first), then by due date; ties by pet
+/// then title.
 int compareCare(CareItem a, CareItem b) {
-  int rank(CareItem i) => i.isRabiesPrompt
+  int rank(CareItem i) => i.lawRequired
       ? 0
       : i.status == CareStatus.overdue
       ? 1
@@ -115,9 +126,18 @@ List<CareItem> careItemsOf(Pet pet, List<PetRecord> records, DateTime today) {
     if (status == null || status == CareStatus.done) continue;
     items.add(CareItem(pet: pet, record: r, status: status));
   }
-  if (CareSchedule.needsRabies(pet.species) &&
-      !records.any(CareSchedule.isRabies)) {
-    items.add(CareItem(pet: pet, record: null, status: CareStatus.overdue));
+  // BR-15 (dogs and cats): no anti-rabies record, or the newest one has no
+  // next due date and is over a year old → the prompt. An overdue one is
+  // already an item above (its lawRequired flag is set).
+  if (CareSchedule.needsRabies(pet.species)) {
+    final PetRecord? rabies = records.where(CareSchedule.isRabies).firstOrNull;
+    final bool stale =
+        rabies != null &&
+        rabies.nextDue == null &&
+        !CareSchedule.addMonths(rabies.dateGiven, 12).isAfter(today);
+    if (rabies == null || stale) {
+      items.add(CareItem(pet: pet, record: null, status: CareStatus.overdue));
+    }
   }
   items.sort(compareCare);
   return items;
@@ -183,7 +203,8 @@ String dueText(CareItem item, DateTime today) {
   if (days < 0) return 'overdue';
   if (days == 0) return 'due today';
   if (days == 1) return 'due tomorrow';
-  if (days < dueSoonDays) return 'due ${_weekdays[due.weekday - 1]}';
+  // A weekday is clear up to 6 days ahead; at 7 it would be today's.
+  if (days < 7) return 'due ${_weekdays[due.weekday - 1]}';
   return 'due ${_monthDay(due)}';
 }
 
@@ -225,7 +246,8 @@ String rowSubtitle(PetRecord record, CareStatus? status, DateTime today) {
   final DateTime? doneAt = record.doneAt;
   switch (status) {
     case CareStatus.overdue:
-      return 'Overdue since ${_monthDay(due!)}';
+      final String since = 'Overdue since ${_monthDay(due!)}';
+      return CareSchedule.isRabies(record) ? '$since · required by law' : since;
     case CareStatus.dueSoon:
       final int days = daysUntil(due!, today);
       if (days == 0) return 'Due today';
@@ -247,6 +269,8 @@ String homeDueText(CareItem item, DateTime today) {
   final DateTime? due = item.due;
   if (due == null) return 'required by law';
   return switch (item.status) {
+    CareStatus.overdue when item.lawRequired =>
+      'overdue since ${_monthDay(due)} · required by law',
     CareStatus.overdue => 'overdue since ${_monthDay(due)}',
     CareStatus.dueSoon => switch (daysUntil(due, today)) {
       0 => 'due today',

@@ -61,8 +61,10 @@ class RecordFormViewModel extends ChangeNotifier {
       unawaited(_loadPhotos(editing.id));
     } else {
       _type = initialType ?? RecordType.vaccine;
-      if (showsTitle && initialTitle != null) {
-        _title = fitUtf16(initialTitle.trim(), RecordLimits.title);
+      // Only a preset label (e.g. "Anti-rabies" from the BR-15 row) is
+      // taken from the link, never free text.
+      if (initialTitle != null && titleSuggestions.contains(initialTitle)) {
+        _title = initialTitle;
       }
       _dateGiven = _today;
       _autoNextDue();

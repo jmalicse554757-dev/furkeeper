@@ -46,11 +46,12 @@ void main() {
       today: today,
     );
 
-    test('overdue, due soon (0–6 days), upcoming', () {
+    test('BR-13: overdue, due soon (0–7 days, ≤ 7), upcoming', () {
       expect(status(DateTime(2026, 11, 20)), CareStatus.overdue);
       expect(status(DateTime(2026, 11, 21)), CareStatus.dueSoon);
       expect(status(DateTime(2026, 11, 27)), CareStatus.dueSoon);
-      expect(status(DateTime(2026, 11, 28)), CareStatus.upcoming);
+      expect(status(DateTime(2026, 11, 28)), CareStatus.dueSoon); // 7 days
+      expect(status(DateTime(2026, 11, 29)), CareStatus.upcoming); // 8 days
     });
 
     test('done when marked done or replaced by a newer record', () {
@@ -98,13 +99,40 @@ void main() {
       expect(items[1].needsCare, isTrue);
     });
 
-    test('an anti-rabies record removes the prompt; overdue one stays', () {
-      expect(careItemsOf(dog, [rabies()], today).single.record!.id, 'rab');
-      final List<CareItem> late = careItemsOf(dog, [
+    test('an up-to-date anti-rabies record: no BR-15 flag', () {
+      final CareItem item = careItemsOf(dog, [rabies()], today).single;
+      expect(item.record!.id, 'rab');
+      expect(item.lawRequired, isFalse);
+    });
+
+    test('BR-15: an OVERDUE anti-rabies record is flagged, first, no '
+        'duplicate prompt', () {
+      final List<CareItem> items = careItemsOf(dog, [
+        rec('late-dw', due: DateTime(2026, 10, 1)), // overdue longer
         rabies(due: DateTime(2026, 11, 1)),
       ], today);
-      expect(late.single.status, CareStatus.overdue);
-      expect(late.single.isRabiesPrompt, isFalse);
+      expect(items.map((i) => i.record?.id), ['rab', 'late-dw']);
+      final CareItem rab = items.first;
+      expect(rab.status, CareStatus.overdue);
+      expect(rab.isRabiesPrompt, isFalse);
+      expect(rab.lawRequired, isTrue);
+      expect(rab.needsCare, isTrue);
+      expect(homeDueText(rab, today), 'overdue since Nov 1 · required by law');
+      expect(
+        rowSubtitle(rab.record!, rab.status, today),
+        'Overdue since Nov 1 · required by law',
+      );
+      expect(items.last.lawRequired, isFalse);
+    });
+
+    test('BR-15: an old anti-rabies record with no next due → prompt', () {
+      final PetRecord old = rabies().copyWith(
+        nextDue: null,
+        dateGiven: DateTime(2025, 11, 1),
+      );
+      expect(careItemsOf(dog, [old], today).single.isRabiesPrompt, isTrue);
+      final PetRecord recent = old.copyWith(dateGiven: DateTime(2026, 6, 1));
+      expect(careItemsOf(dog, [recent], today), isEmpty);
     });
 
     test('no prompt for other species; nothing for a memorial pet', () {
@@ -176,6 +204,7 @@ void main() {
     expect(dueText(item(DateTime(2026, 11, 21)), today), 'due today');
     expect(dueText(item(DateTime(2026, 11, 22)), today), 'due tomorrow');
     expect(dueText(item(DateTime(2026, 11, 27)), today), 'due Fri');
+    expect(dueText(item(DateTime(2026, 11, 28)), today), 'due Nov 28');
     expect(dueText(item(DateTime(2026, 12, 5)), today), 'due Dec 5');
     expect(
       dueText(

@@ -103,6 +103,23 @@ void main() {
       expect(m.isDirty, isFalse);
     });
 
+    test('a title from the link: only a preset label, never free text', () {
+      RecordFormViewModel withTitle(String title) => RecordFormViewModel(
+        records: repo,
+        photos: photos,
+        pet: _kaido,
+        initialType: RecordType.vaccine,
+        initialTitle: title,
+        now: () => _now,
+      );
+      final RecordFormViewModel preset = withTitle('Anti-rabies');
+      final RecordFormViewModel free = withTitle('My secret note');
+      addTearDown(preset.dispose);
+      addTearDown(free.dispose);
+      expect(preset.title, 'Anti-rabies');
+      expect(free.title, '');
+    });
+
     test('a type from Pet details is used', () {
       expect(vm(type: RecordType.deworming).nextDue, DateTime(2027, 2, 21));
     });
