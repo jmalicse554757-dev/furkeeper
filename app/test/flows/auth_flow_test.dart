@@ -11,7 +11,7 @@ import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
 import 'package:furkeeper/data/repositories/auth/auth_error.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/auth/verify_email_sheet.dart';
-import 'package:furkeeper/ui/core/google_button.dart';
+import 'package:furkeeper/ui/core/widgets/google_button.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
 
 import '../helpers/pump_app.dart';

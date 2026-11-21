@@ -7,17 +7,19 @@ import 'package:furkeeper/data/models/species.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
-import 'package:furkeeper/ui/core/app_background.dart';
-import 'package:furkeeper/ui/core/buddy_image.dart';
-import 'package:furkeeper/ui/core/pet_avatar.dart';
+import 'package:furkeeper/ui/core/widgets/app_background.dart';
+import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
+import 'package:furkeeper/ui/pets/widgets/pet_avatar.dart';
 import 'package:furkeeper/ui/home/home_screen.dart';
 import 'package:furkeeper/ui/home/home_viewmodel.dart';
-import 'package:furkeeper/ui/home/loading_skeleton_view.dart';
+import 'package:furkeeper/ui/core/widgets/loading_skeleton_view.dart';
 import 'package:furkeeper/ui/pets/my_pets_screen.dart';
 import 'package:furkeeper/ui/pets/no_pets_view.dart';
 
 import '../../helpers/fake_session.dart';
 import '../../helpers/pump_app.dart';
+
+import 'package:furkeeper/ui/home/widgets/home_header_buttons.dart';
 
 final Pet _kaido = Pet(
   id: 'Pet1aaaaaaaaaaaaaaaa',

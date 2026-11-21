@@ -10,7 +10,7 @@ import 'package:furkeeper/data/models/species.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
 import 'package:furkeeper/data/repositories/record/record_repository_fake.dart';
-import 'package:furkeeper/ui/core/app_text_field.dart';
+import 'package:furkeeper/ui/core/widgets/app_text_field.dart';
 import 'package:furkeeper/ui/home/home_screen.dart';
 import 'package:furkeeper/ui/records/add_record_screen.dart';
 import 'package:furkeeper/ui/records/record_form_screen.dart';

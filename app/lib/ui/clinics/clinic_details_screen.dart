@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:furkeeper/ui/core/placeholder_screen.dart';
+import 'package:furkeeper/ui/core/widgets/placeholder_screen.dart';
 
 class ClinicDetailsScreen extends StatelessWidget {
   const ClinicDetailsScreen({super.key});

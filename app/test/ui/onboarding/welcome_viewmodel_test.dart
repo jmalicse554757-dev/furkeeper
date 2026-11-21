@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository_fake.dart';
 import 'package:furkeeper/ui/onboarding/welcome_viewmodel.dart';
 
-import 'onboarding_test_helpers.dart';
+import '../../helpers/onboarding_test_helpers.dart';
 
 void main() {
   test('finish sets the onboarding flag', () async {

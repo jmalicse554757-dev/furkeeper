@@ -10,13 +10,15 @@ import 'package:furkeeper/data/models/species.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
-import 'package:furkeeper/ui/core/app_background.dart';
-import 'package:furkeeper/ui/core/app_shell.dart';
+import 'package:furkeeper/ui/core/widgets/app_background.dart';
+import 'package:furkeeper/ui/core/widgets/app_shell.dart';
 import 'package:furkeeper/ui/pets/my_pets_screen.dart';
 import 'package:furkeeper/ui/pets/no_pets_view.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 
 import '../../helpers/pump_app.dart';
+
+import 'package:furkeeper/ui/pets/widgets/memorial.dart';
 
 final Pet _mingming = Pet(
   id: 'Pet1aaaaaaaaaaaaaaaa',

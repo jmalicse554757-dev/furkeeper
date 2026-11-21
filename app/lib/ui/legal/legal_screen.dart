@@ -6,8 +6,8 @@ import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
-import 'package:furkeeper/ui/core/app_assets.dart';
-import 'package:furkeeper/ui/core/auth_scaffold.dart';
+import 'package:furkeeper/ui/core/widgets/app_assets.dart';
+import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
 
 enum LegalDocument {
   terms('Terms', AppAssets.legalTerms),

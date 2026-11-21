@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:furkeeper/ui/core/placeholder_screen.dart';
+import 'package:furkeeper/ui/core/widgets/placeholder_screen.dart';
 
 class PrivacyDataScreen extends StatelessWidget {
   const PrivacyDataScreen({super.key});

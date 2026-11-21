@@ -12,14 +12,15 @@ import 'package:furkeeper/data/models/sex.dart';
 import 'package:furkeeper/data/models/species.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
-import 'package:furkeeper/ui/core/app_text_field.dart';
-import 'package:furkeeper/ui/core/auth_scaffold.dart';
-import 'package:furkeeper/ui/core/form_bits.dart';
-import 'package:furkeeper/ui/core/pet_form_widgets.dart';
-import 'package:furkeeper/ui/core/primary_button.dart';
+import 'package:furkeeper/ui/core/widgets/app_text_field.dart';
+import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
+import 'package:furkeeper/ui/core/widgets/form_bits.dart';
+import 'package:furkeeper/ui/core/widgets/form_widgets.dart';
+import 'package:furkeeper/ui/core/widgets/primary_button.dart';
 import 'package:furkeeper/ui/pets/pet_form_viewmodel.dart';
 import 'package:furkeeper/utils/pet_validators.dart';
 import 'package:furkeeper/utils/result.dart';
+import 'package:furkeeper/ui/pets/widgets/pet_form_widgets.dart';
 
 /// The Add pet / Edit pet form (prototype 5; Edit pet from the M3 plan).
 /// The mode comes from [PetFormViewModel.mode].

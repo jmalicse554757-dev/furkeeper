@@ -1,0 +1,112 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:furkeeper/app/router/app_routes.dart';
+import 'package:furkeeper/app/theme/app_colors.dart';
+import 'package:furkeeper/app/theme/app_spacing.dart';
+import 'package:furkeeper/app/theme/app_text_styles.dart';
+
+// Home header buttons (prototype v2 page 6).
+
+/// A 40 px round header button with a 44 px tap area.
+class HeaderCircleButton extends StatelessWidget {
+  const HeaderCircleButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.background,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color background;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 22,
+        child: SizedBox.square(
+          dimension: AppSpacing.minTouchTarget,
+          child: Center(
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: background,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 20, color: color),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The SOS pill → the vet map (emergency vets come in M6).
+class SosPill extends StatelessWidget {
+  const SosPill({super.key, this.height = 40});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    void open() => context.goNamed(AppRouteNames.vets);
+    return Semantics(
+      button: true,
+      label: 'SOS, find a vet',
+      onTap: open,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: open,
+        borderRadius: BorderRadius.circular(height / 2),
+        child: SizedBox(
+          height: AppSpacing.minTouchTarget,
+          child: Center(
+            child: Container(
+              height: height,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF2F2),
+                borderRadius: BorderRadius.circular(height / 2),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: AppColors.red,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'SOS',
+                    style: AppTextStyles.bodySmall.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.red,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

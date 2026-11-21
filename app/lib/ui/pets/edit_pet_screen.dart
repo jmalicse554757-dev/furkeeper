@@ -12,7 +12,7 @@ import 'package:furkeeper/data/models/pet.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
-import 'package:furkeeper/ui/core/auth_scaffold.dart';
+import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
 import 'package:furkeeper/ui/pets/pet_form_screen.dart';
 import 'package:furkeeper/ui/pets/pet_form_viewmodel.dart';
 
