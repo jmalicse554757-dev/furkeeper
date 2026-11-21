@@ -9,7 +9,7 @@ import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/ui/home/home_viewmodel.dart';
 import 'package:furkeeper/ui/pets/my_pets_screen.dart';
-import 'package:furkeeper/ui/pets/pet_form_viewmodel.dart';
+import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/records/add_record_screen.dart';
 import 'package:furkeeper/ui/records/record_details_screen.dart';
 import 'package:furkeeper/ui/records/widgets/record_row.dart';
@@ -27,16 +27,43 @@ Future<void> markItemDone(
 ) async {
   final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
   await vm.markDone.execute(item);
-  final String text = switch (vm.markDone.result) {
-    Ok(:final RecordWrite value) when value.pendingSync =>
-      PetFormViewModel.pendingSyncMessage,
-    Ok() => '${item.title} done for ${item.pet.name}.',
-    Error(error: final PetException e) => e.error.message,
-    _ => PetError.unknown.message,
-  };
+  final DoneUndo? undo = vm.undoFor(item);
+  if (undo == null) {
+    final String text = switch (vm.markDone.result) {
+      Error(error: final PetException e) => e.error.message,
+      _ => PetError.unknown.message,
+    };
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+    return;
+  }
+  // Same look as the delete-pet undo (UndoCountdown), 5 s. Works offline:
+  // the undo batch queues on the phone like Done did.
   messenger
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
+    ..showSnackBar(
+      SnackBar(
+        padding: EdgeInsets.zero,
+        duration: HomeViewModel.undoWindow,
+        persist: false,
+        content: UndoCountdown(
+          message: '${item.title} done for ${item.pet.name}.',
+          window: HomeViewModel.undoWindow,
+          onUndo: () {
+            messenger.hideCurrentSnackBar();
+            vm.undoDone.execute(undo).then((_) {
+              final Result<RecordWrite>? result = vm.undoDone.result;
+              if (result case Error(error: final PetException e)) {
+                messenger.showSnackBar(
+                  SnackBar(content: Text(e.error.message)),
+                );
+              }
+            });
+          },
+        ),
+      ),
+    );
 }
 
 /// Opens what a care item points to: Record details, or (BR-15) Add

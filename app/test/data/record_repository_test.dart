@@ -401,6 +401,32 @@ void main() {
       expect((args['next']! as Map)['dateGiven'], DateTime(2027, 2, 2));
     });
 
+    test('undo: one batch (doneAt removed, the new record deleted)', () async {
+      final _Setup s = _Setup();
+      final Result<RecordWrite> result = await s.repo.undoMarkDone(
+        _kaido,
+        _record('r1', done: true),
+        'next1',
+      );
+      expect(result, isA<Ok<RecordWrite>>());
+      final args = s.service.callsTo('undoMarkDone').single.args;
+      expect(args['recordId'], 'r1');
+      expect(args['nextId'], 'next1');
+    });
+
+    test('undo offline: pending on the phone → ok with pendingSync', () async {
+      final _Setup s = _Setup();
+      s.service
+        ..hold = Completer<void>()
+        ..pendingLocally = true;
+      final Result<RecordWrite> result = await s.repo.undoMarkDone(
+        _kaido,
+        _record('r1', done: true),
+        'next1',
+      );
+      expect((result as Ok<RecordWrite>).value.pendingSync, isTrue);
+    });
+
     test('already done → no write', () async {
       final _Setup s = _Setup();
       final Result<RecordWrite> result = await s.repo.markDone(

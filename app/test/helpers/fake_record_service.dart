@@ -128,6 +128,19 @@ class FakeRecordFirestoreService implements RecordFirestoreService {
   });
 
   @override
+  Future<void> undoMarkDone({
+    required String uid,
+    required String petId,
+    required String recordId,
+    required String nextId,
+  }) => _write('undoMarkDone', {
+    'uid': uid,
+    'petId': petId,
+    'recordId': recordId,
+    'nextId': nextId,
+  });
+
+  @override
   Future<bool> recordPendingLocally({
     required String uid,
     required String petId,

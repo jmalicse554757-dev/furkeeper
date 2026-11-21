@@ -176,6 +176,19 @@ void main() {
       expect(vm.progress, (done: 1, total: 2));
     });
 
+    test('Undo after Done reverses the batch', () async {
+      final HomeViewModel vm = await make();
+      final CareItem item = vm.nextUp!;
+      await vm.markDone.execute(item);
+      final DoneUndo undo = vm.undoFor(item)!;
+      expect(records.records.length, 6);
+      await vm.undoDone.execute(undo);
+      await Future<void>.delayed(Duration.zero);
+      expect(records.records.length, 5);
+      expect(records.records.firstWhere((r) => r.id == 'hw').isDone, isFalse);
+      expect(vm.nextUp!.record!.id, 'hw');
+    });
+
     test('a prompt can\'t be marked done', () async {
       records.replaceAll(const []);
       final HomeViewModel vm = await make();
@@ -275,6 +288,23 @@ void main() {
         findsOneWidget,
       );
       expect(records.calls['markDone'], 1);
+    });
+
+    testWidgets('Done shows a 5 s Undo that reverses it', (tester) async {
+      final RecordRepositoryFake records = RecordRepositoryFake(
+        records: _sample(realToday()),
+      );
+      await open(tester, records);
+      await tester.tap(find.text('Done'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.textContaining('Undo'), findsOneWidget);
+      await tester.tap(find.textContaining('Undo'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(records.calls['undoMarkDone'], 1);
+      expect(records.records.firstWhere((r) => r.id == 'hw').isDone, isFalse);
+      await tester.pump(const Duration(seconds: 6));
     });
 
     testWidgets('a Today circle marks done; a row opens details', (

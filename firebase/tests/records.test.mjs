@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
   collection, deleteDoc, deleteField, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp,
-  updateDoc,
+  updateDoc, writeBatch,
 } from 'firebase/firestore';
 import {
   ALICE, BOB, PET_1, dbAs, dbSignedOut, deletePetBatch, seedPet, seedRecord, seedUser, useTestEnv,
@@ -145,6 +145,23 @@ describe('records: update', () => {
     await assertSucceeds(
       updateDoc(doc(db, RECORD_PATH), { doneAt: serverTimestamp(), updatedAt: serverTimestamp() }),
     );
+  });
+
+  it('BR-14 mark done batch, then its undo batch (doneAt removed, new record deleted)', async () => {
+    const db = await seeded();
+    await setDoc(doc(db, RECORD_PATH), recordData());
+    const next = `users/alice/pets/${PET_1}/records/r2`;
+    const done = writeBatch(db);
+    done.update(doc(db, RECORD_PATH), { doneAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    done.set(doc(db, next), recordData({ dateGiven: Timestamp.fromMillis(Date.now() - 60 * 1000) }));
+    await assertSucceeds(done.commit());
+
+    const undo = writeBatch(db);
+    undo.update(doc(db, RECORD_PATH), { doneAt: deleteField(), updatedAt: serverTimestamp() });
+    undo.delete(doc(db, next));
+    await assertSucceeds(undo.commit());
+    const back = await getDoc(doc(db, RECORD_PATH));
+    if ('doneAt' in back.data()) throw new Error('doneAt should be gone');
   });
 
   it('createdAt locked; updatedAt must be the server time', async () => {

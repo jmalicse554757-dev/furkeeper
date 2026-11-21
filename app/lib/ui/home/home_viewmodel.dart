@@ -36,6 +36,7 @@ class HomeViewModel extends ChangeNotifier {
     _scheduleGreetingChange();
     markDone = Command1<RecordWrite, CareItem>(_markDone)
       ..addListener(notifyListeners);
+    undoDone = Command1<RecordWrite, DoneUndo>(_undoDone);
   }
 
   void _listen() {
@@ -105,6 +106,12 @@ class HomeViewModel extends ChangeNotifier {
   /// BR-14: the Done button and the Today circles.
   late final Command1<RecordWrite, CareItem> markDone;
 
+  /// The 5 s "Undo" after Done.
+  late final Command1<RecordWrite, DoneUndo> undoDone;
+
+  /// How long Undo shows after Done.
+  static const Duration undoWindow = Duration(seconds: 5);
+
   /// Waiting for the records (Next up shows a short "checking" line).
   bool get recordsLoading => _care.loading;
 
@@ -138,6 +145,17 @@ class HomeViewModel extends ChangeNotifier {
     }
     return _recordRepository.markDone(item.pet, record, next);
   }
+
+  /// What Undo needs after a successful [markDone]; null otherwise.
+  DoneUndo? undoFor(CareItem item) {
+    final PetRecord? record = item.record;
+    final Result<RecordWrite>? result = markDone.result;
+    if (record == null || result is! Ok<RecordWrite>) return null;
+    return DoneUndo(item: item, record: record, nextId: result.value.recordId);
+  }
+
+  Future<Result<RecordWrite>> _undoDone(DoneUndo undo) =>
+      _recordRepository.undoMarkDone(undo.item.pet, undo.record, undo.nextId);
 
   /// The first word of the profile name; "there" without one.
   String get firstName {
@@ -181,8 +199,23 @@ class HomeViewModel extends ChangeNotifier {
     markDone
       ..removeListener(notifyListeners)
       ..dispose();
+    undoDone.dispose();
     _deleteQueue.removeListener(_onPetsChanged);
     _session.removeListener(notifyListeners);
     super.dispose();
   }
+}
+
+/// A Done that can still be undone: the item, its record before Done, and
+/// the id of the record Done added.
+class DoneUndo {
+  const DoneUndo({
+    required this.item,
+    required this.record,
+    required this.nextId,
+  });
+
+  final CareItem item;
+  final PetRecord record;
+  final String nextId;
 }

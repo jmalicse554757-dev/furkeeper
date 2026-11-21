@@ -135,6 +135,26 @@ void main() {
       expect(careItemsOf(dog, [recent], today), isEmpty);
     });
 
+    test('BR-15 prompt from 3 months old; no birthday = shown', () {
+      expect(
+        careItemsOf(
+          dog.copyWith(birthday: DateTime(2026, 9, 1)),
+          const [],
+          today,
+        ),
+        isEmpty, // 2.7 months old
+      );
+      expect(
+        careItemsOf(
+          dog.copyWith(birthday: DateTime(2026, 8, 21)),
+          const [],
+          today,
+        ).single.isRabiesPrompt,
+        isTrue, // 3 months old today
+      );
+      expect(careItemsOf(dog, const [], today).single.isRabiesPrompt, isTrue);
+    });
+
     test('no prompt for other species; nothing for a memorial pet', () {
       const Pet bird = Pet(id: 'p1', name: 'Kiwi', species: Species.bird);
       expect(careItemsOf(bird, const [], today), isEmpty);

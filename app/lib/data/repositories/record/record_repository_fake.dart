@@ -160,6 +160,21 @@ class RecordRepositoryFake implements RecordRepository {
   }
 
   @override
+  Future<Result<RecordWrite>> undoMarkDone(
+    Pet pet,
+    PetRecord record,
+    String nextId,
+  ) async {
+    final Result<RecordWrite>? stop = await _enter('undoMarkDone', pet);
+    if (stop != null) return stop;
+    final int index = _records.indexWhere((r) => r.id == record.id);
+    if (index != -1) _records[index] = _records[index].copyWith(doneAt: null);
+    _records.removeWhere((r) => r.id == nextId);
+    _changes.add(null);
+    return _ok(record.id);
+  }
+
+  @override
   Future<Result<RecordWrite>> markDone(
     Pet pet,
     PetRecord record,

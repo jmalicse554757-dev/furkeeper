@@ -303,6 +303,32 @@ class RecordRepositoryFirestore implements RecordRepository {
   }
 
   @override
+  Future<Result<RecordWrite>> undoMarkDone(
+    Pet pet,
+    PetRecord record,
+    String nextId,
+  ) async {
+    final String? uid = _uid;
+    final Result<RecordWrite>? blocked = _blocked(uid, pet);
+    if (blocked != null) return blocked;
+    return _write(
+      'undoMarkDone',
+      record.id,
+      _service.undoMarkDone(
+        uid: uid!,
+        petId: pet.id,
+        recordId: record.id,
+        nextId: nextId,
+      ),
+      () => _service.recordPendingLocally(
+        uid: uid,
+        petId: pet.id,
+        recordId: record.id,
+      ),
+    );
+  }
+
+  @override
   Future<Result<RecordWrite>> markDone(
     Pet pet,
     PetRecord record,

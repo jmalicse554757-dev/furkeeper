@@ -126,16 +126,17 @@ List<CareItem> careItemsOf(Pet pet, List<PetRecord> records, DateTime today) {
     if (status == null || status == CareStatus.done) continue;
     items.add(CareItem(pet: pet, record: r, status: status));
   }
-  // BR-15 (dogs and cats): no anti-rabies record, or the newest one has no
-  // next due date and is over a year old → the prompt. An overdue one is
-  // already an item above (its lawRequired flag is set).
+  // BR-15 (dogs and cats from 3 months old; no birthday = always): no
+  // anti-rabies record, or the newest one has no next due date and is over
+  // a year old → the prompt. An overdue one is already an item above (its
+  // lawRequired flag is set).
   if (CareSchedule.needsRabies(pet.species)) {
     final PetRecord? rabies = records.where(CareSchedule.isRabies).firstOrNull;
     final bool stale =
         rabies != null &&
         rabies.nextDue == null &&
         !CareSchedule.addMonths(rabies.dateGiven, 12).isAfter(today);
-    if (rabies == null || stale) {
+    if ((rabies == null || stale) && CareSchedule.rabiesPromptAge(pet, today)) {
       items.add(CareItem(pet: pet, record: null, status: CareStatus.overdue));
     }
   }

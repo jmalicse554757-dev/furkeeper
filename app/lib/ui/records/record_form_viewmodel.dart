@@ -154,7 +154,10 @@ class RecordFormViewModel extends ChangeNotifier {
     _type = value;
     _autoNextDue();
   });
-  void setTitle(String value) => _set(() => _title = value);
+  void setTitle(String value) => _set(() {
+    _title = value;
+    _autoNextDue(); // core shots vs other vaccines
+  });
   void setProduct(String value) => _set(() => _product = value);
   void setDateGiven(DateTime value) => _set(() {
     _dateGiven = dateOnly(value);
@@ -225,13 +228,14 @@ class RecordFormViewModel extends ChangeNotifier {
           species: pet.species,
           birthday: pet.birthday,
           dateGiven: _dateGiven,
+          title: showsTitle ? _title.trim() : _type.label,
         )
       : null;
 
   void _autoNextDue() {
     if (_nextDueTouched) return;
     final ScheduleSuggestion? s = suggestion;
-    _nextDue = s == null ? null : CareSchedule.addMonths(_dateGiven, s.months);
+    _nextDue = s?.nextDue(_dateGiven);
   }
 
   /// Date pickers: given = 40 years ago … today; next due = the day after

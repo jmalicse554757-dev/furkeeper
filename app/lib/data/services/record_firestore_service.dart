@@ -70,6 +70,15 @@ abstract interface class RecordFirestoreService {
     required Map<String, Object?> next,
   });
 
+  /// Undo of [markDone], one batch: doneAt removed from [recordId] and
+  /// [nextId] deleted.
+  Future<void> undoMarkDone({
+    required String uid,
+    required String petId,
+    required String recordId,
+    required String nextId,
+  });
+
   /// True when the phone's cache has the record with an unconfirmed change.
   Future<bool> recordPendingLocally({
     required String uid,
@@ -213,6 +222,22 @@ class FirestoreRecordService implements RecordFirestoreService {
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
+    return _commit(batch);
+  }
+
+  @override
+  Future<void> undoMarkDone({
+    required String uid,
+    required String petId,
+    required String recordId,
+    required String nextId,
+  }) {
+    final WriteBatch batch = _db.batch()
+      ..update(_records(uid, petId).doc(recordId), {
+        'doneAt': FieldValue.delete(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      })
+      ..delete(_records(uid, petId).doc(nextId));
     return _commit(batch);
   }
 

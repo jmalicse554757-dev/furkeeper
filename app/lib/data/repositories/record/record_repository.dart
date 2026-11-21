@@ -91,6 +91,14 @@ abstract class RecordRepository {
     RecordDraft next,
   );
 
+  /// Undo of [markDone] (5 s snackbar): [record] loses doneAt and the
+  /// record [nextId] it added is deleted, in one batch.
+  Future<Result<RecordWrite>> undoMarkDone(
+    Pet pet,
+    PetRecord record,
+    String nextId,
+  );
+
   /// The record's photos on this phone, oldest first.
   Future<List<File>> photosFor(String petId, String recordId);
 }
