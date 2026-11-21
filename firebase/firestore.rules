@@ -302,6 +302,17 @@ service cloud.firestore {
           allow delete: if isOwner(uid);
         }
       }
+
+      // M5: in-app "Updates" (report status, later push). Written only by
+      // admin scripts (Admin SDK skips Rules). The owner reads them and may
+      // change only `read` (Master Plan 11 / 15.5).
+      match /notifications/{notificationId} {
+        allow read: if isOwner(uid);
+        allow update: if isOwner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+          && request.resource.data.read is bool;
+        allow create, delete: if false;
+      }
     }
 
     // Everything else (clinics, reports, ...) stays denied.
