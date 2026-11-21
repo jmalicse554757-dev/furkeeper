@@ -12,10 +12,13 @@ import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_firestore.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository_firestore.dart';
+import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
+import 'package:furkeeper/data/repositories/reminder/reminder_repository_local.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_firestore.dart';
 import 'package:furkeeper/data/services/auth_service.dart';
 import 'package:furkeeper/data/services/google_sign_in_service.dart';
+import 'package:furkeeper/data/services/local_notification_service.dart';
 import 'package:furkeeper/data/services/local_prefs_service.dart';
 import 'package:furkeeper/data/services/pet_firestore_service.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
@@ -53,6 +56,10 @@ List<SingleChildWidget> appProviders({
   Provider<RecordPhotoService>(
     create: (context) => context.read<LocalPetPhotoService>(),
   ),
+  // M5: reminders are scheduled on this phone (no server in Phase 1).
+  Provider<LocalNotificationService>(
+    create: (_) => FlutterLocalNotificationService(),
+  ),
   Provider<RecordFirestoreService>(
     create: (_) => FirestoreRecordService(FirebaseFirestore.instance),
   ),
@@ -87,6 +94,21 @@ List<SingleChildWidget> appProviders({
       photos: context.read<RecordPhotoService>(),
       auth: context.read<AuthRepository>(),
     ),
+  ),
+
+  // BR-17–20: keeps the phone's reminders equal to the records, from app
+  // start to sign-out.
+  Provider<ReminderRepository>(
+    lazy: false,
+    create: (context) => ReminderRepositoryLocal(
+      auth: context.read<AuthRepository>(),
+      pets: context.read<PetRepository>(),
+      records: context.read<RecordRepository>(),
+      users: context.read<UserRepository>(),
+      notifications: context.read<LocalNotificationService>(),
+      prefs: context.read<LocalPrefsService>(),
+    )..start(),
+    dispose: (_, repository) => repository.dispose(),
   ),
 
   // App-wide state.
