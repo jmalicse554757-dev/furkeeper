@@ -27,3 +27,19 @@ String givenDateText(DateTime date, DateTime today) {
   }
   return shortDate(date);
 }
+
+const List<String> _weekdays = [
+  'Mon',
+  'Tue',
+  'Wed',
+  'Thu',
+  'Fri',
+  'Sat',
+  'Sun',
+];
+
+/// "Fri".
+String weekdayName(DateTime date) => _weekdays[date.weekday - 1];
+
+/// "Oct 30".
+String monthDay(DateTime date) => '${_months[date.month - 1]} ${date.day}';
