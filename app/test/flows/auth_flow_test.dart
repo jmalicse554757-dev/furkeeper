@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:furkeeper/ui/home/home_screen.dart';
 import 'package:furkeeper/app/config/policy.dart';
 import 'package:furkeeper/data/models/app_user.dart';
 import 'package:furkeeper/data/models/user_profile.dart';
@@ -92,7 +93,7 @@ void main() {
 
     await _tickBothAndSubmit(tester, 'Create account');
 
-    expect(find.text('Screen 5'), findsOneWidget); // Add first pet
+    expect(find.text('Add your first pet'), findsOneWidget);
     expect(find.text(VerifyEmailSheet.title), findsOneWidget);
     expect(
       find.textContaining('ana@example.com', findRichText: true),
@@ -108,7 +109,7 @@ void main() {
 
     await _tap(tester, find.text(VerifyEmailSheet.okLabel));
     expect(find.text(VerifyEmailSheet.title), findsNothing);
-    expect(find.text('Screen 5'), findsOneWidget);
+    expect(find.text('Add your first pet'), findsOneWidget);
   });
 
   testWidgets('email sign-up whose batch failed: the retry sends the '
@@ -128,7 +129,7 @@ void main() {
 
     await _tap(tester, find.text('Create account'));
 
-    expect(find.text('Screen 5'), findsOneWidget);
+    expect(find.text('Add your first pet'), findsOneWidget);
     expect(find.text(VerifyEmailSheet.title), findsOneWidget);
     expect(app.auth.calls['completeProfile'], 1);
     expect(app.auth.calls['resendVerificationEmail'], 1);
@@ -165,7 +166,7 @@ void main() {
 
     await _tickBothAndSubmit(tester, 'Create account');
 
-    expect(find.text('Screen 5'), findsOneWidget);
+    expect(find.text('Add your first pet'), findsOneWidget);
     expect(find.text(VerifyEmailSheet.title), findsNothing);
     expect(app.auth.calls['resendVerificationEmail'], isNull);
     expect(app.users.profileOf('g1')!.name, 'Maria');
@@ -188,7 +189,7 @@ void main() {
     await tester.enterText(_field('Password'), 'secret123');
     await _tap(tester, find.widgetWithText(FilledButton, 'Log in'));
 
-    expect(find.text('Screen 6'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('policy change → Consent (c) → Home (BR-05)', (tester) async {
@@ -213,7 +214,7 @@ void main() {
 
     await _tickBothAndSubmit(tester, 'Accept and continue');
 
-    expect(find.text('Screen 6'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(app.users.profileOf('u1')!.policyVersion, kBasePolicyVersion);
   });
 

@@ -6,17 +6,8 @@ import { ALICE, dbAs, dbSignedOut, seedUser, useTestEnv } from './helpers.mjs';
 
 const t = useTestEnv();
 
+// Pets and records are opened in M3: see pets.test.mjs and records.test.mjs.
 describe('other paths: denied for now', () => {
-  it('owner cannot read users/{uid}/pets yet', async () => {
-    await seedUser(t.env, ALICE);
-    await assertFails(getDoc(doc(dbAs(t.env, ALICE), 'users/alice/pets/p1')));
-  });
-
-  it('owner cannot write users/{uid}/pets yet', async () => {
-    await seedUser(t.env, ALICE);
-    await assertFails(setDoc(doc(dbAs(t.env, ALICE), 'users/alice/pets/p1'), { name: 'Kaido' }));
-  });
-
   it('owner cannot write an unknown subcollection', async () => {
     await seedUser(t.env, ALICE);
     await assertFails(setDoc(doc(dbAs(t.env, ALICE), 'users/alice/anything/x'), { a: 1 }));

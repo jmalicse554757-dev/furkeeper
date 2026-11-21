@@ -7,6 +7,7 @@ import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/router/route_guards.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
+import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/ui/auth/consent_screen.dart';
@@ -19,7 +20,6 @@ import 'package:furkeeper/ui/auth/forgot_password_screen.dart';
 import 'package:furkeeper/ui/auth/log_in_screen.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/auth/sign_up_screen.dart';
-import 'package:furkeeper/ui/auth/verify_email_sheet.dart';
 import 'package:furkeeper/ui/buddy/buddy_playground_screen.dart';
 import 'package:furkeeper/ui/buddy/choose_buddy_screen.dart';
 import 'package:furkeeper/ui/clinics/allow_location_screen.dart';
@@ -36,7 +36,12 @@ import 'package:furkeeper/ui/onboarding/splash_screen.dart';
 import 'package:furkeeper/ui/onboarding/splash_viewmodel.dart';
 import 'package:furkeeper/ui/onboarding/welcome_screen.dart';
 import 'package:furkeeper/ui/onboarding/welcome_viewmodel.dart';
+import 'package:furkeeper/ui/home/home_viewmodel.dart';
 import 'package:furkeeper/ui/pets/add_pet_screen.dart';
+import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
+import 'package:furkeeper/ui/pets/pet_details_viewmodel.dart';
+import 'package:furkeeper/ui/pets/edit_pet_screen.dart';
+import 'package:furkeeper/ui/pets/pet_form_viewmodel.dart';
 import 'package:furkeeper/ui/pets/pet_details_screen.dart';
 import 'package:furkeeper/ui/pets/my_pets_screen.dart';
 import 'package:furkeeper/ui/pets/my_pets_viewmodel.dart';
@@ -110,7 +115,18 @@ GoRouter createAppRouter({
         branches: [
           StatefulShellBranch(
             routes: [
-              _page(AppPaths.home, AppRouteNames.home, const HomeScreen()),
+              GoRoute(
+                path: AppPaths.home,
+                name: AppRouteNames.home,
+                builder: (_, _) => ChangeNotifierProvider(
+                  create: (context) => HomeViewModel(
+                    petRepository: context.read<PetRepository>(),
+                    deleteQueue: context.read<PetDeleteQueue>(),
+                    session: session,
+                  ),
+                  child: const HomeScreen(),
+                ),
+              ),
             ],
           ),
           StatefulShellBranch(
@@ -121,14 +137,23 @@ GoRouter createAppRouter({
                 builder: (_, _) => ChangeNotifierProvider(
                   create: (context) => MyPetsViewModel(
                     petRepository: context.read<PetRepository>(),
+                    deleteQueue: context.read<PetDeleteQueue>(),
+                    session: session,
                   ),
                   child: const MyPetsScreen(),
                 ),
                 routes: [
-                  _page(
-                    AppPaths.petDetails,
-                    AppRouteNames.petDetails,
-                    const PetDetailsScreen(),
+                  GoRoute(
+                    path: AppPaths.petDetails,
+                    name: AppRouteNames.petDetails,
+                    builder: (_, state) => ChangeNotifierProvider(
+                      create: (context) => PetDetailsViewModel(
+                        petId: state.pathParameters[AppRouteParams.petId]!,
+                        petRepository: context.read<PetRepository>(),
+                        deleteQueue: context.read<PetDeleteQueue>(),
+                      ),
+                      child: const PetDetailsScreen(),
+                    ),
                   ),
                 ],
               ),
@@ -231,10 +256,28 @@ GoRouter createAppRouter({
       GoRoute(
         path: AppPaths.addPet,
         name: AppRouteNames.addPet,
-        builder: (_, state) => AddPetScreen(
-          // In `extra`, not the URL: shows once, never in the route log.
-          showVerifyEmail: state.extra is VerifyEmailPrompt,
-        ),
+        builder: (_, state) {
+          // In `extra`, not the URL: only Consent sends it; lost after an
+          // app restart, which gives the normal mode.
+          final Object? extra = state.extra;
+          final bool firstTime = extra is AddPetFirstTime;
+          return ChangeNotifierProvider(
+            create: (context) => PetFormViewModel(
+              petRepository: context.read<PetRepository>(),
+              photos: context.read<PetPhotoService>(),
+              mode: firstTime ? PetFormMode.addFirstTime : PetFormMode.add,
+            ),
+            child: AddPetScreen(
+              showVerifyEmail: extra is AddPetFirstTime && extra.verifyEmail,
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: AppPaths.editPet,
+        name: AppRouteNames.editPet,
+        builder: (_, state) =>
+            EditPetScreen(petId: state.pathParameters[AppRouteParams.petId]!),
       ),
       _page(
         AppPaths.addRecord,

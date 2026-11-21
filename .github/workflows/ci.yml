@@ -30,8 +30,10 @@ jobs:
           flutter-version: 3.47.9
           cache: true
 
+      # Fails if pubspec.lock doesn't match what this Flutter SDK resolves
+      # (e.g. a Dependabot lock made with another SDK), instead of fixing it quietly.
       - name: Get packages
-        run: flutter pub get
+        run: flutter pub get --enforce-lockfile
 
       - name: Generate code
         run: dart run build_runner build

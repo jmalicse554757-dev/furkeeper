@@ -11,12 +11,6 @@ import 'package:furkeeper/ui/core/auth_scaffold.dart';
 import 'package:furkeeper/ui/core/form_bits.dart';
 import 'package:furkeeper/ui/core/primary_button.dart';
 
-/// Route `extra` for Add pet: open the "Verify your email" sheet once.
-/// Only Consent's email sign-up sends it (not Google, not Consent b).
-class VerifyEmailPrompt {
-  const VerifyEmailPrompt();
-}
-
 /// Opens the "Verify your email" sheet. OK, drag-down and Back close it.
 Future<void> showVerifyEmailSheet(BuildContext context, {Duration? cooldown}) {
   final AuthRepository auth = context.read<AuthRepository>();

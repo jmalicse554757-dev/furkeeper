@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:furkeeper/ui/home/home_screen.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository_fake.dart';
@@ -47,12 +48,12 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Your privacy'), findsOneWidget);
-        expect(find.text('Screen 6'), findsNothing);
+        expect(find.byType(HomeScreen), findsNothing);
 
         router.goNamed(AppRouteNames.addPet);
         draft.clear();
         await tester.pumpAndSettle();
-        expect(find.text('Screen 5'), findsOneWidget);
+        expect(find.text('Add a pet'), findsOneWidget); // no extra: normal mode
       });
     }
 
@@ -99,7 +100,7 @@ void main() {
       session.status = SessionStatus.ready;
       await tester.pumpAndSettle();
 
-      expect(find.text('Screen 6'), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
     });
   });
 
@@ -165,12 +166,12 @@ void main() {
         // Profile saved, session ready, verification email still "sending".
         expect(session.status, SessionStatus.ready);
         expect(find.text('Your privacy'), findsOneWidget);
-        expect(find.text('Screen 6'), findsNothing);
+        expect(find.byType(HomeScreen), findsNothing);
 
         auth.gateAfterProfile!.complete();
         await tester.pumpAndSettle();
 
-        expect(find.text('Screen 5'), findsOneWidget);
+        expect(find.text('Add your first pet'), findsOneWidget);
         expect(find.text(VerifyEmailSheet.title), findsOneWidget);
         expect(draft.hasDraft, isFalse);
         expect(draft.finishing, isFalse);

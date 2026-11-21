@@ -60,6 +60,12 @@ describe('users: create (BR-02)', () => {
     await assertFails(signUpBatch(dbAs(t.env, ALICE), ALICE, { role: 'admin' }));
   });
 
+  it('denies petCount or lastPetId at sign-up (a new user has no pets, BR-07)', async () => {
+    await assertFails(signUpBatch(dbAs(t.env, ALICE), ALICE, { petCount: 0 }));
+    await assertFails(signUpBatch(dbAs(t.env, ALICE), ALICE, { petCount: 20 }));
+    await assertFails(signUpBatch(dbAs(t.env, ALICE), ALICE, { lastPetId: 'Pet1aaaaaaaaaaaaaaaa' }));
+  });
+
   it('denies an admin field', async () => {
     await assertFails(signUpBatch(dbAs(t.env, ALICE), ALICE, { admin: true }));
   });

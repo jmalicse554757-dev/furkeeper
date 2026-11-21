@@ -14,7 +14,10 @@ abstract final class AppColors {
   static const Color veryLightTeal = Color(0xFFF0FDFA);
   static const Color cardGray = Color(0xFFF5F6F7);
   static const Color ink = Color(0xFF111827);
-  static const Color gray = Color(0xFF6B7280);
+
+  /// Secondary text (and gray icons). #4B5563 since Nov 17: #6B7280 was
+  /// 4.47:1 on #F5F6F7, below WCAG AA 4.5:1 (now about 7:1).
+  static const Color gray = Color(0xFF4B5563);
 
   /// Due soon.
   static const Color amber = Color(0xFFB45309);
@@ -38,6 +41,13 @@ abstract final class AppColors {
 
   /// Divider lines ("or").
   static const Color divider = Color(0xFFE5E7EB);
+
+  /// Sex toggle, selected (Joshua, Nov 17; a prototype difference).
+  /// Text and icon on their background: ≥ 4.5:1.
+  static const Color maleTint = Color(0xFFDBEAFE);
+  static const Color maleText = Color(0xFF1D4ED8);
+  static const Color femaleTint = Color(0xFFFCE7F3);
+  static const Color femaleText = Color(0xFFBE185D);
 
   /// Google sign-in button, Light theme (Google branding guidelines).
   static const Color googleStroke = Color(0xFF747775);

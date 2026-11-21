@@ -33,6 +33,7 @@ const Set<String> _appScreens = {
   AppPaths.vets,
   AppPaths.profile,
   AppPaths.addPet,
+  '/edit-pet/demo',
   AppPaths.addRecord,
 };
 
@@ -68,8 +69,8 @@ void main() {
   test('the table covers every routed screen', () {
     final List<String> locations = _allLocations();
     // 28 routed prototype screens (32 minus 4 state widgets), My pets,
-    // Theme preview, the gallery, Terms and Privacy Policy.
-    expect(locations, hasLength(28 + 5));
+    // Edit pet, Theme preview, the gallery, Terms and Privacy Policy.
+    expect(locations, hasLength(28 + 6));
     expect(
       locations,
       containsAll(<String>[..._appScreens, ...alwaysOpenPaths]),

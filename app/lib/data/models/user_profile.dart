@@ -16,5 +16,9 @@ abstract class UserProfile with _$UserProfile {
     DateTime? createdAt,
     required String policyVersion,
     @Default(UserSettings()) UserSettings settings,
+
+    /// BR-07 pet counter from the user doc (missing = 0). From the cache it
+    /// tells "no pets" apart from "not loaded yet" when offline.
+    @Default(0) int petCount,
   }) = _UserProfile;
 }

@@ -20,7 +20,7 @@ class ThemePreviewScreen extends StatelessWidget {
     ('Very light teal', '#F0FDFA', AppColors.veryLightTeal),
     ('Card gray', '#F5F6F7', AppColors.cardGray),
     ('Ink', '#111827', AppColors.ink),
-    ('Gray', '#6B7280', AppColors.gray),
+    ('Gray (secondary text)', '#4B5563', AppColors.gray),
     ('Amber', '#B45309', AppColors.amber),
     ('Red', '#B91C1C', AppColors.red),
   ];

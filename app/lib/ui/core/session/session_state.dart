@@ -20,4 +20,10 @@ abstract interface class SessionState implements Listenable {
   /// A profile exists. With needsConsent: true = new policy version (BR-05),
   /// false = no consent yet (new Google user, or a failed sign-up batch).
   bool get hasProfile;
+
+  /// The profile's pet counter (BR-07), or null without a profile.
+  int? get petCount;
+
+  /// The profile name (for the Home greeting), or null without a profile.
+  String? get profileName;
 }

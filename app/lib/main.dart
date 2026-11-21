@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +10,7 @@ import 'package:furkeeper/app/router/app_router.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
+import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 
 /// Shared startup. Each flavor has its own entry file, such as main_dev.dart,
 /// that does its setup and then calls this with its providers.
@@ -32,12 +35,23 @@ class _FurKeeperAppState extends State<FurKeeperApp> {
 
   String? _loggedPath;
 
+  /// The root messenger: messages that outlive a page (a pet delete that
+  /// failed after its undo window).
+  final GlobalKey<ScaffoldMessengerState> _messenger =
+      GlobalKey<ScaffoldMessengerState>();
+  StreamSubscription<PetDeleteFailure>? _deleteFailures;
+
   @override
   void initState() {
     super.initState();
     // go_router's own diagnostics go to DevTools; this puts the path in the
     // `flutter run` console too. Paths hold no user data (debug only).
     if (kDebugMode) _router.routerDelegate.addListener(_logRoute);
+    _deleteFailures = context.read<PetDeleteQueue>().failures.listen(
+      (PetDeleteFailure failure) => _messenger.currentState?.showSnackBar(
+        SnackBar(content: Text(failure.message)),
+      ),
+    );
   }
 
   void _logRoute() {
@@ -53,6 +67,7 @@ class _FurKeeperAppState extends State<FurKeeperApp> {
   @override
   void dispose() {
     if (kDebugMode) _router.routerDelegate.removeListener(_logRoute);
+    _deleteFailures?.cancel();
     _router.dispose();
     super.dispose();
   }
@@ -63,6 +78,7 @@ class _FurKeeperAppState extends State<FurKeeperApp> {
       title: 'FurKeeper',
       theme: AppTheme.light,
       routerConfig: _router,
+      scaffoldMessengerKey: _messenger,
     );
   }
 }

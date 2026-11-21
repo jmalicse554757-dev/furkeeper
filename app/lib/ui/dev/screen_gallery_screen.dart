@@ -9,7 +9,10 @@ import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/ui/clinics/empty_clinics_view.dart';
 import 'package:furkeeper/ui/home/loading_skeleton_view.dart';
 import 'package:furkeeper/ui/offline/no_internet_view.dart';
-import 'package:furkeeper/ui/pets/empty_pets_view.dart';
+import 'package:furkeeper/ui/pets/no_pets_view.dart';
+
+/// Gallery state views have no real actions.
+void _noop() {}
 
 const Map<String, String> _petParams = {AppRouteParams.petId: 'demo'};
 const Map<String, String> _recordParams = {
@@ -74,7 +77,11 @@ const List<GalleryEntry> galleryScreens = [
     AppRouteNames.allowNotifications,
   ),
   GalleryEntry.route(16, 'Allow location', AppRouteNames.allowLocation),
-  GalleryEntry.state(17, 'Empty: no pets yet', EmptyPetsView()),
+  GalleryEntry.state(
+    17,
+    'Empty: no pets yet',
+    NoPetsView(onAddPet: _noop, onOpenGuide: _noop),
+  ),
   GalleryEntry.state(18, 'Empty: no clinics found', EmptyClinicsView()),
   GalleryEntry.state(19, 'Loading skeleton', LoadingSkeletonView()),
   GalleryEntry.route(20, 'Choose your Buddy', AppRouteNames.chooseBuddy),
@@ -114,6 +121,13 @@ const List<GalleryEntry> galleryScreens = [
 /// Pages that aren't one of the 32 prototype screens.
 const List<GalleryEntry> galleryExtras = [
   GalleryEntry.route(null, 'My pets', AppRouteNames.pets, inTabs: true),
+  // The demo id isn't a real pet: shows the "no longer here" state.
+  GalleryEntry.route(
+    null,
+    'Edit pet',
+    AppRouteNames.editPet,
+    params: _petParams,
+  ),
   GalleryEntry.route(null, 'Theme preview', AppRouteNames.themePreview),
   GalleryEntry.route(null, 'Terms', AppRouteNames.legalTerms),
   GalleryEntry.route(null, 'Privacy Policy', AppRouteNames.legalPrivacy),

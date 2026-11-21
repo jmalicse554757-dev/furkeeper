@@ -81,6 +81,12 @@ class SessionViewModel extends ChangeNotifier implements SessionState {
   @override
   bool get hasProfile => profile != null;
 
+  @override
+  int? get petCount => profile?.petCount;
+
+  @override
+  String? get profileName => profile?.name;
+
   /// BR-04: checked before sharing a PDF or downloading data (Week 8).
   bool get emailVerified => _user?.emailVerified ?? false;
 

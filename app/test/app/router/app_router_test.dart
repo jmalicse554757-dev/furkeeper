@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:furkeeper/ui/home/home_screen.dart';
 import 'package:furkeeper/app/router/app_router.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/router/route_guards.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
+import 'package:furkeeper/ui/core/app_shell.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/dev/screen_gallery_screen.dart';
 
@@ -19,6 +21,11 @@ const Map<int, String> _builtScreenText = {
   2: "Your pet's vet booklet, now in your pocket",
   3: 'Create your account',
   4: 'Your privacy',
+  5: 'Add a pet', // the gallery opens the normal mode
+  6: 'Mochi is waiting for a friend', // pumpApp has no pets
+  7: 'This pet is no longer here.', // the gallery's demo id
+  17: 'Mochi is waiting for a friend',
+  19: "Mochi is fetching your pets' records…",
   13: 'Welcome back',
   14: 'Forgot password?',
 };
@@ -59,7 +66,7 @@ GoRouter createAppRouterForPaths() {
 
 Future<void> _tapTab(WidgetTester tester, String label) async {
   await tester.tap(
-    find.descendant(of: find.byType(NavigationBar), matching: find.text(label)),
+    find.descendant(of: find.byType(AppTabBar), matching: find.text(label)),
   );
   await tester.pumpAndSettle();
 }
@@ -88,14 +95,17 @@ void main() {
         router.go(location);
         await tester.pump();
 
-        // Checked on the first frame: the Splash moves on by itself.
+        // Checked on the first frame (the Splash moves on by itself), or
+        // once settled for screens that load their data first.
         final String? builtText = _builtScreenText[entry.number];
-        if (builtText != null) {
-          expect(find.text(builtText), findsWidgets);
-        }
+        final bool shownAtOnce =
+            builtText != null && find.text(builtText).evaluate().isNotEmpty;
 
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+        if (builtText != null && !shownAtOnce) {
+          expect(find.text(builtText), findsWidgets);
+        }
         if (builtText == null) {
           expect(find.text(entry.name), findsWidgets);
           if (entry.number != null) {
@@ -121,19 +131,23 @@ void main() {
         );
 
         expect(tester.takeException(), isNull);
-        expect(find.text('Screen ${entry.number}'), findsOneWidget);
+        final String? builtText = _builtScreenText[entry.number];
+        expect(
+          find.text(builtText ?? 'Screen ${entry.number}'),
+          findsOneWidget,
+        );
       });
     }
   });
 
   testWidgets('the tabs switch', (tester) async {
     await _pumpApp(tester);
-    expect(find.text('Screen 6'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
 
     await _tapTab(tester, 'Pets');
-    expect(find.text('Bantay'), findsOneWidget);
-    expect(find.text('Muning'), findsOneWidget);
-    expect(find.text('Screen 6'), findsNothing);
+    expect(find.text('My pets'), findsOneWidget);
+    expect(find.text('Mochi is waiting for a friend'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsNothing);
 
     await _tapTab(tester, 'Vets');
     expect(find.text('Screen 9'), findsOneWidget);
@@ -142,7 +156,7 @@ void main() {
     expect(find.text('Screen 11'), findsOneWidget);
 
     await _tapTab(tester, 'Home');
-    expect(find.text('Screen 6'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('a tab keeps its place after switching away', (tester) async {
@@ -150,11 +164,11 @@ void main() {
 
     router.go('${AppPaths.pets}/demo');
     await tester.pumpAndSettle();
-    expect(find.text('Screen 7'), findsOneWidget);
+    expect(find.text('This pet is no longer here.'), findsOneWidget);
 
     await _tapTab(tester, 'Home');
     await _tapTab(tester, 'Pets');
-    expect(find.text('Screen 7'), findsOneWidget);
+    expect(find.text('This pet is no longer here.'), findsOneWidget);
   });
 
   test('the gallery lists screens 1 to 32 in order', () {
@@ -248,7 +262,7 @@ void main() {
 
     session.status = SessionStatus.ready;
     await tester.pumpAndSettle();
-    expect(find.text('Screen 6'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
   });
 
   testWidgets('signed out on Consent: clearing the draft sends to Log in', (

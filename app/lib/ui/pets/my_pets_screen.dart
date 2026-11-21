@@ -1,63 +1,317 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'package:furkeeper/app/router/app_routes.dart';
+import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/data/models/pet.dart';
-import 'package:furkeeper/ui/core/app_card.dart';
+import 'package:furkeeper/data/models/sex.dart';
+import 'package:furkeeper/ui/core/app_background.dart';
+import 'package:furkeeper/ui/core/pet_avatar.dart';
 import 'package:furkeeper/ui/core/secondary_button.dart';
 import 'package:furkeeper/ui/home/loading_skeleton_view.dart';
-import 'package:furkeeper/ui/pets/empty_pets_view.dart';
 import 'package:furkeeper/ui/pets/my_pets_viewmodel.dart';
+import 'package:furkeeper/ui/pets/no_pets_view.dart';
+import 'package:furkeeper/utils/pet_summary.dart';
 
-/// The Pets tab. Not in the prototype; the tab needs a list of pets.
+/// My pets (screen 33, prototype v2 page 7): the Pets tab.
 class MyPetsScreen extends StatelessWidget {
   const MyPetsScreen({super.key});
+
+  /// The page color behind the white cards.
+  static const Color pageColor = Color(0xFFF6F7F8);
+
+  static void _addPet(BuildContext context, MyPetsViewModel viewModel) {
+    if (!viewModel.canAdd) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text(MyPetsViewModel.limitMessage)),
+        );
+      return;
+    }
+    context.pushNamed(AppRouteNames.addPet);
+  }
+
+  static Widget _card(BuildContext context, Pet pet) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.s16),
+    child: MyPetCard(
+      pet: pet,
+      onTap: () => context.goNamed(
+        AppRouteNames.petDetails,
+        pathParameters: {AppRouteParams.petId: pet.id},
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final MyPetsViewModel viewModel = context.read<MyPetsViewModel>();
-
     return Scaffold(
-      appBar: AppBar(title: const Text('My pets')),
-      body: ListenableBuilder(
-        listenable: viewModel.load,
-        builder: (context, _) {
-          if (viewModel.load.running) return const LoadingSkeletonView();
-          if (viewModel.load.error) {
-            return _LoadError(onRetry: viewModel.load.execute);
-          }
-          if (viewModel.pets.isEmpty) return const EmptyPetsView();
-          return _PetList(pets: viewModel.pets);
-        },
+      body: AppBackground(
+        page: pageColor,
+        child: SafeArea(
+          bottom: false,
+          child: ListenableBuilder(
+            listenable: viewModel,
+            builder: (context, _) {
+              if (viewModel.loading) {
+                return const LoadingSkeletonView(
+                  layout: SkeletonLayout.list,
+                  background: false,
+                );
+              }
+              if (viewModel.error != null) {
+                return _LoadError(onRetry: viewModel.retry);
+              }
+              final List<Pet> pets = viewModel.pets;
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.gutter,
+                  AppSpacing.s24,
+                  AppSpacing.gutter,
+                  AppSpacing.s32,
+                ),
+                children: [
+                  _Header(
+                    countText: pets.isEmpty ? null : viewModel.countText,
+                    onAdd: () => _addPet(context, viewModel),
+                  ),
+                  const SizedBox(height: AppSpacing.s24),
+                  if (pets.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.s48),
+                      child: NoPetsView(
+                        onAddPet: () => _addPet(context, viewModel),
+                        onOpenGuide: () =>
+                            context.pushNamed(AppRouteNames.guide),
+                      ),
+                    )
+                  else ...[
+                    for (final Pet pet in pets.where((p) => !p.passedAway))
+                      _card(context, pet),
+                    if (pets.any((p) => p.passedAway)) ...[
+                      const SizedBox(height: AppSpacing.s8),
+                      const MemorialHeading(),
+                      const SizedBox(height: AppSpacing.s16),
+                      for (final Pet pet in pets.where((p) => p.passedAway))
+                        _card(context, pet),
+                    ],
+                  ],
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }
 }
 
-class _PetList extends StatelessWidget {
-  const _PetList({required this.pets});
+class _Header extends StatelessWidget {
+  const _Header({required this.countText, required this.onAdd});
 
-  final List<Pet> pets;
+  final String? countText;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
-    return ListView.separated(
-      padding: const EdgeInsets.all(AppSpacing.gutter),
-      itemCount: pets.length,
-      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.s16),
-      itemBuilder: (context, index) {
-        final Pet pet = pets[index];
-        return AppCard(
+    final String? count = countText;
+    return Row(
+      children: [
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(pet.name, style: AppTextStyles.title),
-              Text(pet.species, style: AppTextStyles.bodySmall),
+              Semantics(
+                header: true,
+                child: Text(
+                  'My pets',
+                  style: AppTextStyles.display.copyWith(fontSize: 28),
+                ),
+              ),
+              if (count != null)
+                Text(
+                  count,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    fontSize: 13,
+                    color: AppColors.gray,
+                  ),
+                ),
             ],
           ),
-        );
-      },
+        ),
+        // "+ Add" pill: Teal 700, ~40 px (44 px tap area).
+        FilledButton.icon(
+          onPressed: onAdd,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 40),
+            fixedSize: const Size.fromHeight(40),
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            tapTargetSize: MaterialTapTargetSize.padded,
+            textStyle: AppTextStyles.button.copyWith(fontSize: 15),
+          ),
+          icon: const Icon(Icons.add_rounded, size: 20),
+          label: const Text('Add'),
+        ),
+      ],
+    );
+  }
+}
+
+/// "In loving memory" above the memorial pets (BR-10): a small coral heart,
+/// 15/700 secondary text. The list adds the gap above it.
+class MemorialHeading extends StatelessWidget {
+  const MemorialHeading({super.key});
+
+  static const String text = 'In loving memory';
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      header: true,
+      child: Row(
+        children: [
+          const ExcludeSemantics(
+            child: Icon(
+              Icons.favorite_rounded,
+              size: 16,
+              color: AppColors.coral,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            text,
+            style: AppTextStyles.body.copyWith(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: AppColors.gray,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One pet on My pets: the photo tile with a white details card overlapping
+/// it on the right. The whole card is one tap target.
+class MyPetCard extends StatelessWidget {
+  const MyPetCard({super.key, required this.pet, required this.onTap});
+
+  final Pet pet;
+  final VoidCallback onTap;
+
+  /// How far the card reaches over the tile.
+  static const double overlap = 15;
+
+  static const List<BoxShadow> shadow = [
+    BoxShadow(color: Color(0x0D111827), blurRadius: 2, offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x0F111827), blurRadius: 20, offset: Offset(0, 8)),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final String? ageWeight = ageWeightLine(pet, DateTime.now());
+    final TextStyle line = AppTextStyles.bodySmall.copyWith(
+      color: AppColors.gray,
+      fontWeight: FontWeight.w500,
+    );
+    final Widget details = Container(
+      constraints: const BoxConstraints(minHeight: PetTile.height - 20),
+      padding: const EdgeInsets.fromLTRB(20, 14, 16, 12),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: shadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  pet.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.title.copyWith(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ),
+              if (pet.sex case final Sex sex)
+                Icon(
+                  sex == Sex.male ? Icons.male : Icons.female,
+                  size: 22,
+                  color: sex == Sex.male
+                      ? AppColors.maleText
+                      : AppColors.femaleText,
+                ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            speciesBreedLine(pet),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: line,
+          ),
+          if (pet.passedAway)
+            Text(
+              'Forever loved',
+              style: line.copyWith(fontSize: 13, fontWeight: FontWeight.w500),
+            )
+          else if (ageWeight != null)
+            Text(ageWeight, style: line),
+          // The status chip ("Deworming due Fri" / "All up to date") comes
+          // with M4's due dates.
+          const SizedBox(height: 6),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'View details',
+                style: AppTextStyles.bodySmall.copyWith(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.teal700,
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: AppColors.teal700,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    return Semantics(
+      button: true,
+      label: petCardLabel(pet),
+      onTap: onTap,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Stack(
+          alignment: Alignment.centerLeft,
+          children: [
+            PetTile(pet: pet),
+            Padding(
+              padding: const EdgeInsets.only(left: PetTile.width - overlap),
+              child: SizedBox(width: double.infinity, child: details),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

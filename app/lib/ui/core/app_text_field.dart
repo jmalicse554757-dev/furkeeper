@@ -12,6 +12,8 @@ class AppTextField extends StatefulWidget {
   const AppTextField({
     super.key,
     required this.label,
+    this.labelSuffix,
+    this.smallLabel = false,
     required this.controller,
     this.hint,
     this.helper,
@@ -25,9 +27,17 @@ class AppTextField extends StatefulWidget {
     this.onSubmitted,
     this.onChanged,
     this.enabled = true,
+    this.minHeight = 52,
+    this.maxLines = 1,
   });
 
   final String label;
+
+  /// Gray text after the label, e.g. "(optional)".
+  final String? labelSuffix;
+
+  /// A 13/500 secondary label (Mother / Father).
+  final bool smallLabel;
   final TextEditingController controller;
   final String? hint;
   final String? helper;
@@ -44,6 +54,12 @@ class AppTextField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final ValueChanged<String>? onChanged;
   final bool enabled;
+
+  /// The input's height (52 px; the pet form's parent fields use 46).
+  final double minHeight;
+
+  /// More than 1 grows the field for longer text (e.g. allergies).
+  final int maxLines;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -69,17 +85,17 @@ class _AppTextFieldState extends State<AppTextField> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ExcludeSemantics(
-          child: Text(
+          child: FieldLabel(
             widget.label,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.fieldLabel,
-              fontWeight: FontWeight.w600,
-            ),
+            suffix: widget.labelSuffix,
+            small: widget.smallLabel,
           ),
         ),
         const SizedBox(height: AppSpacing.s8),
         Semantics(
-          label: widget.label,
+          label: widget.labelSuffix == null
+              ? widget.label
+              : '${widget.label} ${widget.labelSuffix}',
           child: TextField(
             controller: widget.controller,
             enabled: widget.enabled,
@@ -92,6 +108,8 @@ class _AppTextFieldState extends State<AppTextField> {
             textCapitalization: widget.textCapitalization,
             onSubmitted: widget.onSubmitted,
             onChanged: widget.onChanged,
+            minLines: 1,
+            maxLines: widget.obscure ? 1 : widget.maxLines,
             inputFormatters: [
               if (maxUnits != null) Utf16LengthLimitingFormatter(maxUnits),
             ],
@@ -111,10 +129,10 @@ class _AppTextFieldState extends State<AppTextField> {
               ),
               filled: true,
               fillColor: AppColors.cardGray,
-              constraints: const BoxConstraints(minHeight: 52),
-              contentPadding: const EdgeInsets.symmetric(
+              constraints: BoxConstraints(minHeight: widget.minHeight),
+              contentPadding: EdgeInsets.symmetric(
                 horizontal: AppSpacing.s16,
-                vertical: 14,
+                vertical: (widget.minHeight - 24) / 2,
               ),
               border: _border(AppColors.cardGray, 0),
               enabledBorder: _border(AppColors.cardGray, 0),
@@ -134,6 +152,7 @@ class _AppTextFieldState extends State<AppTextField> {
     return Semantics(
       button: true,
       label: _hidden ? 'Show password' : 'Hide password',
+      onTap: () => setState(() => _hidden = !_hidden),
       excludeSemantics: true,
       child: TextButton(
         onPressed: () => setState(() => _hidden = !_hidden),
@@ -149,6 +168,47 @@ class _AppTextFieldState extends State<AppTextField> {
         ),
         child: Text(_hidden ? 'Show' : 'Hide'),
       ),
+    );
+  }
+}
+
+/// A form label: 14/600 #374151, with an optional [suffix] such as
+/// "(optional)" in secondary gray 500 (prototype v2).
+class FieldLabel extends StatelessWidget {
+  const FieldLabel(this.text, {super.key, this.suffix, this.small = false});
+
+  final String text;
+  final String? suffix;
+
+  /// A sub-label (Mother / Father, pages 5 and 9): 13/500 secondary.
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextStyle style = small
+        ? AppTextStyles.bodySmall.copyWith(
+            fontSize: 13,
+            color: AppColors.gray,
+            fontWeight: FontWeight.w500,
+          )
+        : AppTextStyles.bodySmall.copyWith(
+            color: AppColors.fieldLabel,
+            fontWeight: FontWeight.w600,
+          );
+    final String? extra = suffix;
+    if (extra == null) return Text(text, style: style);
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.end,
+      children: [
+        Text(text, style: style),
+        Text(
+          ' $extra',
+          style: style.copyWith(
+            color: AppColors.gray,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
     );
   }
 }

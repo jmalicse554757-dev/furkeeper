@@ -1,20 +1,75 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-part 'pet.freezed.dart';
-part 'pet.g.dart';
+import 'package:furkeeper/data/models/sex.dart';
+import 'package:furkeeper/data/models/species.dart';
 
-/// A pet, from `users/{uid}/pets/{petId}` (Master Plan section 11).
-@freezed
+part 'pet.freezed.dart';
+
+/// A pet, from `users/{uid}/pets/{petId}` (Master Plan section 11, BR-08).
+///
+/// The photo isn't here: in Phase 1 it lives on the phone as
+/// `pets/{id}.jpg` (Decisions: no photoPath in Firestore).
+///
+/// No generated toString, so an accidental print never shows the pet's
+/// name or health notes (Master Plan 15.7).
+@Freezed(toStringOverride: false)
 abstract class Pet with _$Pet {
   const factory Pet({
-    /// The Firestore document ID.
+    /// The Firestore document ID (a random 20-character auto-id).
     required String id,
     required String name,
+    required Species species,
+    String? breed,
+    String? motherBreed,
+    String? fatherBreed,
+    Sex? sex,
 
-    /// One of the species values in Master Plan section 12.2.
-    required String species,
+    /// A date only, at local midnight. Null = unknown (age hidden).
     DateTime? birthday,
+    double? weightKg,
+
+    /// "Allergies and conditions", set on Edit pet.
+    String? allergies,
+    @Default(false) bool passedAway,
+    DateTime? passedAwayAt,
+
+    /// Server times; an estimate while the write is still pending.
+    DateTime? createdAt,
+    DateTime? updatedAt,
   }) = _Pet;
 
-  factory Pet.fromJson(Map<String, Object?> json) => _$PetFromJson(json);
+  const Pet._();
+
+  /// "Not sure" on the form = both parents' breeds unknown.
+  bool get parentsUnknown => motherBreed == null && fatherBreed == null;
+}
+
+/// What the Add pet / Edit pet form saves. Empty optional values are null
+/// (a cleared field is removed from Firestore, never saved as "").
+@Freezed(toStringOverride: false)
+abstract class PetDraft with _$PetDraft {
+  const factory PetDraft({
+    required String name,
+    required Species species,
+    String? breed,
+    String? motherBreed,
+    String? fatherBreed,
+    Sex? sex,
+    DateTime? birthday,
+    double? weightKg,
+    String? allergies,
+  }) = _PetDraft;
+
+  /// The form's starting values for Edit pet.
+  factory PetDraft.fromPet(Pet pet) => PetDraft(
+    name: pet.name,
+    species: pet.species,
+    breed: pet.breed,
+    motherBreed: pet.motherBreed,
+    fatherBreed: pet.fatherBreed,
+    sex: pet.sex,
+    birthday: pet.birthday,
+    weightKg: pet.weightKg,
+    allergies: pet.allergies,
+  );
 }

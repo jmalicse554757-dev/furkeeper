@@ -8,10 +8,18 @@ class FakeSession extends ChangeNotifier implements SessionState {
     this._status = SessionStatus.ready,
     this._onboardingSeen = true,
     this.hasProfile = false,
+    this.petCount,
+    this.profileName,
   });
 
   @override
   bool hasProfile;
+
+  @override
+  int? petCount;
+
+  @override
+  String? profileName;
 
   SessionStatus _status;
   bool _onboardingSeen;
