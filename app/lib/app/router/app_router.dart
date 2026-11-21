@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/router/route_guards.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
+import 'package:furkeeper/data/models/record_type.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
@@ -279,10 +280,17 @@ GoRouter createAppRouter({
         builder: (_, state) =>
             EditPetScreen(petId: state.pathParameters[AppRouteParams.petId]!),
       ),
-      _page(
-        AppPaths.addRecord,
-        AppRouteNames.addRecord,
-        const AddRecordScreen(),
+      GoRoute(
+        path: AppPaths.addRecord,
+        name: AppRouteNames.addRecord,
+        builder: (_, state) {
+          final Map<String, String> query = state.uri.queryParameters;
+          return AddRecordScreen(
+            petId: query[AppRouteParams.petQuery],
+            recordId: query[AppRouteParams.recordQuery],
+            initialType: RecordType.fromWire(query[AppRouteParams.typeQuery]),
+          );
+        },
       ),
       _page(
         AppPaths.recordDetails,

@@ -87,6 +87,12 @@ abstract final class AppRouteNames {
 abstract final class AppRouteParams {
   static const String petId = 'petId';
   static const String recordId = 'recordId';
+
+  /// Add record's query: `?pet=<id>&record=<id>&type=<wire>` (random ids,
+  /// never names; kept after an app restart, unlike `extra`).
+  static const String petQuery = 'pet';
+  static const String recordQuery = 'record';
+  static const String typeQuery = 'type';
   static const String clinicId = 'clinicId';
   static const String articleId = 'articleId';
 }
