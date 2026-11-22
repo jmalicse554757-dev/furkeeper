@@ -39,13 +39,37 @@ class FakeLocalNotificationService implements LocalNotificationService {
     return grant;
   }
 
+  /// Shown right now (showNow), by id.
+  final Map<int, String> shown = {};
+
   @override
   Future<void> replaceAll(List<ScheduledNotice> notices) async {
     _call('replaceAll');
-    scheduled
-      ..clear()
-      ..addEntries(notices.map((n) => MapEntry(n.id, n)));
+    final Set<int> keep = {for (final ScheduledNotice n in notices) n.id};
+    scheduled.removeWhere(
+      (id, _) => !keep.contains(id) && !reservedIds.contains(id),
+    );
+    scheduled.addEntries(notices.map((n) => MapEntry(n.id, n)));
   }
+
+  @override
+  Future<void> schedule(ScheduledNotice notice) async {
+    _call('schedule');
+    scheduled[notice.id] = notice;
+  }
+
+  @override
+  Future<void> showNow({
+    required int id,
+    required String title,
+    required String body,
+  }) async {
+    _call('showNow');
+    if (isEnabled) shown[id] = title;
+  }
+
+  @override
+  Future<int> pendingCount() async => scheduled.length;
 
   @override
   Future<void> cancelAll() async {

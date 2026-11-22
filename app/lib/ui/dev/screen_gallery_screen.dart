@@ -140,6 +140,21 @@ const String debugSignOutLabel = 'Sign out (debug)';
 /// Label of the debug test-reminder tile (M5 smoke check).
 const String debugTestReminderLabel = 'Send a test reminder in 1 minute';
 
+/// Label of the debug "show now" tile.
+const String debugShowNowLabel = 'Show a test notification now';
+
+/// The snackbar after a debug test.
+String testNoticeText(TestNotice result, {required bool now}) {
+  if (!result.allowed) {
+    return 'Notifications are off for this app. Turn them on in Android '
+        'settings, then try again.';
+  }
+  return now
+      ? 'Test notification sent. Check the notification shade.'
+      : 'Test reminder set for 1 minute (${result.waiting} waiting on this '
+            'phone). Android may show it a few minutes late.';
+}
+
 /// Debug-only list of every screen, so each one can be opened by hand.
 class ScreenGalleryScreen extends StatelessWidget {
   const ScreenGalleryScreen({super.key});
@@ -172,7 +187,7 @@ class ScreenGalleryScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Screen gallery')),
       body: ListView.builder(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
-        itemCount: entries.length + 2,
+        itemCount: entries.length + 3,
         itemBuilder: (context, index) {
           // Debug only (this screen is compiled out of release builds; CI
           // checks the text is gone). Real sign-out comes with Profile.
@@ -186,30 +201,39 @@ class ScreenGalleryScreen extends StatelessWidget {
               onTap: () => context.read<AuthRepository>().signOut(),
             );
           }
-          if (index == 1) {
+          if (index == 1 || index == 2) {
+            final bool now = index == 2;
             return ListTile(
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.gutter,
               ),
-              leading: const Icon(Icons.notifications_active_outlined),
-              title: const Text(debugTestReminderLabel),
-              subtitle: const Text('Lock the phone and wait'),
+              leading: Icon(
+                now
+                    ? Icons.notification_add_outlined
+                    : Icons.notifications_active_outlined,
+              ),
+              title: Text(now ? debugShowNowLabel : debugTestReminderLabel),
+              subtitle: Text(
+                now ? 'Should appear at once' : 'Lock the phone and wait',
+              ),
               onTap: () async {
                 final ScaffoldMessengerState messenger = ScaffoldMessenger.of(
                   context,
                 );
-                await context.read<ReminderRepository>().sendTestReminder(
-                  const Duration(minutes: 1),
-                );
+                final ReminderRepository reminders = context
+                    .read<ReminderRepository>();
+                final TestNotice result = now
+                    ? await reminders.showTestNow()
+                    : await reminders.sendTestReminder(
+                        const Duration(minutes: 1),
+                      );
                 messenger.showSnackBar(
-                  const SnackBar(
-                    content: Text('Test reminder set for 1 minute.'),
-                  ),
+                  SnackBar(content: Text(testNoticeText(result, now: now))),
                 );
               },
             );
           }
-          final GalleryEntry entry = entries[index - 2];
+          final GalleryEntry entry = entries[index - 3];
           return ListTile(
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.gutter,

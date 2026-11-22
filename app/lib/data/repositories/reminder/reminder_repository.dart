@@ -18,6 +18,15 @@ class ReminderTap {
   }
 }
 
+/// What a debug test did: allowed = the phone may show notifications;
+/// waiting = reminders now scheduled on the phone (planned + test).
+class TestNotice {
+  const TestNotice({required this.allowed, this.waiting = 0});
+
+  final bool allowed;
+  final int waiting;
+}
+
 /// Keeps the reminders on this phone equal to the plan (BR-17–20): every
 /// change to the user, living pets, records or `users.settings` schedules
 /// again at once (BR-19); memorial pets get none (BR-10); sign-out cancels
@@ -42,8 +51,13 @@ abstract class ReminderRepository {
   Future<bool> explainerShown();
   Future<void> markExplainerShown();
 
-  /// Debug builds: one test reminder after [delay] (smoke check).
-  Future<void> sendTestReminder(Duration delay);
+  /// Debug builds: one test reminder after [delay] (smoke check). Asks for
+  /// permission first when needed; never touches the planned reminders.
+  Future<TestNotice> sendTestReminder(Duration delay);
+
+  /// Debug builds: a test notification right now (tells "can't show" apart
+  /// from "scheduled late").
+  Future<TestNotice> showTestNow();
 
   void dispose();
 }

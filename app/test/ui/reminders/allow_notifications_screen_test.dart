@@ -106,4 +106,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
   });
+
+  testWidgets('smoke fix: an existing user with pets sees it once on Home', (
+    tester,
+  ) async {
+    final ReminderRepositoryFake reminders = ReminderRepositoryFake();
+    await pumpApp(
+      tester,
+      reminderRepository: reminders,
+      petRepository: PetRepositoryFake(
+        pets: [
+          Pet(
+            id: 'Pet1aaaaaaaaaaaaaaaa',
+            name: 'Bantay',
+            species: Species.dog,
+            createdAt: DateTime(2026, 1, 1),
+          ),
+        ],
+      ),
+    );
+    expect(find.byType(AllowNotificationsScreen), findsOneWidget);
+    await tester.tap(find.text(AllowNotificationsScreen.laterLabel));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(AllowNotificationsScreen), findsNothing);
+  });
+
+  testWidgets('already shown, or no living pets: Home only', (tester) async {
+    await pumpApp(
+      tester,
+      reminderRepository: ReminderRepositoryFake(),
+      petRepository: PetRepositoryFake(),
+    );
+    expect(find.byType(AllowNotificationsScreen), findsNothing);
+  });
 }

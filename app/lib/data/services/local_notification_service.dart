@@ -38,8 +38,23 @@ abstract interface class LocalNotificationService {
   /// Android 13+: the system "Allow notifications?" dialog. True = allowed.
   Future<bool> requestPermission();
 
-  /// Cancels every scheduled reminder, then schedules [notices].
+  /// Makes the scheduled reminders equal to [notices]: schedules them and
+  /// cancels other pending ones, except the [reservedIds] (debug tests), so
+  /// a re-plan never wipes a test reminder.
   Future<void> replaceAll(List<ScheduledNotice> notices);
+
+  /// Schedules one reminder and leaves the others alone.
+  Future<void> schedule(ScheduledNotice notice);
+
+  /// Shows a notification right now (debug: "can it show at all?").
+  Future<void> showNow({
+    required int id,
+    required String title,
+    required String body,
+  });
+
+  /// How many reminders are waiting on this phone.
+  Future<int> pendingCount();
 
   Future<void> cancelAll();
 
@@ -47,6 +62,9 @@ abstract interface class LocalNotificationService {
   /// (the plan must be scheduled again).
   Future<bool> syncTimeZone();
 }
+
+/// Ids the plan never uses or cancels (debug test reminders).
+const Set<int> reservedIds = {1, 2};
 
 class FlutterLocalNotificationService implements LocalNotificationService {
   FlutterLocalNotificationService({FlutterLocalNotificationsPlugin? plugin})
@@ -104,20 +122,47 @@ class FlutterLocalNotificationService implements LocalNotificationService {
 
   @override
   Future<void> replaceAll(List<ScheduledNotice> notices) async {
-    await _plugin.cancelAll();
+    final Set<int> keep = {for (final ScheduledNotice n in notices) n.id};
+    for (final PendingNotificationRequest p
+        in await _plugin.pendingNotificationRequests()) {
+      if (!keep.contains(p.id) && !reservedIds.contains(p.id)) {
+        await _plugin.cancel(id: p.id);
+      }
+    }
+    // The same id replaces the old one.
     for (final ScheduledNotice n in notices) {
-      await _plugin.zonedSchedule(
-        id: n.id,
-        title: n.title,
-        body: n.body,
-        payload: n.payload,
-        scheduledDate: tz.TZDateTime.from(n.at, tz.local),
-        notificationDetails: const NotificationDetails(android: _android),
-        // Inexact: no exact-alarm permission needed (M5 plan).
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      );
+      await schedule(n);
     }
   }
+
+  @override
+  Future<void> schedule(ScheduledNotice n) => _plugin.zonedSchedule(
+    id: n.id,
+    title: n.title,
+    body: n.body,
+    payload: n.payload,
+    scheduledDate: tz.TZDateTime.from(n.at, tz.local),
+    notificationDetails: const NotificationDetails(android: _android),
+    // Inexact: no exact-alarm permission needed (M5 plan); Android may
+    // deliver it some minutes late, mostly on an idle phone or emulator.
+    androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+  );
+
+  @override
+  Future<void> showNow({
+    required int id,
+    required String title,
+    required String body,
+  }) => _plugin.show(
+    id: id,
+    title: title,
+    body: body,
+    notificationDetails: const NotificationDetails(android: _android),
+  );
+
+  @override
+  Future<int> pendingCount() async =>
+      (await _plugin.pendingNotificationRequests()).length;
 
   @override
   Future<void> cancelAll() => _plugin.cancelAll();

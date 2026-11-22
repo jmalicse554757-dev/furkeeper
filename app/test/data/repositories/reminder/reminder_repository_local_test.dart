@@ -17,6 +17,7 @@ import 'package:furkeeper/data/repositories/reminder/reminder_repository_local.d
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
 import 'package:furkeeper/data/services/local_notification_service.dart';
 import 'package:furkeeper/utils/care_schedule.dart';
+import 'package:furkeeper/utils/reminder_plan.dart';
 
 import '../../../helpers/fake_local_notifications.dart';
 import '../../../helpers/fake_local_prefs.dart';
@@ -272,6 +273,69 @@ void main() {
       _now.add(const Duration(minutes: 1)),
     );
     expect(s.notifications.scheduled.length, planned + 1);
+  });
+
+  test('smoke fix: a re-plan (any stream event) never cancels the test '
+      'reminder', () async {
+    final _Setup s = _Setup();
+    await s.start();
+    s.notifications.isEnabled = true;
+    await s.repo.sendTestReminder(const Duration(minutes: 1));
+    expect(s.notifications.scheduled.containsKey(1), isTrue);
+
+    // A record change, a settings change and a resume all re-plan.
+    final PetRecord r = s.records.records.single;
+    await s.records.updateRecord(
+      _bantay,
+      r,
+      RecordDraft.fromRecord(r).copyWith(nextDue: DateTime(2026, 12, 10)),
+    );
+    s.users.setProfile(
+      'alice',
+      const UserProfile(
+        name: 'Alice',
+        email: 'alice@example.com',
+        policyVersion: 'v1.0',
+        settings: UserSettings(remindAt: '09:00'),
+      ),
+    );
+    s.notifications.zoneChanges = true;
+    await s.repo.onResume();
+    await _settle();
+    expect(s.notifications.scheduled.containsKey(1), isTrue);
+    expect(s.times.first.hour, 9);
+  });
+
+  test('smoke fix: test buttons ask for permission when it is off', () async {
+    final _Setup s = _Setup();
+    await s.start();
+    expect(await s.repo.allowed(), isFalse);
+    final TestNotice later = await s.repo.sendTestReminder(
+      const Duration(minutes: 1),
+    );
+    expect(s.notifications.calls['requestPermission'], 1);
+    expect(later.allowed, isTrue);
+    expect(later.waiting, greaterThan(1));
+
+    final TestNotice now = await s.repo.showTestNow();
+    expect(now.allowed, isTrue);
+    expect(s.notifications.shown[2], 'Test notification');
+    expect(s.notifications.calls['requestPermission'], 1); // not again
+  });
+
+  test('smoke fix: permission denied → reported, nothing shown', () async {
+    final _Setup s = _Setup();
+    s.notifications.grant = false;
+    await s.start();
+    final TestNotice now = await s.repo.showTestNow();
+    expect(now.allowed, isFalse);
+    expect(s.notifications.shown, isEmpty);
+  });
+
+  test('planned ids never use the test ids 1 and 2', () {
+    for (int i = 0; i < 2000; i++) {
+      expect(ReminderPlanner.idFor('k$i'), greaterThan(2));
+    }
   });
 
   test('ReminderTap.parse', () {

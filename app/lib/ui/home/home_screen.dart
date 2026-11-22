@@ -45,6 +45,13 @@ class HomeScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: vm,
       builder: (context, _) {
+        if (vm.takeReminderPrompt()) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) {
+              context.pushNamed(AppRouteNames.allowNotifications);
+            }
+          });
+        }
         if (vm.loading) return const LoadingSkeletonView();
         if (vm.error != null) {
           return _LoadError(onRetry: vm.retry);
