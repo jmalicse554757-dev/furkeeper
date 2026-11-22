@@ -88,7 +88,10 @@ void main() {
     for (final String f in ['All', 'Reminders', 'Updates']) {
       expect(find.bySemanticsLabel(f), findsOneWidget);
     }
-    expect(find.text('TODAY'), findsOneWidget);
+    // Due 2 days ago: yesterday's overdue reminder is always under
+    // EARLIER (today's 8:00 AM one may not have gone out yet).
+    await tester.scrollUntilVisible(find.text('EARLIER'), 200);
+    expect(find.text('EARLIER'), findsOneWidget);
     expect(find.text('Heartworm prevention is overdue'), findsWidgets);
     expect(find.text(NotificationsScreen.offTitle), findsNothing);
   });
