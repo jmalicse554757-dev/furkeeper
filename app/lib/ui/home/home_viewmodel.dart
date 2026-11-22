@@ -7,6 +7,7 @@ import 'package:furkeeper/data/models/pet_record.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
+import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/records/care_watcher.dart';
@@ -27,6 +28,7 @@ class HomeViewModel extends ChangeNotifier {
     required this._deleteQueue,
     required this._session,
     this.feed,
+    this._reminders,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now,
        _recordRepository = recordRepository {
@@ -51,9 +53,44 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   void _onPetsChanged() {
-    if (_state is PetsReady) _care.follow(pets);
+    if (_state is PetsReady) {
+      _care.follow(pets);
+      unawaited(_checkReminderPrompt());
+    }
     notifyListeners();
   }
+
+  /// M5 smoke fix: people who had pets before M5 never saw Allow
+  /// notifications (15), and Android 13+ keeps notifications off until
+  /// asked. Home shows it once when there's a living pet.
+  final ReminderRepository? _reminders;
+  bool _promptChecked = false;
+  bool _askReminders = false;
+
+  Future<void> _checkReminderPrompt() async {
+    final ReminderRepository? reminders = _reminders;
+    if (_promptChecked || reminders == null) return;
+    if (!pets.any((p) => !p.passedAway)) return;
+    _promptChecked = true;
+    bool shown = true;
+    try {
+      shown = await reminders.explainerShown();
+    } on Object {
+      shown = true;
+    }
+    if (shown || _disposed) return;
+    _askReminders = true;
+    notifyListeners();
+  }
+
+  /// True once: the screen should open Allow notifications now.
+  bool takeReminderPrompt() {
+    if (!_askReminders) return false;
+    _askReminders = false;
+    return true;
+  }
+
+  bool _disposed = false;
 
   /// Reads the pets again after an error.
   void retry() {
@@ -200,6 +237,7 @@ class HomeViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _hourTimer?.cancel();
     _sub?.cancel();
     _care

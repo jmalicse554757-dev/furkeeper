@@ -110,7 +110,9 @@ abstract final class ReminderPlanner {
       hash ^= unit;
       hash = (hash * 0x01000193) & 0xffffffff;
     }
-    return hash & 0x7fffffff;
+    final int id = hash & 0x7fffffff;
+    // 1 and 2 are the debug test ids; the plan never uses them.
+    return id <= 2 ? id + 3 : id;
   }
 
   static String _day(DateTime d) =>

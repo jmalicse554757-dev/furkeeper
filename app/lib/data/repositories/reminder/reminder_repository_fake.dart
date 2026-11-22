@@ -50,8 +50,16 @@ class ReminderRepositoryFake implements ReminderRepository {
   }
 
   @override
-  Future<void> sendTestReminder(Duration delay) async =>
-      _call('sendTestReminder');
+  Future<TestNotice> sendTestReminder(Duration delay) async {
+    _call('sendTestReminder');
+    return TestNotice(allowed: isAllowed, waiting: 1);
+  }
+
+  @override
+  Future<TestNotice> showTestNow() async {
+    _call('showTestNow');
+    return TestNotice(allowed: isAllowed);
+  }
 
   @override
   void dispose() => _taps.close();

@@ -70,6 +70,10 @@ jobs:
               echo "::error::The debug test reminder is in the release build: $so"
               exit 1
             fi
+            if grep -qa 'Show a test notification now' "$so"; then
+              echo "::error::The debug test notification is in the release build: $so"
+              exit 1
+            fi
           done
 
   rules:

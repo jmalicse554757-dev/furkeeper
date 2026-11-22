@@ -137,6 +137,7 @@ GoRouter createAppRouter({
                 builder: (_, _) => ChangeNotifierProvider(
                   create: (context) => HomeViewModel(
                     feed: _feed(context),
+                    reminders: context.read<ReminderRepository>(),
                     petRepository: context.read<PetRepository>(),
                     recordRepository: context.read<RecordRepository>(),
                     deleteQueue: context.read<PetDeleteQueue>(),

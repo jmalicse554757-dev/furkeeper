@@ -225,41 +225,47 @@ class ReminderRepositoryLocal implements ReminderRepository {
   @override
   Future<void> markExplainerShown() => _prefs.setBool(explainerKey, true);
 
+  /// Asks for permission when the phone doesn't allow notifications yet.
+  Future<bool> _ensureAllowed() async {
+    if (await allowed()) return true;
+    return requestPermission();
+  }
+
+  Future<int> _waiting() async {
+    try {
+      return await _notifications.pendingCount();
+    } on Object {
+      return 0;
+    }
+  }
+
   @override
-  Future<void> sendTestReminder(Duration delay) async {
-    // Kept apart from the plan: the next change re-plans and replaces it.
-    final DateTime at = _now().add(delay);
-    final List<ScheduledNotice> notices = [
+  Future<TestNotice> sendTestReminder(Duration delay) async {
+    final bool ok = await _ensureAllowed();
+    // Reserved id 1: the plan never cancels it (a re-plan used to wipe it).
+    await _notifications.schedule(
       ScheduledNotice(
         id: 1,
         title: 'Test reminder',
         body: 'FurKeeper reminders work on this phone.',
-        at: at,
+        at: _now().add(delay),
         payload: 'test',
       ),
-    ];
-    final List<Pet>? living = _living;
-    final Map<String, List<PetRecord>>? byPet = _byPet;
-    if (living != null && byPet != null) {
-      for (final PlannedReminder p in ReminderPlanner.plan(
-        living,
-        byPet,
-        ReminderTimes.from(_settings),
-        _now(),
-      )) {
-        notices.add(
-          ScheduledNotice(
-            id: p.id,
-            title: p.title,
-            body: p.body,
-            at: p.at,
-            payload: ReminderTap(petId: p.petId, recordId: p.recordId).payload,
-          ),
-        );
-      }
-    }
-    await _notifications.replaceAll(notices);
-    _applied = null;
+    );
+    _log('Test reminder scheduled (allowed: $ok)');
+    return TestNotice(allowed: ok, waiting: await _waiting());
+  }
+
+  @override
+  Future<TestNotice> showTestNow() async {
+    final bool ok = await _ensureAllowed();
+    await _notifications.showNow(
+      id: 2,
+      title: 'Test notification',
+      body: 'FurKeeper can show notifications on this phone.',
+    );
+    _log('Test notification shown (allowed: $ok)');
+    return TestNotice(allowed: ok, waiting: await _waiting());
   }
 
   @override
