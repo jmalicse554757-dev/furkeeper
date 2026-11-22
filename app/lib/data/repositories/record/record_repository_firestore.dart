@@ -284,7 +284,8 @@ class RecordRepositoryFirestore implements RecordRepository {
     final String? uid = _uid;
     final Result<RecordWrite>? blocked = _blocked(uid, pet);
     if (blocked != null) return blocked;
-    // TODO(M5): cancel the record's reminders.
+    // Reminders: ReminderRepository re-plans when the record leaves the
+    // stream (BR-19).
     final Result<RecordWrite> result = await _write(
       'delete',
       record.id,

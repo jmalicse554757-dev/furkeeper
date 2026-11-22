@@ -66,6 +66,10 @@ jobs:
               echo "::error::The debug sign-out is in the release build: $so"
               exit 1
             fi
+            if grep -qa 'Send a test reminder in 1 minute' "$so"; then
+              echo "::error::The debug test reminder is in the release build: $so"
+              exit 1
+            fi
           done
 
   rules:

@@ -185,16 +185,6 @@ int? upToDatePercent(List<CareItem> items) {
   return (done: done, total: total);
 }
 
-const List<String> _weekdays = [
-  'Mon',
-  'Tue',
-  'Wed',
-  'Thu',
-  'Fri',
-  'Sat',
-  'Sun',
-];
-
 /// "overdue", "due today", "due tomorrow", "due Fri" (within a week), else
 /// "due Dec 5". The BR-15 prompt says "required by law".
 String dueText(CareItem item, DateTime today) {
@@ -205,26 +195,9 @@ String dueText(CareItem item, DateTime today) {
   if (days == 0) return 'due today';
   if (days == 1) return 'due tomorrow';
   // A weekday is clear up to 6 days ahead; at 7 it would be today's.
-  if (days < 7) return 'due ${_weekdays[due.weekday - 1]}';
-  return 'due ${_monthDay(due)}';
+  if (days < 7) return 'due ${weekdayName(due)}';
+  return 'due ${monthDay(due)}';
 }
-
-const List<String> _months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
-String _monthDay(DateTime date) => '${_months[date.month - 1]} ${date.day}';
 
 /// Today as a date only.
 DateTime todayDate([DateTime? now]) => dateOnly(now ?? DateTime.now());
@@ -247,13 +220,13 @@ String rowSubtitle(PetRecord record, CareStatus? status, DateTime today) {
   final DateTime? doneAt = record.doneAt;
   switch (status) {
     case CareStatus.overdue:
-      final String since = 'Overdue since ${_monthDay(due!)}';
+      final String since = 'Overdue since ${monthDay(due!)}';
       return CareSchedule.isRabies(record) ? '$since · required by law' : since;
     case CareStatus.dueSoon:
       final int days = daysUntil(due!, today);
       if (days == 0) return 'Due today';
       if (days == 1) return 'Due tomorrow';
-      return 'Due ${_weekdays[due.weekday - 1]}, ${_monthDay(due)}';
+      return 'Due ${weekdayName(due)}, ${monthDay(due)}';
     case CareStatus.upcoming:
       return 'Next ${shortDate(due!)}';
     case CareStatus.done when doneAt != null:
@@ -271,14 +244,14 @@ String homeDueText(CareItem item, DateTime today) {
   if (due == null) return 'required by law';
   return switch (item.status) {
     CareStatus.overdue when item.lawRequired =>
-      'overdue since ${_monthDay(due)} · required by law',
-    CareStatus.overdue => 'overdue since ${_monthDay(due)}',
+      'overdue since ${monthDay(due)} · required by law',
+    CareStatus.overdue => 'overdue since ${monthDay(due)}',
     CareStatus.dueSoon => switch (daysUntil(due, today)) {
       0 => 'due today',
       1 => 'due tomorrow',
-      _ => 'due ${_weekdays[due.weekday - 1]}, ${_monthDay(due)}',
+      _ => 'due ${weekdayName(due)}, ${monthDay(due)}',
     },
-    _ => due.year == today.year ? _monthDay(due) : shortDate(due),
+    _ => due.year == today.year ? monthDay(due) : shortDate(due),
   };
 }
 

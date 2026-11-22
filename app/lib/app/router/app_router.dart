@@ -5,10 +5,12 @@ import 'package:provider/provider.dart';
 
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/router/route_guards.dart';
+import 'package:furkeeper/data/repositories/notification/notification_repository.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
 import 'package:furkeeper/data/models/record_type.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
+import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
@@ -55,10 +57,22 @@ import 'package:furkeeper/ui/records/add_record_screen.dart';
 import 'package:furkeeper/ui/records/record_details_screen.dart';
 import 'package:furkeeper/ui/records/share_record_screen.dart';
 import 'package:furkeeper/ui/reminders/allow_notifications_screen.dart';
+import 'package:furkeeper/ui/reminders/allow_notifications_viewmodel.dart';
+import 'package:furkeeper/ui/reminders/notification_feed.dart';
 import 'package:furkeeper/ui/reminders/notifications_screen.dart';
+import 'package:furkeeper/ui/reminders/notifications_viewmodel.dart';
 import 'package:furkeeper/ui/reports/my_reports_screen.dart';
 import 'package:furkeeper/ui/reports/report_problem_screen.dart';
 import 'package:furkeeper/ui/reports/send_feedback_screen.dart';
+
+/// The Notifications feed (list and Home bell dot).
+NotificationFeed _feed(BuildContext context) => NotificationFeed(
+  pets: context.read<PetRepository>(),
+  records: context.read<RecordRepository>(),
+  users: context.read<UserRepository>(),
+  auth: context.read<AuthRepository>(),
+  notifications: context.read<NotificationRepository>(),
+);
 
 GoRoute _page(String path, String name, Widget screen) {
   return GoRoute(path: path, name: name, builder: (_, _) => screen);
@@ -122,6 +136,7 @@ GoRouter createAppRouter({
                 name: AppRouteNames.home,
                 builder: (_, _) => ChangeNotifierProvider(
                   create: (context) => HomeViewModel(
+                    feed: _feed(context),
                     petRepository: context.read<PetRepository>(),
                     recordRepository: context.read<RecordRepository>(),
                     deleteQueue: context.read<PetDeleteQueue>(),
@@ -270,6 +285,7 @@ GoRouter createAppRouter({
             create: (context) => PetFormViewModel(
               petRepository: context.read<PetRepository>(),
               photos: context.read<PetPhotoService>(),
+              reminders: context.read<ReminderRepository>(),
               mode: firstTime ? PetFormMode.addFirstTime : PetFormMode.add,
             ),
             child: AddPetScreen(
@@ -315,20 +331,31 @@ GoRouter createAppRouter({
         AppRouteNames.clinicDetails,
         const ClinicDetailsScreen(),
       ),
-      _page(
-        AppPaths.allowNotifications,
-        AppRouteNames.allowNotifications,
-        const AllowNotificationsScreen(),
+      GoRoute(
+        path: AppPaths.allowNotifications,
+        name: AppRouteNames.allowNotifications,
+        builder: (_, _) => ChangeNotifierProvider(
+          create: (context) => AllowNotificationsViewModel(
+            reminders: context.read<ReminderRepository>(),
+          ),
+          child: const AllowNotificationsScreen(),
+        ),
       ),
       _page(
         AppPaths.allowLocation,
         AppRouteNames.allowLocation,
         const AllowLocationScreen(),
       ),
-      _page(
-        AppPaths.notifications,
-        AppRouteNames.notifications,
-        const NotificationsScreen(),
+      GoRoute(
+        path: AppPaths.notifications,
+        name: AppRouteNames.notifications,
+        builder: (_, _) => ChangeNotifierProvider(
+          create: (context) => NotificationsViewModel(
+            feed: _feed(context),
+            reminders: context.read<ReminderRepository>(),
+          ),
+          child: const NotificationsScreen(),
+        ),
       ),
       _page(
         AppPaths.chooseBuddy,

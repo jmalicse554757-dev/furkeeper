@@ -7,6 +7,7 @@ import 'package:furkeeper/app/router/app_router.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
+import 'package:furkeeper/data/repositories/notification/notification_repository.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
@@ -15,6 +16,8 @@ import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository_fake.dart';
+import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
+import 'package:furkeeper/data/repositories/reminder/reminder_repository_fake.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
@@ -37,6 +40,8 @@ Future<GoRouter> pumpApp(
   UserRepository? userRepository,
   PetRepository? petRepository,
   RecordRepository? recordRepository,
+  ReminderRepository? reminderRepository,
+  NotificationRepository? notificationRepository,
   PetPhotoService? petPhotoService,
   PetDeleteQueue? petDeleteQueue,
   bool settle = true,
@@ -63,6 +68,13 @@ Future<GoRouter> pumpApp(
         Provider<PetRepository>.value(value: pets),
         Provider<RecordRepository>.value(
           value: recordRepository ?? RecordRepositoryFake(),
+        ),
+        Provider<NotificationRepository>.value(
+          value: notificationRepository ?? NotificationRepositoryFake(),
+        ),
+        Provider<ReminderRepository>.value(
+          // Explainer already shown: flows that add a pet go on as before.
+          value: reminderRepository ?? ReminderRepositoryFake(shown: true),
         ),
         Provider<PetPhotoService>.value(
           value: petPhotoService ?? FakePetPhotoService([]),

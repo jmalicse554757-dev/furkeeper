@@ -8,6 +8,7 @@ import 'package:furkeeper/data/models/sex.dart';
 import 'package:furkeeper/data/models/species.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
+import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/utils/command.dart';
 import 'package:furkeeper/utils/pet_validators.dart';
@@ -40,6 +41,7 @@ class PetFormViewModel extends ChangeNotifier {
     required this._photos,
     required this.mode,
     this.pet,
+    this._reminders,
     DateTime Function()? now,
   }) : assert(mode != PetFormMode.edit || pet != null),
        _now = now ?? DateTime.now {
@@ -66,6 +68,9 @@ class PetFormViewModel extends ChangeNotifier {
   final PetPhotoService _photos;
   final DateTime Function() _now;
   final PetFormMode mode;
+
+  /// M5: asks once for reminders after a pet is added (screen 15).
+  final ReminderRepository? _reminders;
 
   /// The pet being edited (edit mode only).
   final Pet? pet;
@@ -298,6 +303,18 @@ class PetFormViewModel extends ChangeNotifier {
       if (_photoChange is! PhotoKeep) _staleImage = _existingPhoto;
     }
     return result;
+  }
+
+  /// After a successful add: open Allow notifications (15) first, once
+  /// (the explainer comes before the Android 13+ system dialog).
+  Future<bool> askForReminders() async {
+    final ReminderRepository? reminders = _reminders;
+    if (!mode.isAdd || reminders == null) return false;
+    try {
+      return !await reminders.explainerShown();
+    } on Object {
+      return false;
+    }
   }
 
   /// The text to show above the Save button after a failed save, or null.

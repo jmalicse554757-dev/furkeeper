@@ -17,7 +17,11 @@ class HeaderCircleButton extends StatelessWidget {
     required this.background,
     required this.color,
     required this.onTap,
+    this.dot = false,
   });
+
+  /// A small coral dot at the top right (unread, M5).
+  final bool dot;
 
   final String label;
   final IconData icon;
@@ -29,7 +33,7 @@ class HeaderCircleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: label,
+      label: dot ? '$label, new' : label,
       onTap: onTap,
       excludeSemantics: true,
       child: InkResponse(
@@ -45,7 +49,30 @@ class HeaderCircleButton extends StatelessWidget {
                 color: background,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 20, color: color),
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  Icon(icon, size: 20, color: color),
+                  if (dot)
+                    Positioned(
+                      top: 6,
+                      right: 7,
+                      child: Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: AppColors.coral,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: AppColors.white,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

@@ -22,6 +22,12 @@ class UserRepositoryFake implements UserRepository {
 
   UserProfile? profileOf(String uid) => _profiles[uid];
 
+  /// Replaces [uid]'s profile (as if another phone changed it).
+  void setProfile(String uid, UserProfile profile) {
+    _profiles[uid] = profile;
+    _changes.add(uid);
+  }
+
   ProfileState _stateOf(String uid) {
     final UserProfile? profile = _profiles[uid];
     return profile == null ? const ProfileMissing() : ProfilePresent(profile);

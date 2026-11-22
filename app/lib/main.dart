@@ -7,7 +7,9 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 import 'package:furkeeper/app/router/app_router.dart';
+import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
+import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
@@ -25,7 +27,8 @@ class FurKeeperApp extends StatefulWidget {
   State<FurKeeperApp> createState() => _FurKeeperAppState();
 }
 
-class _FurKeeperAppState extends State<FurKeeperApp> {
+class _FurKeeperAppState extends State<FurKeeperApp>
+    with WidgetsBindingObserver {
   // Created once, not on every build: it listens to the session and draft.
   late final GoRouter _router = createAppRouter(
     session: context.read<SessionViewModel>(),
@@ -40,6 +43,8 @@ class _FurKeeperAppState extends State<FurKeeperApp> {
   final GlobalKey<ScaffoldMessengerState> _messenger =
       GlobalKey<ScaffoldMessengerState>();
   StreamSubscription<PetDeleteFailure>? _deleteFailures;
+  StreamSubscription<ReminderTap>? _reminderTaps;
+  late final ReminderRepository _reminders = context.read<ReminderRepository>();
 
   @override
   void initState() {
@@ -52,6 +57,23 @@ class _FurKeeperAppState extends State<FurKeeperApp> {
         SnackBar(content: Text(failure.message)),
       ),
     );
+    // A reminder tap opens its record (ids only in the payload).
+    _reminderTaps = _reminders.taps.listen(
+      (ReminderTap tap) => _router.pushNamed(
+        AppRouteNames.recordDetails,
+        pathParameters: {
+          AppRouteParams.petId: tap.petId,
+          AppRouteParams.recordId: tap.recordId,
+        },
+      ),
+    );
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // A new day or a new time zone: plan the reminders again.
+    if (state == AppLifecycleState.resumed) unawaited(_reminders.onResume());
   }
 
   void _logRoute() {
@@ -68,6 +90,8 @@ class _FurKeeperAppState extends State<FurKeeperApp> {
   void dispose() {
     if (kDebugMode) _router.routerDelegate.removeListener(_logRoute);
     _deleteFailures?.cancel();
+    _reminderTaps?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _router.dispose();
     super.dispose();
   }

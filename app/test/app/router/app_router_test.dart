@@ -29,6 +29,8 @@ const Map<int, String> _builtScreenText = {
   17: 'Mochi is waiting for a friend',
   19: "Mochi is fetching your pets' records…",
   13: 'Welcome back',
+  15: 'Let Mochi remind you',
+  22: 'Mochi checked your list',
   14: 'Forgot password?',
 };
 

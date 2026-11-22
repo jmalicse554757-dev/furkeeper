@@ -305,7 +305,8 @@ class PetRepositoryFirestore implements PetRepository {
     } finally {
       readDeadline.cancel();
     }
-    // TODO(M5): cancel the pet's reminders.
+    // Reminders: ReminderRepository re-plans when the pet leaves the
+    // stream (BR-19), so nothing to cancel here.
     final Result<PetWrite> result = await _write(
       'delete',
       pet.id,
