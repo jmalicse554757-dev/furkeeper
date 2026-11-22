@@ -6,6 +6,7 @@ import 'package:provider/single_child_widget.dart';
 
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_firebase.dart';
+import 'package:furkeeper/data/repositories/notification/notification_repository.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository_local.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
@@ -20,6 +21,7 @@ import 'package:furkeeper/data/services/auth_service.dart';
 import 'package:furkeeper/data/services/google_sign_in_service.dart';
 import 'package:furkeeper/data/services/local_notification_service.dart';
 import 'package:furkeeper/data/services/local_prefs_service.dart';
+import 'package:furkeeper/data/services/notification_firestore_service.dart';
 import 'package:furkeeper/data/services/pet_firestore_service.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/data/services/record_firestore_service.dart';
@@ -60,6 +62,9 @@ List<SingleChildWidget> appProviders({
   Provider<LocalNotificationService>(
     create: (_) => FlutterLocalNotificationService(),
   ),
+  Provider<NotificationFirestoreService>(
+    create: (_) => FirestoreNotificationService(FirebaseFirestore.instance),
+  ),
   Provider<RecordFirestoreService>(
     create: (_) => FirestoreRecordService(FirebaseFirestore.instance),
   ),
@@ -96,6 +101,13 @@ List<SingleChildWidget> appProviders({
     ),
   ),
 
+  Provider<NotificationRepository>(
+    create: (context) => NotificationRepositoryFirestore(
+      service: context.read<NotificationFirestoreService>(),
+      auth: context.read<AuthRepository>(),
+      prefs: context.read<LocalPrefsService>(),
+    ),
+  ),
   // BR-17–20: keeps the phone's reminders equal to the records, from app
   // start to sign-out.
   Provider<ReminderRepository>(

@@ -7,6 +7,7 @@ import 'package:furkeeper/app/router/app_router.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
+import 'package:furkeeper/data/repositories/notification/notification_repository.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
@@ -40,6 +41,7 @@ Future<GoRouter> pumpApp(
   PetRepository? petRepository,
   RecordRepository? recordRepository,
   ReminderRepository? reminderRepository,
+  NotificationRepository? notificationRepository,
   PetPhotoService? petPhotoService,
   PetDeleteQueue? petDeleteQueue,
   bool settle = true,
@@ -66,6 +68,9 @@ Future<GoRouter> pumpApp(
         Provider<PetRepository>.value(value: pets),
         Provider<RecordRepository>.value(
           value: recordRepository ?? RecordRepositoryFake(),
+        ),
+        Provider<NotificationRepository>.value(
+          value: notificationRepository ?? NotificationRepositoryFake(),
         ),
         Provider<ReminderRepository>.value(
           // Explainer already shown: flows that add a pet go on as before.

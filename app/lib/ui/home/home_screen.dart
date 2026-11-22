@@ -79,7 +79,11 @@ class _HomeWithPets extends StatelessWidget {
                 120,
               ),
               children: [
-                _Header(greeting: vm.greeting, name: vm.firstName),
+                _Header(
+                  greeting: vm.greeting,
+                  name: vm.firstName,
+                  unread: vm.hasUnreadNotifications,
+                ),
                 const SizedBox(height: AppSpacing.s24),
                 NextUpCard(vm: vm),
                 if (vm.todayItems.isNotEmpty) ...[
@@ -191,7 +195,14 @@ class _NoPetsHome extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.greeting, required this.name});
+  const _Header({
+    required this.greeting,
+    required this.name,
+    this.unread = false,
+  });
+
+  /// M5: the coral dot on the bell.
+  final bool unread;
 
   final String greeting;
   final String name;
@@ -243,7 +254,7 @@ class _Header extends StatelessWidget {
           icon: Icons.notifications_none_rounded,
           background: AppColors.buttonGray,
           color: AppColors.ink,
-          // The coral dot shows unread notifications (M5).
+          dot: unread,
           onTap: () => context.pushNamed(AppRouteNames.notifications),
         ),
         const SizedBox(width: 4),

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
+import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
 
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
@@ -136,6 +137,9 @@ const List<GalleryEntry> galleryExtras = [
 /// Label of the debug sign-out tile. CI greps the release build for it.
 const String debugSignOutLabel = 'Sign out (debug)';
 
+/// Label of the debug test-reminder tile (M5 smoke check).
+const String debugTestReminderLabel = 'Send a test reminder in 1 minute';
+
 /// Debug-only list of every screen, so each one can be opened by hand.
 class ScreenGalleryScreen extends StatelessWidget {
   const ScreenGalleryScreen({super.key});
@@ -168,7 +172,7 @@ class ScreenGalleryScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('Screen gallery')),
       body: ListView.builder(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
-        itemCount: entries.length + 1,
+        itemCount: entries.length + 2,
         itemBuilder: (context, index) {
           // Debug only (this screen is compiled out of release builds; CI
           // checks the text is gone). Real sign-out comes with Profile.
@@ -182,7 +186,30 @@ class ScreenGalleryScreen extends StatelessWidget {
               onTap: () => context.read<AuthRepository>().signOut(),
             );
           }
-          final GalleryEntry entry = entries[index - 1];
+          if (index == 1) {
+            return ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.gutter,
+              ),
+              leading: const Icon(Icons.notifications_active_outlined),
+              title: const Text(debugTestReminderLabel),
+              subtitle: const Text('Lock the phone and wait'),
+              onTap: () async {
+                final ScaffoldMessengerState messenger = ScaffoldMessenger.of(
+                  context,
+                );
+                await context.read<ReminderRepository>().sendTestReminder(
+                  const Duration(minutes: 1),
+                );
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text('Test reminder set for 1 minute.'),
+                  ),
+                );
+              },
+            );
+          }
+          final GalleryEntry entry = entries[index - 2];
           return ListTile(
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AppSpacing.gutter,

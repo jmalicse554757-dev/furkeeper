@@ -10,6 +10,7 @@ import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/records/care_watcher.dart';
+import 'package:furkeeper/ui/reminders/notification_feed.dart';
 import 'package:furkeeper/utils/care_schedule.dart';
 import 'package:furkeeper/utils/care_status.dart';
 import 'package:furkeeper/utils/command.dart';
@@ -25,6 +26,7 @@ class HomeViewModel extends ChangeNotifier {
     required RecordRepository recordRepository,
     required this._deleteQueue,
     required this._session,
+    this.feed,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now,
        _recordRepository = recordRepository {
@@ -32,6 +34,7 @@ class HomeViewModel extends ChangeNotifier {
       ..addListener(notifyListeners);
     _deleteQueue.addListener(_onPetsChanged);
     _session.addListener(notifyListeners);
+    feed?.addListener(notifyListeners);
     _listen();
     _scheduleGreetingChange();
     markDone = Command1<RecordWrite, CareItem>(_markDone)
@@ -63,6 +66,12 @@ class HomeViewModel extends ChangeNotifier {
   final RecordRepository _recordRepository;
   late final CareWatcher _care;
   final PetDeleteQueue _deleteQueue;
+
+  /// M5: Notifications feed for the bell dot (owned, disposed here).
+  final NotificationFeed? feed;
+
+  /// The coral dot on the bell: something unread.
+  bool get hasUnreadNotifications => (feed?.unreadCount ?? 0) > 0;
   final SessionState _session;
   final DateTime Function() _clock;
   StreamSubscription<PetsState>? _sub;
@@ -200,6 +209,9 @@ class HomeViewModel extends ChangeNotifier {
       ..removeListener(notifyListeners)
       ..dispose();
     undoDone.dispose();
+    feed
+      ?..removeListener(notifyListeners)
+      ..dispose();
     _deleteQueue.removeListener(_onPetsChanged);
     _session.removeListener(notifyListeners);
     super.dispose();
