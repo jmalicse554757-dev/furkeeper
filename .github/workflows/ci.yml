@@ -104,6 +104,28 @@ jobs:
       - name: Run Rules tests in the Firestore Emulator
         run: npm run test:rules
 
+  tools:
+    name: Admin tools tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: tools/package-lock.json
+
+      # No key and no network: only the pure parts (CSV, geohash, mapping).
+      - name: Install packages
+        run: npm ci
+
+      - name: Run tool tests
+        run: npm test
+
   gitleaks:
     name: Gitleaks
     runs-on: ubuntu-latest

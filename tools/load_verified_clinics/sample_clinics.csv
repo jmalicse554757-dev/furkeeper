@@ -1,0 +1,4 @@
+clinic_id,osm_id,name,kind,address,landmark,lat,lng,phone,hours,open_247,species,confirmed_on,confirmed_by,agreed_to_list
+,,Sample Animal Hospital,vet,"[Street address], Davao City",[landmark],7.0750,125.6130,(082) 000 0000,Open 24 hours,yes,dog;cat;rabbit;bird,2026-11-20,facebook,yes
+,n123456,Sample Vet Clinic,vet,"[Street], Davao City",,7.0800,125.6200,(082) 000 0001,Mon–Sat 8 AM–6 PM,no,dog;cat,2026-11-19,call,yes
+,,Sample Clinic Not Listed,vet,,,7.0900,125.6300,,,no,dog,2026-11-18,email,no
