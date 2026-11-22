@@ -31,7 +31,23 @@ class ClinicMap extends StatelessWidget {
     required this.showMe,
     required this.hits,
     required this.onOpen,
+    this.padding = EdgeInsets.zero,
   });
+
+  /// Map zoom when it centres on a point.
+  static const double zoom = 14;
+
+  /// Centres [lat]/[lng] in the part of the map not covered by [padding]
+  /// (the search box and chips on top, the list sheet below).
+  static CameraFit focus(double lat, double lng, EdgeInsets padding) =>
+      CameraFit.coordinates(
+        coordinates: [LatLng(lat, lng)],
+        padding: padding,
+        maxZoom: zoom,
+      );
+
+  /// The parts of the map hidden behind other widgets.
+  final EdgeInsets padding;
 
   final MapController controller;
   final double lat;
@@ -49,8 +65,8 @@ class ClinicMap extends StatelessWidget {
       child: FlutterMap(
         mapController: controller,
         options: MapOptions(
-          initialCenter: LatLng(lat, lng),
-          initialZoom: 14,
+          // Applied by flutter_map once the map has its size.
+          initialCameraFit: focus(lat, lng, padding),
           minZoom: 5,
           maxZoom: 18,
           interactionOptions: const InteractionOptions(
@@ -87,23 +103,43 @@ class ClinicMap extends StatelessWidget {
                 ),
             ],
           ),
-          RichAttributionWidget(
-            alignment: AttributionAlignment.bottomLeft,
-            showFlutterMapAttribution: false,
-            attributions: [
-              TextSourceAttribution(
-                MapTiles.credit,
-                onTap: () => launchUrl(
-                  MapTiles.copyright,
-                  mode: LaunchMode.externalApplication,
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
   }
+}
+
+/// "© OpenStreetMap contributors", always visible on the map (BR-45; the
+/// screen places it above the list sheet). Tap → the OSM copyright page.
+class MapCredit extends StatelessWidget {
+  const MapCredit({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      link: true,
+      label: '© ${MapTiles.credit}',
+      onTap: _open,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: _open,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: AppColors.white.withValues(alpha: 0.9),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            '© ${MapTiles.credit}',
+            style: AppTextStyles.caption.copyWith(color: AppColors.ink),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static Future<void> _open() =>
+      launchUrl(MapTiles.copyright, mode: LaunchMode.externalApplication);
 }
 
 class _MeDot extends StatelessWidget {

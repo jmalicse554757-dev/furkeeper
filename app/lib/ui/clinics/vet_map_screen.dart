@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import 'package:furkeeper/app/router/app_routes.dart';
@@ -47,11 +46,15 @@ class _VetMapScreenState extends State<VetMapScreen> {
   late final VetMapViewModel _vm = context.read<VetMapViewModel>();
   final MapController _map = MapController();
   final TextEditingController _search = TextEditingController();
-  (double, double)? _shownCentre;
+
+  /// The centre the map shows; the map moves when the view model's changes.
+  /// Starts at the centre the map is first built with.
+  late (double, double) _shownCentre;
 
   @override
   void initState() {
     super.initState();
+    _shownCentre = (_vm.lat, _vm.lng);
     _vm.addListener(_onChange);
     // After the first frame: the view model notifies listeners, which must
     // not happen while its provider is still building.
@@ -83,14 +86,10 @@ class _VetMapScreenState extends State<VetMapScreen> {
   void _onChange() {
     if (!mounted) return;
     final (double, double) centre = (_vm.lat, _vm.lng);
-    if (_shownCentre != null && _shownCentre != centre) {
-      try {
-        _map.move(LatLng(centre.$1, centre.$2), 14);
-      } on Object {
-        // The map isn't laid out yet; it opens on the new centre anyway.
-      }
+    if (_shownCentre != centre) {
+      _shownCentre = centre;
+      _centre();
     }
-    _shownCentre = centre;
     final String? message = _vm.takeMessage();
     if (message != null) {
       ScaffoldMessenger.of(context)
@@ -103,6 +102,27 @@ class _VetMapScreenState extends State<VetMapScreen> {
         await context.pushNamed(AppRouteNames.allowLocation);
         if (mounted) await _vm.afterExplainer();
       });
+    }
+  }
+
+  /// The list sheet's starting height (part of the body).
+  static const double _sheetSize = 0.42;
+
+  /// Height of the body (the map area), from the last build.
+  double _bodyHeight = 0;
+
+  /// The map hidden behind the search box/chips (top) and behind the list
+  /// sheet + OSM credit (bottom): the centre goes in the space between.
+  EdgeInsets get _mapPadding => EdgeInsets.only(
+    top: MediaQuery.paddingOf(context).top + 190,
+    bottom: _bodyHeight * _sheetSize + 56,
+  );
+
+  void _centre() {
+    try {
+      _map.fitCamera(ClinicMap.focus(_vm.lat, _vm.lng, _mapPadding));
+    } on Object {
+      // Not laid out yet: the map's initial fit centres it.
     }
   }
 
@@ -120,72 +140,86 @@ class _VetMapScreenState extends State<VetMapScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: ListenableBuilder(
-        listenable: _vm,
-        builder: (context, _) {
-          final List<ClinicHit> hits = _vm.visible;
-          return Stack(
-            children: [
-              Positioned.fill(
-                child: ClinicMap(
-                  controller: _map,
-                  lat: _vm.lat,
-                  lng: _vm.lng,
-                  showMe: _vm.nearMe,
-                  hits: hits,
-                  onOpen: (c) => _open(c),
-                ),
-              ),
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.s16,
-                    AppSpacing.s16,
-                    AppSpacing.s16,
-                    0,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _SearchBox(controller: _search, onChanged: _vm.setQuery),
-                      const SizedBox(height: 12),
-                      _Chips(selected: _vm.filter, onSelected: _vm.setFilter),
-                      const SizedBox(height: 8),
-                      _AreaPill(label: _vm.centreLabel, onTap: _pickPlace),
-                    ],
+      body: LayoutBuilder(
+        builder: (context, box) => ListenableBuilder(
+          listenable: _vm,
+          builder: (context, _) {
+            _bodyHeight = box.maxHeight;
+            final double sheetTop = _bodyHeight * _sheetSize;
+            final List<ClinicHit> hits = _vm.visible;
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: ClinicMap(
+                    controller: _map,
+                    lat: _vm.lat,
+                    lng: _vm.lng,
+                    showMe: _vm.nearMe,
+                    hits: hits,
+                    onOpen: (c) => _open(c),
+                    padding: _mapPadding,
                   ),
                 ),
-              ),
-              Positioned(
-                right: AppSpacing.s16,
-                bottom: MediaQuery.sizeOf(context).height * 0.42 + 12,
-                child: FloatingActionButton.small(
-                  heroTag: 'my-location',
-                  tooltip: VetMapScreen.myLocationLabel,
-                  backgroundColor: AppColors.white,
-                  foregroundColor: AppColors.teal700,
-                  onPressed: _vm.useMyLocation,
-                  child: const Icon(Icons.my_location_rounded),
+                SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.s16,
+                      AppSpacing.s16,
+                      AppSpacing.s16,
+                      0,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _SearchBox(
+                          controller: _search,
+                          onChanged: _vm.setQuery,
+                        ),
+                        const SizedBox(height: 12),
+                        _Chips(selected: _vm.filter, onSelected: _vm.setFilter),
+                        const SizedBox(height: 8),
+                        _AreaPill(label: _vm.centreLabel, onTap: _pickPlace),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-              DraggableScrollableSheet(
-                initialChildSize: 0.42,
-                minChildSize: 0.18,
-                maxChildSize: 0.9,
-                builder: (context, scroll) => _ListSheet(
-                  scroll: scroll,
-                  vm: _vm,
-                  hits: hits,
-                  onOpen: _open,
-                  onClear: () {
-                    _search.clear();
-                    _vm.clearFilters();
-                  },
+                Positioned(
+                  right: AppSpacing.s16,
+                  bottom: sheetTop + 12,
+                  child: FloatingActionButton.small(
+                    heroTag: 'my-location',
+                    tooltip: VetMapScreen.myLocationLabel,
+                    backgroundColor: AppColors.white,
+                    foregroundColor: AppColors.teal700,
+                    onPressed: _vm.useMyLocation,
+                    child: const Icon(Icons.my_location_rounded),
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
+                // BR-45: the OSM credit stays visible above the sheet.
+                Positioned(
+                  left: AppSpacing.s16,
+                  bottom: sheetTop + 16,
+                  child: const MapCredit(),
+                ),
+                DraggableScrollableSheet(
+                  initialChildSize: _sheetSize,
+                  minChildSize: 0.18,
+                  maxChildSize: 0.9,
+                  builder: (context, scroll) => _ListSheet(
+                    scroll: scroll,
+                    vm: _vm,
+                    hits: hits,
+                    onOpen: _open,
+                    onClear: () {
+                      _search.clear();
+                      _vm.clearFilters();
+                    },
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

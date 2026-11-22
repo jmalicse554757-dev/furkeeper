@@ -45,15 +45,20 @@ class GeolocatorLocationService implements LocationService {
   @override
   Future<(double, double)?> current() async {
     try {
+      // Android's own LocationManager, not Google Play services' fused
+      // provider: no "Location Accuracy" prompt from Google (RA 10173).
       final Position p = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
+        locationSettings: AndroidSettings(
           accuracy: LocationAccuracy.medium,
-          timeLimit: Duration(seconds: 15),
+          timeLimit: const Duration(seconds: 15),
+          forceLocationManager: true,
         ),
       );
       return (p.latitude, p.longitude);
     } on Object {
-      final Position? last = await Geolocator.getLastKnownPosition();
+      final Position? last = await Geolocator.getLastKnownPosition(
+        forceAndroidLocationManager: true,
+      );
       return last == null ? null : (last.latitude, last.longitude);
     }
   }

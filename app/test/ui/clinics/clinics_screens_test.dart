@@ -101,6 +101,9 @@ void main() {
       expect(find.text('Open 24/7'), findsWidgets);
       expect(find.text('Hours not checked'), findsWidgets);
       expect(find.byTooltip(VetMapScreen.myLocationLabel), findsOneWidget);
+      // BR-45: the credit is on screen, not under the list sheet.
+      expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
+      expect(find.byType(MapCredit).hitTestable(), findsOneWidget);
     });
 
     testWidgets('Open 24/7 filter, then No clinics with Clear filters', (
@@ -158,12 +161,54 @@ void main() {
     testWidgets('screen 16: Use my location → system dialog → near you', (
       tester,
     ) async {
-      final FakeLocationService location = FakeLocationService();
+      // Far from the starting place (downtown Davao): the map must move.
+      final FakeLocationService location = FakeLocationService(
+        position: (14.5995, 120.9842),
+      );
       await _vets(tester, explainerShown: false, location: location);
       await tester.tap(find.text(AllowLocationScreen.useLabel));
       await tester.pumpAndSettle();
       expect(location.calls['request'], 1);
       expect(find.textContaining('Near you'), findsOneWidget);
+      // The blue dot is in the open part of the map: below the search box,
+      // above the OSM credit and the list sheet (found on the emulator).
+      final Finder dot = find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'You are here',
+      );
+      expect(dot, findsOneWidget);
+      final Offset c = tester.getCenter(dot);
+      expect(c.dx, closeTo(tester.view.physicalSize.width / 3 / 2, 1));
+      expect(
+        c.dy,
+        greaterThan(tester.getBottomLeft(find.byType(TextField)).dy),
+      );
+      expect(c.dy, lessThan(tester.getTopLeft(find.byType(MapCredit)).dy));
+    });
+
+    testWidgets('location already allowed: the map moves to the phone', (
+      tester,
+    ) async {
+      // Found on the emulator: the first update already had the new centre
+      // and the map stayed on the starting place.
+      await _vets(
+        tester,
+        location: FakeLocationService(
+          now: LocationAccess.granted,
+          position: (14.5995, 120.9842),
+        ),
+      );
+      expect(find.textContaining('Near you'), findsOneWidget);
+      final Finder dot = find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == 'You are here',
+      );
+      expect(dot, findsOneWidget);
+      final Offset c = tester.getCenter(dot);
+      expect(c.dx, closeTo(tester.view.physicalSize.width / 3 / 2, 1));
+      expect(
+        c.dy,
+        greaterThan(tester.getBottomLeft(find.byType(TextField)).dy),
+      );
+      expect(c.dy, lessThan(tester.getTopLeft(find.byType(MapCredit)).dy));
     });
 
     testWidgets('SOS from Home: Open 24/7 on (BR-22)', (tester) async {
