@@ -1,0 +1,274 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:furkeeper/app/router/app_routes.dart';
+import 'package:furkeeper/data/models/clinic.dart';
+import 'package:furkeeper/data/repositories/clinic/clinic_repository_fake.dart';
+import 'package:furkeeper/data/services/location_service.dart';
+import 'package:furkeeper/ui/clinics/allow_location_screen.dart';
+import 'package:furkeeper/ui/clinics/clinic_details_screen.dart';
+import 'package:furkeeper/ui/clinics/empty_clinics_view.dart';
+import 'package:furkeeper/ui/clinics/vet_map_screen.dart';
+import 'package:furkeeper/ui/clinics/widgets/clinic_map.dart';
+
+import '../../helpers/fake_location_service.dart';
+import '../../helpers/pump_app.dart';
+
+final Clinic _verified = Clinic(
+  id: 'Clin1aaaaaaaaaaaaaaa',
+  name: 'Sample Animal Hospital',
+  kind: ClinicKind.vet,
+  source: ClinicSource.admin,
+  lat: 7.0750,
+  lng: 125.6130,
+  address: 'Street, Davao City',
+  landmark: 'the mall',
+  phone: '(082) 000 0000',
+  open247: true,
+  species: const ['dog', 'cat', 'rabbit', 'bird'],
+  verified: true,
+  lastChecked: DateTime.now().subtract(const Duration(days: 10)),
+);
+
+const Clinic _osm = Clinic(
+  id: 'Clin2bbbbbbbbbbbbbbb',
+  name: 'Sample Vet Clinic',
+  kind: ClinicKind.vet,
+  source: ClinicSource.osm,
+  lat: 7.0800,
+  lng: 125.6200,
+);
+
+const Clinic _shop = Clinic(
+  id: 'Clin3ccccccccccccccc',
+  name: 'Sample Pet Shop',
+  kind: ClinicKind.petshop,
+  source: ClinicSource.osm,
+  lat: 7.0740,
+  lng: 125.6140,
+);
+
+void _phoneSize(WidgetTester tester) {
+  tester.view
+    ..physicalSize = const Size(1170, 2532)
+    ..devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}
+
+Future<GoRouter> _vets(
+  WidgetTester tester, {
+  ClinicRepositoryFake? clinics,
+  LocationService? location,
+  bool explainerShown = true,
+}) async {
+  _phoneSize(tester);
+  final GoRouter router = await pumpApp(
+    tester,
+    clinicRepository:
+        clinics ?? ClinicRepositoryFake(clinics: [_verified, _osm, _shop]),
+    locationService: location,
+    locationExplainerShown: explainerShown,
+  );
+  router.goNamed(AppRouteNames.vets);
+  await tester.pumpAndSettle();
+  return router;
+}
+
+void main() {
+  test('tiles are off in tests; the map credit is OSM', () {
+    expect(MapTiles.enabled, isFalse);
+    expect(MapTiles.credit, 'OpenStreetMap contributors');
+    expect(MapTiles.userAgentPackage, 'com.joshuamalicse.furkeeper');
+  });
+
+  group('Vet map (9, page 11)', () {
+    testWidgets('search, chips, area, list with badges, OSM credit', (
+      tester,
+    ) async {
+      await _vets(tester);
+      expect(find.text(VetMapScreen.searchHint), findsOneWidget);
+      for (final String chip in ['All', 'Open 24/7', 'Exotics', 'Pet shops']) {
+        expect(find.bySemanticsLabel(chip), findsWidgets);
+      }
+      expect(
+        find.textContaining('Poblacion (downtown), Davao City'),
+        findsOneWidget,
+      );
+      expect(find.text('Nearby vets'), findsOneWidget);
+      expect(find.text('3 clinics'), findsOneWidget);
+      expect(find.text('Sample Animal Hospital'), findsOneWidget);
+      expect(find.text('Open 24/7'), findsWidgets);
+      expect(find.text('Hours not checked'), findsWidgets);
+      expect(find.byTooltip(VetMapScreen.myLocationLabel), findsOneWidget);
+    });
+
+    testWidgets('Open 24/7 filter, then No clinics with Clear filters', (
+      tester,
+    ) async {
+      await _vets(tester, clinics: ClinicRepositoryFake(clinics: [_osm]));
+      await tester.tap(find.bySemanticsLabel('Open 24/7').first);
+      await tester.pumpAndSettle();
+      expect(find.text(EmptyClinicsView.title), findsOneWidget);
+      expect(find.text(EmptyClinicsView.suggestLabel), findsOneWidget);
+      await tester.ensureVisible(find.text('Clear filters'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Clear filters'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sample Vet Clinic'), findsOneWidget);
+    });
+
+    testWidgets('the area pill opens the place list (no geocoding)', (
+      tester,
+    ) async {
+      final ClinicRepositoryFake clinics = ClinicRepositoryFake();
+      await _vets(tester, clinics: clinics);
+      await tester.tap(find.bySemanticsLabel(RegExp('^Area: ')));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose your area'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).last, 'talomo');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Talomo'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Talomo, Davao City'), findsWidgets);
+      expect(clinics.lastCentre, (7.0450, 125.5750));
+    });
+
+    testWidgets('a row opens Clinic details with the distance', (tester) async {
+      await _vets(tester);
+      await tester.tap(find.text('Sample Animal Hospital'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ClinicDetailsScreen), findsOneWidget);
+      expect(find.textContaining('Veterinary clinic · '), findsOneWidget);
+      expect(find.textContaining(' away'), findsOneWidget);
+    });
+
+    testWidgets('first visit: screen 16; Not now → back on the map', (
+      tester,
+    ) async {
+      await _vets(tester, explainerShown: false);
+      expect(find.text(AllowLocationScreen.title), findsOneWidget);
+      expect(find.text(AllowLocationScreen.body), findsOneWidget);
+      await tester.tap(find.text(AllowLocationScreen.laterLabel));
+      await tester.pumpAndSettle();
+      expect(find.byType(VetMapScreen), findsOneWidget);
+      expect(find.byType(AllowLocationScreen), findsNothing);
+    });
+
+    testWidgets('screen 16: Use my location → system dialog → near you', (
+      tester,
+    ) async {
+      final FakeLocationService location = FakeLocationService();
+      await _vets(tester, explainerShown: false, location: location);
+      await tester.tap(find.text(AllowLocationScreen.useLabel));
+      await tester.pumpAndSettle();
+      expect(location.calls['request'], 1);
+      expect(find.textContaining('Near you'), findsOneWidget);
+    });
+
+    testWidgets('SOS from Home: Open 24/7 on (BR-22)', (tester) async {
+      _phoneSize(tester);
+      await pumpApp(
+        tester,
+        clinicRepository: ClinicRepositoryFake(clinics: [_verified, _osm]),
+      );
+      await tester.tap(find.text('SOS').first);
+      await tester.pumpAndSettle();
+      expect(find.byType(VetMapScreen), findsOneWidget);
+      expect(find.text('1 clinic'), findsOneWidget);
+      expect(find.text('Sample Vet Clinic'), findsNothing);
+    });
+  });
+
+  group('Clinic details (10, page 12)', () {
+    Future<void> open(WidgetTester tester, Clinic clinic) async {
+      _phoneSize(tester);
+      final GoRouter router = await pumpApp(
+        tester,
+        clinicRepository: ClinicRepositoryFake(clinics: [clinic]),
+      );
+      router.pushNamed(
+        AppRouteNames.clinicDetails,
+        pathParameters: {AppRouteParams.clinicId: clinic.id},
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('verified 24/7: badges, actions, details, pets', (
+      tester,
+    ) async {
+      await open(tester, _verified);
+      expect(find.text('Open 24/7'), findsOneWidget);
+      expect(find.text(ClinicDetailsScreen.verifiedLabel), findsOneWidget);
+      expect(find.text(ClinicDetailsScreen.mayBeOutdated), findsNothing);
+      expect(find.text('Sample Animal Hospital'), findsOneWidget);
+      for (final String a in ['Call', 'Directions', 'Copy no.']) {
+        expect(find.bySemanticsLabel(a), findsOneWidget);
+      }
+      expect(find.text('Street, Davao City'), findsOneWidget);
+      expect(find.text('Near the mall'), findsOneWidget);
+      expect(find.text('Open 24 hours'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Rabbits'), 200);
+      expect(find.text('Rabbits'), findsOneWidget);
+      expect(find.textContaining('OpenStreetMap'), findsNothing);
+    });
+
+    testWidgets('OSM clinic: no phone actions, hours not checked, credit', (
+      tester,
+    ) async {
+      await open(tester, _osm);
+      expect(find.bySemanticsLabel('Call'), findsNothing);
+      expect(find.bySemanticsLabel('Copy no.'), findsNothing);
+      expect(find.bySemanticsLabel('Directions'), findsOneWidget);
+      expect(find.text(ClinicDetailsScreen.hoursNotChecked), findsWidgets);
+      expect(find.text('Data © OpenStreetMap contributors'), findsOneWidget);
+      expect(find.text('PETS THEY TREAT'), findsNothing);
+    });
+
+    testWidgets('verified but not checked for 6+ months: May be outdated', (
+      tester,
+    ) async {
+      await open(tester, _verified.copyWith(lastChecked: DateTime(2025, 1, 1)));
+      expect(find.text(ClinicDetailsScreen.mayBeOutdated), findsOneWidget);
+    });
+
+    testWidgets('Report wrong info (BR-24): reason + note → thanks', (
+      tester,
+    ) async {
+      _phoneSize(tester);
+      final ClinicRepositoryFake clinics = ClinicRepositoryFake(
+        clinics: [_osm],
+      );
+      final GoRouter router = await pumpApp(tester, clinicRepository: clinics);
+      router.pushNamed(
+        AppRouteNames.clinicDetails,
+        pathParameters: {AppRouteParams.clinicId: _osm.id},
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(ClinicDetailsScreen.reportLabel));
+      await tester.pumpAndSettle();
+      expect(find.text('What is wrong?'), findsOneWidget);
+      await tester.tap(find.text('Wrong phone number'));
+      await tester.enterText(find.byType(TextField), 'They moved');
+      await tester.pump();
+      await tester.tap(find.text('Send report'));
+      await tester.pumpAndSettle();
+      expect(clinics.reports.single, '${_osm.id}|wrong_phone|They moved');
+      expect(find.text('Thanks! We will check this clinic.'), findsOneWidget);
+    });
+
+    testWidgets('unknown clinic: says so', (tester) async {
+      _phoneSize(tester);
+      final GoRouter router = await pumpApp(
+        tester,
+        clinicRepository: ClinicRepositoryFake(clinics: [_osm]),
+      );
+      router.pushNamed(
+        AppRouteNames.clinicDetails,
+        pathParameters: {AppRouteParams.clinicId: 'missing'},
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(ClinicDetailsScreen.goneMessage), findsOneWidget);
+    });
+  });
+}

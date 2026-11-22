@@ -50,6 +50,7 @@ Future<GoRouter> pumpApp(
   NotificationRepository? notificationRepository,
   ClinicRepository? clinicRepository,
   LocationService? locationService,
+  bool locationExplainerShown = true,
   PetPhotoService? petPhotoService,
   PetDeleteQueue? petDeleteQueue,
   bool settle = true,
@@ -83,7 +84,9 @@ Future<GoRouter> pumpApp(
         Provider<LocationRepository>.value(
           value: LocationRepository(
             service: locationService ?? FakeLocationService(),
-            prefs: FakeLocalPrefsService(),
+            // Explainer (16) already shown: the map opens on the place list.
+            prefs: FakeLocalPrefsService()
+              ..values['location.explainerShown'] = locationExplainerShown,
           ),
         ),
         Provider<NotificationRepository>.value(

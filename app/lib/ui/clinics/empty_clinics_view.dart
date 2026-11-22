@@ -1,13 +1,115 @@
 import 'package:flutter/material.dart';
 
-import 'package:furkeeper/ui/core/widgets/placeholder_screen.dart';
+import 'package:furkeeper/app/theme/app_colors.dart';
+import 'package:furkeeper/app/theme/app_spacing.dart';
+import 'package:furkeeper/app/theme/app_text_styles.dart';
+import 'package:furkeeper/ui/core/widgets/app_background.dart';
+import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
+import 'package:furkeeper/ui/core/widgets/primary_button.dart';
 
-/// A state shown inside another screen, so it has no route.
+/// No clinics found (screen 18, prototype v2 page 20): Mochi with a
+/// magnifier, the reason, Clear filters and "Know a clinic? Suggest it".
+/// [compact] = inside the Vet map list sheet (no page background).
 class EmptyClinicsView extends StatelessWidget {
-  const EmptyClinicsView({super.key});
+  const EmptyClinicsView({
+    super.key,
+    this.text = defaultText,
+    this.onClearFilters,
+    this.onSuggest,
+    this.compact = false,
+  });
+
+  static const String title = "Mochi couldn't sniff one out";
+  static const String defaultText =
+      'No clinic near you matches these filters yet. Try removing a filter.';
+  static const String suggestLabel = 'Know a clinic? Suggest it';
+
+  final String text;
+  final VoidCallback? onClearFilters;
+  final VoidCallback? onSuggest;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    return const PlaceholderBody(number: 18, name: 'Empty: no clinics found');
+    final Widget body = Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 0 : AppSpacing.gutter,
+        vertical: AppSpacing.s16,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: compact ? 140 : 220,
+              height: compact ? 140 : 220,
+              decoration: const BoxDecoration(
+                color: AppColors.buttonGray,
+                shape: BoxShape.circle,
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  BuddyImage(height: compact ? 80 : 120),
+                  const Positioned(
+                    right: 24,
+                    bottom: 24,
+                    child: ExcludeSemantics(
+                      child: Icon(
+                        Icons.search_rounded,
+                        size: 40,
+                        color: AppColors.teal,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s24),
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.headline.copyWith(fontSize: 24),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.s8),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.body.copyWith(color: AppColors.gray),
+          ),
+          if (onClearFilters != null) ...[
+            const SizedBox(height: AppSpacing.s24),
+            SizedBox(
+              height: 52,
+              child: PrimaryButton(
+                label: 'Clear filters',
+                onPressed: onClearFilters,
+              ),
+            ),
+          ],
+          if (onSuggest != null)
+            TextButton(
+              onPressed: onSuggest,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.teal700,
+                minimumSize: const Size.fromHeight(AppSpacing.minTouchTarget),
+                textStyle: AppTextStyles.body.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              child: const Text(suggestLabel),
+            ),
+        ],
+      ),
+    );
+    if (compact) return body;
+    return AppBackground(
+      child: Center(child: SingleChildScrollView(child: body)),
+    );
   }
 }

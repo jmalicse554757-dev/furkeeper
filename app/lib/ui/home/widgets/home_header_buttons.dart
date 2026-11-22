@@ -89,7 +89,9 @@ class SosPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void open() => context.goNamed(AppRouteNames.vets);
+    // BR-22: Open 24/7 on, verified first, by distance.
+    void open() =>
+        context.goNamed(AppRouteNames.vets, queryParameters: {'sos': '1'});
     return Semantics(
       button: true,
       label: 'SOS, find a vet',
