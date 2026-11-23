@@ -10,6 +10,8 @@
     "osm-import": "node osm_import/import.mjs",
     "load-clinics": "node load_verified_clinics/load.mjs",
     "clinic-flags": "node clinic_flags/report.mjs",
+    "report-refs": "node assign_report_refs/assign.mjs",
+    "report-status": "node assign_report_refs/status.mjs",
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
