@@ -8,37 +8,24 @@ import 'package:furkeeper/data/models/user_settings.dart';
 import 'package:furkeeper/utils/reminder_plan.dart';
 
 const Pet _bantay = Pet(id: 'p1', name: 'Bantay', species: Species.dog);
-final DateTime _now = DateTime(2026, 11, 21, 9);
 
-PetRecord _record(
-  String id, {
-  DateTime? due,
-  bool d3 = true,
-  bool d1 = true,
-  bool d0 = true,
-  String title = 'Deworming',
-}) => PetRecord(
-  id: id,
-  petId: 'p1',
-  type: RecordType.deworming,
-  title: title,
-  dateGiven: DateTime(2026, 8, 1),
-  nextDue: due,
-  remindD3: d3,
-  remindD1: d1,
-  remindD0: d0,
-);
+PetRecord _record(String id, {DateTime? due, String title = 'Deworming'}) =>
+    PetRecord(
+      id: id,
+      petId: 'p1',
+      type: RecordType.deworming,
+      title: title,
+      dateGiven: DateTime(2026, 8, 1),
+      nextDue: due,
+    );
 
-List<PlannedReminder> _plan(
-  List<PetRecord> records, {
-  DateTime? now,
-  List<Pet> pets = const [_bantay],
-}) => ReminderPlanner.plan(
-  pets,
-  {'p1': records},
-  const ReminderTimes(),
-  now ?? _now,
-);
+List<PlannedReminder> _plan(List<PetRecord> records, {required DateTime now}) =>
+    ReminderPlanner.plan(
+      [_bantay],
+      {'p1': records},
+      const ReminderTimes(),
+      now,
+    );
 
 void main() {
   group('quiet hours edges', () {
@@ -94,11 +81,7 @@ void main() {
     final DateTime now = DateTime(2026, 11, 21, 9);
     final List<PetRecord> records = [
       for (int i = 0; i < 60; i++)
-        _record(
-          'r$i',
-          due: DateTime(2026, 12, 1 + i),
-          title: 'Record $i',
-        ),
+        _record('r$i', due: DateTime(2026, 12, 1 + i), title: 'Record $i'),
     ];
     final DateTime until = DateTime(
       now.year,
@@ -138,28 +121,6 @@ void main() {
     );
   });
 
-  test('all reminder chips off produces no reminders', () {
-    expect(
-      _plan([
-        _record(
-          'off',
-          due: DateTime(2026, 11, 30),
-          d3: false,
-          d1: false,
-          d0: false,
-        ),
-      ]),
-      isEmpty,
-    );
-  });
-
-  test('memorial pets produce no reminders', () {
-    expect(
-      _plan(
-        [_record('memorial', due: DateTime(2026, 11, 30))],
-        pets: [_bantay.copyWith(passedAway: true)],
-      ),
-      isEmpty,
-    );
-  });
+  // "All chips off → nothing" and "memorial pet → nothing" are already in
+  // reminder_plan_test.dart ("a chip turned off…", "what is never planned").
 }

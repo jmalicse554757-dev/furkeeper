@@ -18,21 +18,8 @@ DateTime? _next(
 )?.nextDue(given);
 
 void main() {
-  test('an 8-week-old puppy gets a 5-in-1 suggestion in 3 weeks', () {
-    final DateTime birthday = DateTime(2026, 1, 1);
-    final DateTime given = DateTime(2026, 2, 26);
-
-    expect(
-      _next(
-        RecordType.vaccine,
-        given: given,
-        birthday: birthday,
-        title: '5-in-1',
-      ),
-      DateTime(2026, 3, 19),
-    );
-  });
-
+  // 8-week puppy, adult yearly and no birthday are already in
+  // care_schedule_test.dart; these are the age boundaries around them.
   group('core vaccine age boundary', () {
     final DateTime birthday = DateTime(2026, 1, 1);
 
@@ -72,25 +59,6 @@ void main() {
         title: '5-in-1',
       ),
       DateTime(2026, 7, 1),
-    );
-  });
-
-  test('adult core vaccines are yearly', () {
-    expect(
-      _next(
-        RecordType.vaccine,
-        given: DateTime(2026, 11, 21),
-        birthday: DateTime(2023, 3, 14),
-        title: '5-in-1',
-      ),
-      DateTime(2027, 11, 21),
-    );
-  });
-
-  test('no birthday uses the adult yearly vaccine schedule', () {
-    expect(
-      _next(RecordType.vaccine, given: DateTime(2026, 11, 21), title: '5-in-1'),
-      DateTime(2027, 11, 21),
     );
   });
 
