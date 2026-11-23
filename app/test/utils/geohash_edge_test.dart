@@ -1,25 +1,6 @@
-import 'dart:math' as math;
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:furkeeper/utils/geohash.dart';
-
-double _haversineKm(double lat1, double lng1, double lat2, double lng2) {
-  const double earthRadiusKm = 6371;
-  double radians(double degrees) => degrees * math.pi / 180;
-
-  final double dLat = radians(lat2 - lat1);
-  final double dLng = radians(lng2 - lng1);
-  final double sinHalfLat = math.sin(dLat / 2);
-  final double sinHalfLng = math.sin(dLng / 2);
-  final double a =
-      sinHalfLat * sinHalfLat +
-      math.cos(radians(lat1)) *
-          math.cos(radians(lat2)) *
-          sinHalfLng *
-          sinHalfLng;
-  return 2 * earthRadiusKm * math.asin(math.min(1, math.sqrt(a)));
-}
 
 void main() {
   test('encode and decoded bounds round-trip through the cell centre', () {
@@ -68,27 +49,11 @@ void main() {
     expect(actual, contains(hash));
   });
 
-  test('Davao City Hall to SM Lanang distance matches Haversine within 1%', () {
-    const double cityHallLat = 7.0647;
-    const double cityHallLng = 125.6088;
-    const double smLanangLat = 7.0995;
-    const double smLanangLng = 125.6311;
-
-    final double expected = _haversineKm(
-      cityHallLat,
-      cityHallLng,
-      smLanangLat,
-      smLanangLng,
-    );
-    final double actual = Geohash.distanceKm(
-      cityHallLat,
-      cityHallLng,
-      smLanangLat,
-      smLanangLng,
-    );
-
-    // The fixed points are about 4.6 km apart.
-    expect((actual - expected).abs(), lessThanOrEqualTo(expected * 0.01));
+  test('Davao City Hall to SM Lanang is about 4.6 km (within 5%)', () {
+    // A fixed value, not the same formula again: dLat 0.0348° ≈ 3.87 km,
+    // dLng 0.0223° × cos 7° ≈ 2.46 km → √(3.87² + 2.46²) ≈ 4.59 km.
+    final double km = Geohash.distanceKm(7.0647, 125.6088, 7.0995, 125.6311);
+    expect(km, closeTo(4.59, 4.59 * 0.05));
   });
 
   test('encodes the latitude and longitude limits', () {

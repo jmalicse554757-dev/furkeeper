@@ -14,12 +14,7 @@ void main() {
     expect(names.toSet(), hasLength(names.length));
   });
 
-  test('every place is within the Philippines coordinate bounds', () {
-    for (final PhPlace place in phPlaces) {
-      expect(place.lat, inInclusiveRange(4.5, 21.5), reason: place.label);
-      expect(place.lng, inInclusiveRange(116, 127), reason: place.label);
-    }
-  });
+  // "Inside the Philippines" is already in ph_places_test.dart.
 
   test('Davao City districts are inside the Davao City bounds', () {
     final List<PhPlace> districts = phPlaces
