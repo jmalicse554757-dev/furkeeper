@@ -1,30 +1,24 @@
-# Assign report references and update status
+# Report references and status (BR-31)
 
-Both commands are dry runs by default. Review the output first; add `--apply` only when you are
-ready to write to Firestore. Every write is logged to `adminLog` in the same batch.
+Phase 1 has no Cloud Functions, so the admin runs these from the laptop (login and setup:
+`tools/README.md`). Both are **dry runs by default**; only `--apply` writes. Every write has an
+`adminLog` entry in the same transaction (BR-40). Run from `C:\Projects\School\furkeeper\tools`.
 
-## Assign references
-
-From the `tools` directory:
-
-```powershell
-node assign_report_refs/assign.mjs --project furkeeper-dev
-node assign_report_refs/assign.mjs --project furkeeper-dev --apply
+## Assign references (FK-0001, FK-0002, …)
 ```
-
-Unnumbered reports are processed oldest first. The counter is stored at
-`counters/reportRefs`; a missing counter starts at 1. Each assigned report gets an owner
-notification.
-
-## Update a report status
-
-```powershell
-node assign_report_refs/status.mjs --project furkeeper-dev --report <id> --status fixed
-node assign_report_refs/status.mjs --project furkeeper-dev --report <id> --status fixed --apply
+npm run report-refs -- --project furkeeper-dev
+npm run report-refs -- --project furkeeper-dev --apply
 ```
+Reports without `ref` get the next number, oldest `createdAt` first. The counter is
+`counters/reportRefs` (`next`, missing = 1). Each chunk of up to 166 reports is one transaction that
+re-reads the counter and the reports, so running it twice never gives two reports the same number.
+The owner gets "Your report FK-0042 was received" in Notifications → Updates.
 
-Valid statuses are `new`, `in_review`, `fixed`, `cant_reproduce`, and `closed`. Status changes
-append to report history and notify the owner. Production requires `--i-mean-prod`.
-
-The npm aliases `report-refs` and `report-status` should point to these files in `tools/package.json`;
-that manifest is maintained by Claude Code.
+## Change a status
+```
+npm run report-status -- --project furkeeper-dev --report <reportId> --status in_review
+npm run report-status -- --project furkeeper-dev --report <reportId> --status in_review --apply
+```
+Statuses: `new`, `in_review`, `fixed`, `could_not_reproduce`, `closed`. Adds `{status, at, by}` to
+`history` and tells the owner ("Your report FK-0042 is now Fixed"). Setting the same status again is
+refused. Reports of erased accounts (`uid: "deleted"`) get no notification.

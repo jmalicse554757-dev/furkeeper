@@ -11,6 +11,18 @@ import {
   reportStatusName,
   statusNotification,
 } from '../assign_report_refs/plan.mjs';
+import { chunkWrites, REPORTS_PER_CHUNK } from '../assign_report_refs/assign.mjs';
+import { parseStatusArgs, statusWrites } from '../assign_report_refs/status.mjs';
+
+/** Enough of Firestore to build writes: refs with a path. */
+const fakeDb = {
+  collection: (name, parent = '') => ({
+    doc: (id = 'auto') => {
+      const path = `${parent}${name}/${id}`;
+      return { id, path, collection: (sub) => fakeDb.collection(sub, `${path}/`) };
+    },
+  }),
+};
 
 test('references are assigned oldest first, with stable id order for ties', () => {
   const plan = planReportRefs(
@@ -75,11 +87,11 @@ test('status changes append an entry without mutating existing history', () => {
   const at = new Date('2026-11-23T08:00:00Z');
   const previous = { status: 'new', at: new Date('2026-11-20T08:00:00Z') };
   const report = { status: 'new', history: [previous] };
-  const update = planReportStatus(report, 'fixed', at);
+  const update = planReportStatus(report, 'fixed', at, 'admin@example.com');
 
   assert.equal(update.from, 'new');
   assert.equal(update.to, 'fixed');
-  assert.deepEqual(update.history, [previous, { status: 'fixed', at }]);
+  assert.deepEqual(update.history, [previous, { status: 'fixed', at, by: 'admin@example.com' }]);
   assert.deepEqual(report.history, [previous]);
 });
 
@@ -93,9 +105,60 @@ test('notifications contain reference text and readable status names', () => {
     statusNotification('FK-0042', 'fixed', createdAt).body,
     'Your report FK-0042 is now Fixed',
   );
-  assert.equal(reportStatusName('cant_reproduce'), 'Could not reproduce');
+  assert.equal(reportStatusName('could_not_reproduce'), 'Could not reproduce');
   assert.deepEqual(
     Object.keys(statusNotification('FK-0042', 'fixed', createdAt)).sort(),
     ['body', 'createdAt', 'kind', 'link', 'read', 'title'],
   );
+});
+
+test('BR-31 status values', () => {
+  for (const s of ['new', 'in_review', 'fixed', 'could_not_reproduce', 'closed']) assertReportStatus(s);
+  assert.throws(() => assertReportStatus('cant_reproduce'), /Unknown/);
+});
+
+test('a chunk numbers only reports still without a ref; the counter moves with them', () => {
+  const { writes, assigned } = chunkWrites(fakeDb, [
+    { id: 'a', data: { uid: 'u1', status: 'new' } },
+    { id: 'b', data: { uid: 'u2', ref: 'FK-0007' } }, // numbered by another run meanwhile
+    { id: 'gone', data: null },
+    { id: 'c', data: { uid: 'deleted' } }, // erased account: no notification
+  ], { next: 8 }, 'admin@example.com');
+  assert.deepEqual(assigned, [{ reportId: 'a', ref: 'FK-0008' }, { reportId: 'c', ref: 'FK-0009' }]);
+  assert.deepEqual(writes.map((w) => `${w.kind} ${w.ref.path}`), [
+    'update reports/a', 'set users/u1/notifications/auto', 'set adminLog/auto',
+    'update reports/c', 'set adminLog/auto',
+    'set counters/reportRefs',
+  ]);
+  assert.deepEqual(writes[0].data, { ref: 'FK-0008' }); // only the ref field, never the whole report
+  assert.equal(writes.at(-1).data.next, 10);
+  assert.equal(writes[2].data.action, 'assign_report_ref');
+});
+
+test('a full chunk stays within 500 writes; nothing to do = no counter write', () => {
+  const reports = Array.from({ length: REPORTS_PER_CHUNK }, (_, i) => ({ id: `r${i}`, data: { uid: `u${i}` } }));
+  assert.ok(chunkWrites(fakeDb, reports, null, 'x').writes.length <= 500);
+  assert.deepEqual(chunkWrites(fakeDb, [{ id: 'a', data: { ref: 'FK-0001' } }], null, 'x').writes, []);
+});
+
+test('status change: field update + history with by + adminLog + owner notification', () => {
+  const at = new Date('2026-11-23T08:00:00Z');
+  const { update, writes } = statusWrites(fakeDb, 'r1', { uid: 'u1', ref: 'FK-0042', status: 'new', history: [] }, 'fixed', at, 'admin@example.com');
+  assert.deepEqual(update.history, [{ status: 'fixed', at, by: 'admin@example.com' }]);
+  assert.deepEqual(writes.map((w) => `${w.kind} ${w.ref.path}`), [
+    'update reports/r1', 'set adminLog/auto', 'set users/u1/notifications/auto',
+  ]);
+  assert.deepEqual(Object.keys(writes[0].data).sort(), ['history', 'status']);
+  assert.deepEqual(writes[1].data.from, 'new');
+  assert.equal(writes[2].data.body, 'Your report FK-0042 is now Fixed');
+  assert.equal(writes[2].data.read, false);
+  assert.equal(writes[2].data.link, '/my-reports');
+});
+
+test('status: same status refused; erased owner not notified; bad args refused', () => {
+  assert.throws(() => statusWrites(fakeDb, 'r1', { status: 'fixed' }, 'fixed', new Date(), 'x'), /already Fixed/);
+  assert.equal(statusWrites(fakeDb, 'r1', { uid: 'deleted', status: 'new' }, 'closed', new Date(), 'x').writes.length, 2);
+  assert.throws(() => parseStatusArgs(['--project', 'furkeeper-dev', '--report', 'r1', '--status', 'done']), /Unknown/);
+  assert.throws(() => parseStatusArgs(['--project', 'furkeeper-dev', '--status', 'fixed']), /--report/);
+  assert.equal(parseStatusArgs(['--project', 'furkeeper-dev', '--report', 'r1', '--status', 'fixed']).apply, false);
 });

@@ -3,7 +3,7 @@ export const REPORT_STATUSES = Object.freeze([
   'new',
   'in_review',
   'fixed',
-  'cant_reproduce',
+  'could_not_reproduce',
   'closed',
 ]);
 
@@ -11,7 +11,7 @@ const STATUS_NAMES = Object.freeze({
   new: 'New',
   in_review: 'In review',
   fixed: 'Fixed',
-  cant_reproduce: 'Could not reproduce',
+  could_not_reproduce: 'Could not reproduce',
   closed: 'Closed',
 });
 
@@ -69,16 +69,32 @@ export function reportStatusName(status) {
   return STATUS_NAMES[status];
 }
 
-/** Return a status/history update without mutating the existing report. */
-export function planReportStatus(report, status, at) {
+/**
+ * Return a status/history update without mutating the existing report.
+ * History entries are {status, at, by} (BR-31). Setting the same status
+ * again is refused (no duplicate notification).
+ */
+export function planReportStatus(report, status, at, by) {
   if (!report) throw new Error('Report not found.');
   assertReportStatus(status);
+  if (report.status === status) {
+    throw new Error(`The report is already ${reportStatusName(status)}.`);
+  }
   const history = Array.isArray(report.history) ? report.history : [];
   return {
     from: report.status ?? null,
     to: status,
-    history: [...history, { status, at }],
+    history: [...history, { status, at, by }],
   };
+}
+
+/**
+ * The owner to notify, or null: reports of erased accounts have uid
+ * "deleted" (purge_deleted, Master Plan 16.1) and get no notification.
+ */
+export function notifyUid(report) {
+  const uid = report?.uid;
+  return typeof uid === 'string' && uid && uid !== 'deleted' ? uid : null;
 }
 
 export function receivedNotification(ref, createdAt) {
