@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/router/route_guards.dart';
+import 'package:furkeeper/data/repositories/clinic/clinic_repository.dart';
+import 'package:furkeeper/data/repositories/location/location_repository.dart';
 import 'package:furkeeper/data/repositories/notification/notification_repository.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
 import 'package:furkeeper/data/models/record_type.dart';
@@ -27,8 +29,11 @@ import 'package:furkeeper/ui/auth/sign_up_screen.dart';
 import 'package:furkeeper/ui/buddy/buddy_playground_screen.dart';
 import 'package:furkeeper/ui/buddy/choose_buddy_screen.dart';
 import 'package:furkeeper/ui/clinics/allow_location_screen.dart';
+import 'package:furkeeper/ui/clinics/allow_location_viewmodel.dart';
 import 'package:furkeeper/ui/clinics/clinic_details_screen.dart';
+import 'package:furkeeper/ui/clinics/clinic_details_viewmodel.dart';
 import 'package:furkeeper/ui/clinics/vet_map_screen.dart';
+import 'package:furkeeper/ui/clinics/vet_map_viewmodel.dart';
 import 'package:furkeeper/ui/core/widgets/app_shell.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/dev/theme_preview_screen.dart';
@@ -182,7 +187,20 @@ GoRouter createAppRouter({
           ),
           StatefulShellBranch(
             routes: [
-              _page(AppPaths.vets, AppRouteNames.vets, const VetMapScreen()),
+              GoRoute(
+                path: AppPaths.vets,
+                name: AppRouteNames.vets,
+                // ?sos=1 from the SOS pill (BR-22).
+                builder: (_, state) => ChangeNotifierProvider(
+                  create: (context) => VetMapViewModel(
+                    clinics: context.read<ClinicRepository>(),
+                    location: context.read<LocationRepository>(),
+                  ),
+                  child: VetMapScreen(
+                    sos: state.uri.queryParameters['sos'] == '1',
+                  ),
+                ),
+              ),
             ],
           ),
           StatefulShellBranch(
@@ -327,10 +345,18 @@ GoRouter createAppRouter({
         AppRouteNames.shareRecord,
         const ShareRecordScreen(),
       ),
-      _page(
-        AppPaths.clinicDetails,
-        AppRouteNames.clinicDetails,
-        const ClinicDetailsScreen(),
+      GoRoute(
+        path: AppPaths.clinicDetails,
+        name: AppRouteNames.clinicDetails,
+        builder: (_, state) => ChangeNotifierProvider(
+          create: (context) => ClinicDetailsViewModel(
+            clinicId: state.pathParameters[AppRouteParams.clinicId]!,
+            clinics: context.read<ClinicRepository>(),
+            // The distance from the map list (in `extra`, never the URL).
+            distanceKm: state.extra is double ? state.extra! as double : null,
+          ),
+          child: const ClinicDetailsScreen(),
+        ),
       ),
       GoRoute(
         path: AppPaths.allowNotifications,
@@ -342,10 +368,15 @@ GoRouter createAppRouter({
           child: const AllowNotificationsScreen(),
         ),
       ),
-      _page(
-        AppPaths.allowLocation,
-        AppRouteNames.allowLocation,
-        const AllowLocationScreen(),
+      GoRoute(
+        path: AppPaths.allowLocation,
+        name: AppRouteNames.allowLocation,
+        builder: (_, _) => ChangeNotifierProvider(
+          create: (context) => AllowLocationViewModel(
+            location: context.read<LocationRepository>(),
+          ),
+          child: const AllowLocationScreen(),
+        ),
       ),
       GoRoute(
         path: AppPaths.notifications,

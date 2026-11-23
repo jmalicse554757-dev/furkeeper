@@ -315,7 +315,34 @@ service cloud.firestore {
       }
     }
 
-    // Everything else (clinics, reports, ...) stays denied.
+    // M6 Vet map (BR-21, BR-39, BR-45): signed-in users read clinics; only
+    // the admin claim writes (the laptop scripts use the Admin SDK and also
+    // write adminLog, BR-40).
+    match /clinics/{clinicId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+
+      // BR-24 "Report wrong info": one flag per user per clinic (doc id = the
+      // user's uid). Create only; the admin script counts 3+ flags for a
+      // re-check. Users read only their own flag.
+      match /flags/{flagUid} {
+        allow read: if isOwner(flagUid);
+        allow create: if isOwner(flagUid)
+          && exists(/databases/$(db)/documents/clinics/$(clinicId))
+          && request.resource.data.keys().hasOnly(['reason', 'note', 'createdAt'])
+          && request.resource.data.keys().hasAll(['reason', 'createdAt'])
+          && request.resource.data.reason in
+               ['wrong_phone', 'wrong_hours', 'wrong_location', 'closed', 'not_a_vet', 'other']
+          && (!('note' in request.resource.data)
+              || (request.resource.data.note is string
+                  && request.resource.data.note.size() >= 1
+                  && request.resource.data.note.size() <= 200))
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    // Everything else (reports, adminLog, ...) stays denied.
     // Later weeks open each path with its own rules and tests.
     match /{document=**} {
       allow read, write: if false;

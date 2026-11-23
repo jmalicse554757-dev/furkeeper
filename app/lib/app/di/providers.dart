@@ -6,6 +6,8 @@ import 'package:provider/single_child_widget.dart';
 
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_firebase.dart';
+import 'package:furkeeper/data/repositories/clinic/clinic_repository.dart';
+import 'package:furkeeper/data/repositories/location/location_repository.dart';
 import 'package:furkeeper/data/repositories/notification/notification_repository.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository_local.dart';
@@ -19,7 +21,9 @@ import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_firestore.dart';
 import 'package:furkeeper/data/services/auth_service.dart';
 import 'package:furkeeper/data/services/google_sign_in_service.dart';
+import 'package:furkeeper/data/services/clinic_firestore_service.dart';
 import 'package:furkeeper/data/services/local_notification_service.dart';
+import 'package:furkeeper/data/services/location_service.dart';
 import 'package:furkeeper/data/services/local_prefs_service.dart';
 import 'package:furkeeper/data/services/notification_firestore_service.dart';
 import 'package:furkeeper/data/services/pet_firestore_service.dart';
@@ -62,6 +66,11 @@ List<SingleChildWidget> appProviders({
   Provider<LocalNotificationService>(
     create: (_) => FlutterLocalNotificationService(),
   ),
+  // M6: clinics from Firestore; location from the phone only (BR-23).
+  Provider<ClinicFirestoreService>(
+    create: (_) => FirestoreClinicService(FirebaseFirestore.instance),
+  ),
+  Provider<LocationService>(create: (_) => GeolocatorLocationService()),
   Provider<NotificationFirestoreService>(
     create: (_) => FirestoreNotificationService(FirebaseFirestore.instance),
   ),
@@ -101,6 +110,18 @@ List<SingleChildWidget> appProviders({
     ),
   ),
 
+  Provider<ClinicRepository>(
+    create: (context) => ClinicRepositoryFirestore(
+      service: context.read<ClinicFirestoreService>(),
+      auth: context.read<AuthRepository>(),
+    ),
+  ),
+  Provider<LocationRepository>(
+    create: (context) => LocationRepository(
+      service: context.read<LocationService>(),
+      prefs: context.read<LocalPrefsService>(),
+    ),
+  ),
   Provider<NotificationRepository>(
     create: (context) => NotificationRepositoryFirestore(
       service: context.read<NotificationFirestoreService>(),

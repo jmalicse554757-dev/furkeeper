@@ -7,7 +7,11 @@ import 'package:furkeeper/app/router/app_router.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
+import 'package:furkeeper/data/repositories/clinic/clinic_repository.dart';
+import 'package:furkeeper/data/repositories/clinic/clinic_repository_fake.dart';
+import 'package:furkeeper/data/repositories/location/location_repository.dart';
 import 'package:furkeeper/data/repositories/notification/notification_repository.dart';
+import 'package:furkeeper/data/services/location_service.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
@@ -23,6 +27,8 @@ import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 
+import 'fake_local_prefs.dart';
+import 'fake_location_service.dart';
 import 'fake_pet_photo_service.dart';
 import 'fake_session.dart';
 
@@ -42,6 +48,9 @@ Future<GoRouter> pumpApp(
   RecordRepository? recordRepository,
   ReminderRepository? reminderRepository,
   NotificationRepository? notificationRepository,
+  ClinicRepository? clinicRepository,
+  LocationService? locationService,
+  bool locationExplainerShown = true,
   PetPhotoService? petPhotoService,
   PetDeleteQueue? petDeleteQueue,
   bool settle = true,
@@ -68,6 +77,17 @@ Future<GoRouter> pumpApp(
         Provider<PetRepository>.value(value: pets),
         Provider<RecordRepository>.value(
           value: recordRepository ?? RecordRepositoryFake(),
+        ),
+        Provider<ClinicRepository>.value(
+          value: clinicRepository ?? ClinicRepositoryFake(),
+        ),
+        Provider<LocationRepository>.value(
+          value: LocationRepository(
+            service: locationService ?? FakeLocationService(),
+            // Explainer (16) already shown: the map opens on the place list.
+            prefs: FakeLocalPrefsService()
+              ..values['location.explainerShown'] = locationExplainerShown,
+          ),
         ),
         Provider<NotificationRepository>.value(
           value: notificationRepository ?? NotificationRepositoryFake(),

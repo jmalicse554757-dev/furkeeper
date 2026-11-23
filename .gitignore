@@ -38,9 +38,16 @@ firebase-debug.log
 
 # Local only
 CLAUDE.md
+AGENTS.md
 docs/
 
 # Firebase
 firebase/node_modules/
 .firebase/
 *-debug.log
+
+# M6 laptop tools: dependencies, the admin key and real clinic exports.
+tools/node_modules/
+*adminsdk*.json
+tools/**/*.csv
+!tools/load_verified_clinics/sample_clinics.csv
