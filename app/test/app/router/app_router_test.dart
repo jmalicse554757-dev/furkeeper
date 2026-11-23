@@ -25,6 +25,10 @@ const Map<int, String> _builtScreenText = {
   6: 'Mochi is waiting for a friend', // pumpApp has no pets
   7: 'This pet is no longer here.', // the gallery's demo id
   8: 'New record', // no pet in the gallery link
+  9: 'Nearby vets',
+  10: 'This clinic is no longer listed.', // the gallery's demo id
+  16: 'Find the closest vet, fast',
+  18: "Mochi couldn't sniff one out",
   23: 'This record is no longer here.', // the gallery's demo ids
   17: 'Mochi is waiting for a friend',
   19: "Mochi is fetching your pets' records…",
@@ -154,7 +158,7 @@ void main() {
     expect(find.byType(HomeScreen), findsNothing);
 
     await _tapTab(tester, 'Vets');
-    expect(find.text('Screen 9'), findsOneWidget);
+    expect(find.text('Nearby vets'), findsOneWidget);
 
     await _tapTab(tester, 'Profile');
     expect(find.text('Screen 11'), findsOneWidget);
