@@ -7,7 +7,7 @@ It also shows nearby vets and pet shops on a map, and has a care guide for first
 
 A CCE106 project by Joshua Malicse.
 
-Built with help from Claude (Anthropic) as a coding assistant.
+Built with help from Claude Code (Anthropic) and Codex (OpenAI) as coding assistants.
 
 ## Tech stack
 
