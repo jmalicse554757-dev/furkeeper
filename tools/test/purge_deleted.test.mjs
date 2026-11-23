@@ -6,6 +6,7 @@ import {
   isPurgeEligible,
   planPurgeUsers,
   purgeOneUser,
+  signedInAfterRequest,
 } from '../purge_deleted/plan.mjs';
 
 const now = new Date('2026-11-23T12:00:00.000Z');
@@ -122,4 +123,44 @@ test('an already-missing Auth user does not stop Firestore cleanup or logging', 
 
   assert.equal(result.status, 'purged');
   assert.deepEqual(calls, ['firestore-data', 'admin-log']);
+});
+
+test('signed in after asking to delete → kept; before, never or no Auth user → not kept', () => {
+  const requestedAt = new Date(now.getTime() - 40 * day);
+  const after = { metadata: { lastSignInTime: new Date(now.getTime() - 10 * day).toUTCString() } };
+  const before = { metadata: { lastSignInTime: new Date(now.getTime() - 41 * day).toUTCString() } };
+  assert.equal(signedInAfterRequest(after, requestedAt), true);
+  assert.equal(signedInAfterRequest(before, requestedAt), false);
+  assert.equal(signedInAfterRequest({ metadata: {} }, requestedAt), false);
+  assert.equal(signedInAfterRequest(null, requestedAt), false);
+});
+
+test('a sign-in after the request skips the user before anything is deleted', async () => {
+  const calls = [];
+  const requestedAt = new Date(now.getTime() - 40 * day);
+  const result = await purgeOneUser('u-3', {
+    getAuthUser: async () => ({ metadata: { lastSignInTime: new Date(now.getTime() - day).toUTCString() } }),
+    getDeletionRequestedAt: async () => requestedAt,
+    now: () => now,
+    deleteAuthUser: async () => calls.push('auth-delete'),
+    eraseFirestore: async () => calls.push('firestore-data'),
+    writeAdminLog: async () => calls.push('admin-log'),
+  });
+  assert.equal(result.status, 'signed_in');
+  assert.deepEqual(calls, []);
+});
+
+test('the admin log gets uid, request date and the removed counts only', async () => {
+  let logged;
+  const requestedAt = new Date(now.getTime() - 31 * day);
+  const removed = { counters: 2, clinicFlags: 1, reportsAnonymized: 1, feedbackAnonymized: 0, pets: 1, records: 3, userDoc: 1 };
+  await purgeOneUser('u-4', {
+    getAuthUser: async () => null, // already deleted by a run that stopped half-way
+    getDeletionRequestedAt: async () => requestedAt,
+    now: () => now,
+    deleteAuthUser: async () => { throw Object.assign(new Error('gone'), { code: 'auth/user-not-found' }); },
+    eraseFirestore: async () => removed,
+    writeAdminLog: async (...a) => { logged = a; },
+  });
+  assert.deepEqual(logged, ['u-4', requestedAt, removed]);
 });

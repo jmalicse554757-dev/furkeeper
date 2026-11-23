@@ -40,6 +40,20 @@ export function cleanupPlan(uid) {
   };
 }
 
+/**
+ * True when the user signed in after asking to delete (Auth
+ * metadata.lastSignInTime later than deletionRequestedAt): the grace period
+ * was used to come back, so the account is kept even if the app hasn't
+ * cleared the field yet. No Auth user (already deleted) = false.
+ */
+export function signedInAfterRequest(authUser, deletionRequestedAt) {
+  const last = authUser?.metadata?.lastSignInTime;
+  const requested = timestampMillis(deletionRequestedAt);
+  if (!last || requested === null) return false;
+  const lastMs = Date.parse(last);
+  return Number.isFinite(lastMs) && lastMs > requested;
+}
+
 export function isAuthUserNotFound(error) {
   return error?.code === 'auth/user-not-found';
 }
@@ -54,13 +68,18 @@ export async function purgeOneUser(uid, dependencies) {
   if (!isPurgeEligible(requestedAt, dependencies.now())) {
     return { status: 'cancelled' };
   }
+  if (signedInAfterRequest(authUser, requestedAt)) {
+    return { status: 'signed_in', lastSignInTime: authUser.metadata.lastSignInTime };
+  }
 
   try {
     await dependencies.deleteAuthUser(uid);
   } catch (error) {
     if (!isAuthUserNotFound(error)) throw error;
   }
-  await dependencies.eraseFirestore(uid);
-  await dependencies.writeAdminLog(uid, requestedAt);
-  return { status: 'purged', requestedAt };
+  // Users doc goes last inside eraseFirestore, so a half-done user is found
+  // again by the next run. Returns what was removed (counts only).
+  const removed = (await dependencies.eraseFirestore(uid)) ?? {};
+  await dependencies.writeAdminLog(uid, requestedAt, removed);
+  return { status: 'purged', requestedAt, removed };
 }
