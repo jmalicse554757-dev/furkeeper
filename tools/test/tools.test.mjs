@@ -3,10 +3,17 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseCsv, csvObjects } from '../lib/csv.mjs';
 import { encodeGeohash, inPhilippines } from '../lib/geohash.mjs';
-import { osmElementToClinic } from '../osm_import/import.mjs';
-import { COLUMNS, rowToClinic } from '../load_verified_clinics/load.mjs';
+import { buildOsmBatches, osmElementToClinic, OSM_BATCH, planOsmImport } from '../osm_import/import.mjs';
+import { buildLoadBatches, checkRows, COLUMNS, LOAD_BATCH, rowToClinic } from '../load_verified_clinics/load.mjs';
 import { needsRecheck } from '../clinic_flags/report.mjs';
 import { parseArgs } from '../lib/admin.mjs';
+
+/** Enough of Firestore for building batches: refs with a path. */
+const fakeDb = {
+  collection: (name) => ({
+    doc: (id) => ({ id: id ?? 'auto', path: `${name}/${id ?? 'auto'}` }),
+  }),
+};
 
 describe('geohash (same as the app)', () => {
   it('known values', () => {
@@ -51,8 +58,31 @@ describe('load_verified_clinics rowToClinic', () => {
   it('osm_id → the OSM doc is replaced by the verified one', () => {
     assert.equal(rowToClinic({ ...ok, osm_id: 'n123' }).id, 'osm_n123');
   });
-  it('not agreed to be listed → skipped (BR-45)', () => {
-    assert.deepEqual(rowToClinic({ ...ok, agreed_to_list: 'no' }), { skip: true });
+  it('not agreed to be listed → skipped with the reason (BR-45)', () => {
+    assert.deepEqual(rowToClinic({ ...ok, agreed_to_list: 'no' }), { skip: 'agreed_to_list is "no", not yes' });
+    assert.deepEqual(rowToClinic({ ...ok, agreed_to_list: ' ' }), { skip: 'agreed_to_list is empty' });
+  });
+  it('checkRows: row numbers (header = row 1), skips, errors, duplicate ids', () => {
+    const r = checkRows([ok, { ...ok, name: 'Shy Clinic', agreed_to_list: 'pending' }, { ...ok, name: 'Bad', kind: 'zoo' }]);
+    assert.equal(r.clinics.length, 1);
+    assert.deepEqual(r.skipped, ['Row 3 (Shy Clinic): skipped, agreed_to_list is "pending", not yes']);
+    assert.match(r.errors[0], /^Row 4 \(Bad\): kind/);
+    const dup = checkRows([{ ...ok, osm_id: 'n1' }, { ...ok, name: 'Other', osm_id: 'n1' }]);
+    assert.match(dup.errors[0], /same clinic id osm_n1/);
+  });
+  it('each clinic is in the same batch as its adminLog entry (BR-40)', () => {
+    const clinics = Array.from({ length: LOAD_BATCH + 1 }, (_, i) => rowToClinic({ ...ok, clinic_id: `c${i}` }));
+    const batches = buildLoadBatches(fakeDb, clinics, 'admin@example.com', new Map([['c0', 'osm']]));
+    assert.deepEqual(batches.map((b) => b.length), [2 * LOAD_BATCH, 2]);
+    assert.ok(batches.every((b) => b.length <= 500));
+    const [clinic, log] = batches[0];
+    assert.equal(clinic.ref.path, 'clinics/c0');
+    assert.equal(log.ref.path, 'adminLog/auto');
+    assert.equal(log.data.action, 'verify_clinic');
+    assert.equal(log.data.clinicId, 'c0');
+    assert.equal(log.data.replaced, 'osm');
+    assert.equal(log.data.by, 'admin@example.com');
+    assert.equal(batches[1][1].data.replaced, null);
   });
   it('bad rows say why', () => {
     assert.match(rowToClinic({ ...ok, lat: '1.35', lng: '103.8' }).error, /Philippines/);
@@ -89,6 +119,27 @@ describe('osm_import osmElementToClinic', () => {
   });
 });
 
+describe('osm_import plan and batches', () => {
+  const vet = (id) => osmElementToClinic({ type: 'node', id, lat: 7.07, lon: 125.61, tags: { amenity: 'veterinary', name: `Vet ${id}` } });
+  it('verified clinics are kept; others are new or updated', () => {
+    const { writes, keptVerified } = planOsmImport([vet(1), vet(2), vet(3)], new Map([['osm_n1', 'admin'], ['osm_n2', 'osm']]));
+    assert.deepEqual(keptVerified, ['osm_n1']);
+    assert.deepEqual(writes.map((w) => [w.id, w.isNew]), [['osm_n2', false], ['osm_n3', true]]);
+  });
+  it('every batch ends with one adminLog entry listing its clinics (BR-40)', () => {
+    const { writes } = planOsmImport(Array.from({ length: OSM_BATCH + 2 }, (_, i) => vet(i + 1)), new Map());
+    const batches = buildOsmBatches(fakeDb, writes, 'admin@example.com', ['osm_n9']);
+    assert.deepEqual(batches.map((b) => b.length), [500, 3]);
+    const log = batches[1].at(-1);
+    assert.equal(log.ref.path, 'adminLog/auto');
+    assert.equal(log.data.action, 'osm_import');
+    assert.deepEqual([log.data.part, log.data.parts], [2, 2]);
+    assert.deepEqual(log.data.clinicIds, [`osm_n${OSM_BATCH + 1}`, `osm_n${OSM_BATCH + 2}`]);
+    assert.equal(batches[0].at(-1).data.keptVerified, 1);
+    assert.equal(batches[0].filter((op) => op.ref.path.startsWith('clinics/')).length, OSM_BATCH);
+  });
+});
+
 describe('clinic_flags needsRecheck (BR-24)', () => {
   it('3 or more flags', () => {
     const flags = [
@@ -103,6 +154,11 @@ describe('admin args', () => {
   it('--project is required; prod needs --i-mean-prod', () => {
     assert.throws(() => parseArgs([]), /--project/);
     assert.throws(() => parseArgs(['--project', 'furkeeper-prod']), /prod/);
-    assert.equal(parseArgs(['--project', 'furkeeper-dev', '--dry-run']).dryRun, true);
+  });
+  it('dry run unless --apply', () => {
+    assert.equal(parseArgs(['--project', 'furkeeper-dev']).apply, false);
+    assert.equal(parseArgs(['--project', 'furkeeper-dev', '--dry-run']).apply, false);
+    assert.equal(parseArgs(['--project', 'furkeeper-dev', '--apply']).apply, true);
+    assert.throws(() => parseArgs(['--project', 'furkeeper-dev', '--force']), /Unknown option/);
   });
 });

@@ -1,31 +1,49 @@
 # FurKeeper admin tools (laptop only)
 
-Scripts for the admin (Joshua). They run on the laptop, never from the app, and need the
-**admin service-account key**. The key file stays outside the repo (for example in
-`C:\Users\<you>\keys\`), is never committed, pasted, or shared. `.gitignore` also blocks
-`*adminsdk*.json`, `service-account*.json` and every CSV in `tools/` except the sample.
+Scripts for the admin (Joshua). They run on the laptop, never from the app.
 
-Every change to `clinics` writes `adminLog` (who, what, when; BR-40).
+- **Login = your own Google account** through Application Default Credentials (ADC). No key file.
+- **Every script is a dry run by default**: it prints exactly what it would write and writes nothing.
+  Only `--apply` writes.
+- Every write goes to `adminLog` in the same batch (who, what, when; BR-40).
 
-## One-time setup
+## One-time setup (PowerShell)
 1. Node 24 (`node -v`).
-2. Firebase console → Project settings → Service accounts → **Generate new private key** for
-   `furkeeper-dev`. Save it outside the repo.
-3. In PowerShell, in `C:\Projects\School\furkeeper\tools`:
+2. Install the **Google Cloud CLI** for Windows (cloud.google.com/sdk/docs/install → Windows
+   installer). Open a **new** PowerShell window afterwards and check `gcloud --version`.
+3. Log in. A browser opens: pick the Google account that owns `furkeeper-dev`, then **Allow**.
+   ```
+   gcloud auth application-default login
+   gcloud auth application-default set-quota-project furkeeper-dev
+   ```
+   The login is saved on this laptop only (in `%APPDATA%\gcloud`), never in the repo. To remove it
+   later: `gcloud auth application-default revoke`.
+4. In `C:\Projects\School\furkeeper\tools`:
    ```
    npm install
-   $env:GOOGLE_APPLICATION_CREDENTIALS = "C:\Users\<you>\keys\furkeeper-dev-adminsdk.json"
    ```
-   (Set it again in each new PowerShell window. Never put the path or the key in a file in the repo.)
+
+**Fallback only (if the ADC login can't be used):** Firebase console → Project settings → Service
+accounts → **Generate new private key**. Save it **outside** the repo (for example
+`C:\Users\<you>\keys\`), then in each new PowerShell window:
+```
+$env:GOOGLE_APPLICATION_CREDENTIALS = "C:\Users\<you>\keys\furkeeper-dev-adminsdk.json"
+```
+While this is set, it is used instead of the ADC login (`Remove-Item Env:GOOGLE_APPLICATION_CREDENTIALS`
+to go back). `.gitignore` blocks `*adminsdk*.json`, `service-account*.json` and every CSV in `tools/`
+except the sample. Never commit, paste or share a key.
 
 ## 1. OSM import — `osm_import/import.mjs`
 Vets (`amenity=veterinary`), pet shops (`shop=pet`) and places named "vet"/"veterinary" in the
 Philippines from OpenStreetMap → `clinics/osm_<n|w|r><id>` with `source: "osm"`. Verified clinics
 are never overwritten. Run once now, then monthly. Data © OpenStreetMap contributors.
 ```
-npm run osm-import -- --project furkeeper-dev --dry-run
 npm run osm-import -- --project furkeeper-dev
+npm run osm-import -- --project furkeeper-dev --apply
 ```
+The first command is the dry run: "Would write N clinics (A new, B updated) + M adminLog entries",
+then the first 20 lines (add `--list` to see all). Check the numbers, then run the second one.
+Each batch of up to 499 clinics is written with one `adminLog` entry that lists them.
 If Overpass is busy (error 429/504), wait 10 minutes and run it again.
 
 ## 2. Verified clinics — `load_verified_clinics/load.mjs`
@@ -54,19 +72,22 @@ clinic_id,osm_id,name,kind,address,landmark,lat,lng,phone,hours,open_247,species
 | agreed_to_list | yes | yes | Only `yes` rows are loaded |
 
 ```
-npm run load-clinics -- --project furkeeper-dev --file C:\path\clinics.csv --dry-run
 npm run load-clinics -- --project furkeeper-dev --file C:\path\clinics.csv
+npm run load-clinics -- --project furkeeper-dev --file C:\path\clinics.csv --apply
 ```
-A bad row stops the run (nothing is written) and says which row and why.
+The first command is the dry run. Every row that isn't `agreed_to_list = yes` is printed with its row
+number and why it was skipped; then each clinic as `new`, `update` or `replaces OSM`. A bad row (or
+two rows for the same clinic) stops the run, nothing is written, and it says which row and why.
+Each clinic is written together with its own `adminLog` entry.
 See `load_verified_clinics/sample_clinics.csv` (fake data).
 
 ## 3. Reports to re-check — `clinic_flags/report.mjs` (BR-24)
-Lists clinics with 3 or more "Report wrong info" flags (read-only). Call the clinic, update the
-tracker, and load it again with script 2.
+Lists clinics with 3 or more "Report wrong info" flags (read-only, never writes). Call the clinic,
+update the tracker, and load it again with script 2.
 ```
 npm run clinic-flags -- --project furkeeper-dev
 ```
 
 ## Tests
-`npm test` (no key, no network). The scripts were also run end to end against the Firestore
-emulator with the sample CSV.
+`npm test` (no login, no network). `load_verified_clinics` and `clinic_flags` were also run end to
+end against the Firestore emulator with the sample CSV (dry run, `--apply`, adminLog check).

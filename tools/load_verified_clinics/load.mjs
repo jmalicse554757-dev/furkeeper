@@ -2,15 +2,19 @@
 // downloads from the Clinic outreach tracker → clinics/{id} with
 // source "admin", verified: true, plus one adminLog entry each (BR-40).
 //
-//   node load_verified_clinics/load.mjs --project furkeeper-dev --file clinics.csv --dry-run
-//   node load_verified_clinics/load.mjs --project furkeeper-dev --file clinics.csv
+//   npm run load-clinics -- --project furkeeper-dev --file clinics.csv           (dry run)
+//   npm run load-clinics -- --project furkeeper-dev --file clinics.csv --apply   (writes)
 //
-// Only rows with agreed_to_list = yes are loaded. Any bad row stops the whole
-// run (nothing written) and is listed by row number.
+// Only rows with agreed_to_list = yes are loaded; every other row is listed
+// with the reason it was skipped. Any bad row stops the whole run (nothing
+// written) and is listed by row number. Each clinic is written in the same
+// batch as its adminLog entry.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { FieldValue, GeoPoint, Timestamp } from 'firebase-admin/firestore';
-import { adminIdentity, logEntry, openDb, parseArgs, writeInBatches } from '../lib/admin.mjs';
+import {
+  adminIdentity, chunks, commitBatches, logEntry, modeLine, openDb, parseArgs, printSome,
+} from '../lib/admin.mjs';
 import { csvObjects } from '../lib/csv.mjs';
 import { encodeGeohash, inPhilippines } from '../lib/geohash.mjs';
 
@@ -31,10 +35,13 @@ function slug(name) {
 
 /**
  * One CSV row → {id, data, confirmedBy} or {error}. Rows not agreed to be
- * listed → {skip: true}.
+ * listed → {skip: reason} (BR-45: only clinics that said yes are shown).
  */
 export function rowToClinic(row) {
-  if (!yes(row.agreed_to_list)) return { skip: true };
+  if (!yes(row.agreed_to_list)) {
+    const v = (row.agreed_to_list ?? '').trim();
+    return { skip: v ? `agreed_to_list is "${v}", not yes` : 'agreed_to_list is empty' };
+  }
   const errors = [];
   const name = (row.name ?? '').trim();
   if (!name) errors.push('name is empty');
@@ -77,54 +84,95 @@ export function rowToClinic(row) {
   return { id, data, confirmedBy };
 }
 
+/** Checks every row: {clinics, skipped: [line], errors: [line]}. */
+export function checkRows(rows) {
+  const clinics = [];
+  const skipped = [];
+  const errors = [];
+  rows.forEach((row, i) => {
+    const label = `Row ${i + 2} (${(row.name ?? '').trim() || 'no name'})`;
+    const r = rowToClinic(row);
+    if (r.skip) skipped.push(`${label}: skipped, ${r.skip}`);
+    else if (r.error) errors.push(`${label}: ${r.error}`);
+    else clinics.push(r);
+  });
+  const seen = new Map();
+  for (const c of clinics) {
+    if (seen.has(c.id)) errors.push(`Two rows load the same clinic id ${c.id}: "${seen.get(c.id)}" and "${c.data.name}"`);
+    seen.set(c.id, c.data.name);
+  }
+  return { clinics, skipped, errors };
+}
+
+/** Clinics per batch: 250 clinics + 250 adminLog entries = 500. */
+export const LOAD_BATCH = 250;
+
+/** Batches of [{ref, data}]: each clinic next to its adminLog entry. */
+export function buildLoadBatches(db, clinics, by, existing) {
+  return chunks(clinics, LOAD_BATCH).map((part) => part.flatMap((c) => [
+    {
+      ref: db.collection('clinics').doc(c.id),
+      data: {
+        ...c.data,
+        geo: { geohash: c.data.geo.geohash, point: new GeoPoint(c.data.geo.point.lat, c.data.geo.point.lng) },
+        lastChecked: Timestamp.fromDate(c.data.lastChecked),
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+    },
+    {
+      ref: db.collection('adminLog').doc(),
+      data: logEntry(by, 'verify_clinic', {
+        clinicId: c.id,
+        replaced: existing.get(c.id) ?? null, // "osm", "admin" or null (new)
+        confirmedBy: c.confirmedBy,
+        confirmedOn: Timestamp.fromDate(c.data.lastChecked),
+      }),
+    },
+  ]));
+}
+
+function planLine(c, existing) {
+  const was = existing.get(c.id);
+  const what = was === 'osm' ? 'replaces OSM' : was ? 'update' : 'new';
+  return `${what}  clinics/${c.id}  ${c.data.name} (${c.data.kind}${c.data.open247 ? ', 24/7' : ''})`;
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.file) throw new Error('Pass --file <the CSV from the Clinic outreach tracker>.');
+  console.log(modeLine(args));
   const rows = csvObjects(readFileSync(args.file, 'utf8'));
   const header = Object.keys(rows[0] ?? {});
   const missing = COLUMNS.filter((c) => !header.includes(c));
   if (missing.length) throw new Error(`The CSV is missing columns: ${missing.join(', ')}`);
 
-  const clinics = [];
-  const errors = [];
-  let skipped = 0;
-  rows.forEach((row, i) => {
-    const r = rowToClinic(row);
-    if (r.skip) skipped++;
-    else if (r.error) errors.push(`Row ${i + 2} (${row.name || 'no name'}): ${r.error}`);
-    else clinics.push(r);
-  });
+  const { clinics, skipped, errors } = checkRows(rows);
+  for (const line of skipped) console.log(`  ${line}`);
   if (errors.length) {
-    console.error(`Nothing written. Fix these rows first:\n${errors.join('\n')}`);
+    console.error(['Nothing written. Fix these rows first:', ...errors].join('\n'));
     process.exit(1);
   }
-  console.log(`${clinics.length} clinics to load; ${skipped} rows skipped (not agreed to be listed).`);
-  if (args.dryRun) {
-    for (const c of clinics) console.log(`  ${c.id}: ${c.data.name} (${c.data.kind}${c.data.open247 ? ', 24/7' : ''})`);
-    console.log('Dry run: nothing written.');
+
+  const by = await adminIdentity(); // checks the login first
+  const db = openDb(args.project);
+  // Read-only, also in a dry run: new, update, or replacing an OSM entry.
+  const existing = new Map();
+  for (const part of chunks(clinics.map((c) => c.id), 100)) {
+    const snaps = await db.getAll(...part.map((id) => db.collection('clinics').doc(id)));
+    for (const d of snaps) if (d.exists) existing.set(d.id, d.get('source'));
+  }
+  console.log(
+    `${args.apply ? 'Writing' : 'Would write'} ${clinics.length} verified clinics + ` +
+      `${clinics.length} adminLog entries (by ${by}); ${skipped.length} rows skipped.`,
+  );
+  printSome(clinics.map((c) => planLine(c, existing)), args);
+  if (!args.apply) {
+    console.log('Dry run: nothing written. Run again with --apply to write.');
     return;
   }
-
-  const by = adminIdentity();
-  const db = openDb(args.project);
-  await writeInBatches(db, clinics.map((c) => ({
-    ref: db.collection('clinics').doc(c.id),
-    data: {
-      ...c.data,
-      geo: { geohash: c.data.geo.geohash, point: new GeoPoint(c.data.geo.point.lat, c.data.geo.point.lng) },
-      lastChecked: Timestamp.fromDate(c.data.lastChecked),
-      updatedAt: FieldValue.serverTimestamp(),
-    },
-  })));
-  await writeInBatches(db, clinics.map((c) => ({
-    ref: db.collection('adminLog').doc(),
-    data: logEntry(by, 'verify_clinic', {
-      clinicId: c.id,
-      confirmedBy: c.confirmedBy,
-      confirmedOn: Timestamp.fromDate(c.data.lastChecked),
-    }),
-  })));
-  console.log(`Loaded ${clinics.length} verified clinics and wrote ${clinics.length} adminLog entries.`);
+  if (!clinics.length) return;
+  await commitBatches(db, buildLoadBatches(db, clinics, by, existing));
+  console.log(`Done: loaded ${clinics.length} verified clinics and wrote ${clinics.length} adminLog entries.`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

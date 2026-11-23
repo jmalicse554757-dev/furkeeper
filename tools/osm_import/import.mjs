@@ -2,14 +2,17 @@
 // Philippines from OpenStreetMap → clinics/{osm_<type><id>} with source
 // "osm". Run from the laptop once, then monthly; never from the app.
 //
-//   node osm_import/import.mjs --project furkeeper-dev --dry-run
-//   node osm_import/import.mjs --project furkeeper-dev
+//   npm run osm-import -- --project furkeeper-dev            (dry run: prints the plan)
+//   npm run osm-import -- --project furkeeper-dev --apply    (writes)
 //
-// Verified clinics (source "admin") are never overwritten. One adminLog
-// entry per run (BR-40). Data © OpenStreetMap contributors (ODbL, BR-45).
+// Verified clinics (source "admin") are never overwritten. Each batch of up to
+// 499 clinics is written together with one adminLog entry listing them
+// (BR-40). Data © OpenStreetMap contributors (ODbL, BR-45).
 import { pathToFileURL } from 'node:url';
 import { FieldValue, GeoPoint } from 'firebase-admin/firestore';
-import { adminIdentity, logEntry, openDb, parseArgs, writeInBatches } from '../lib/admin.mjs';
+import {
+  adminIdentity, chunks, commitBatches, logEntry, modeLine, openDb, parseArgs, printSome,
+} from '../lib/admin.mjs';
 import { encodeGeohash, inPhilippines } from '../lib/geohash.mjs';
 
 export const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
@@ -78,45 +81,94 @@ async function fetchOverpass() {
   return (await res.json()).elements ?? [];
 }
 
+/** Clinics per batch: 499 + 1 adminLog entry = 500 (Firestore's limit). */
+export const OSM_BATCH = 499;
+
+/**
+ * What a run would do. [found] = osmElementToClinic results; [existing] =
+ * Map(clinic id → source) already in Firestore. Verified (admin) clinics are
+ * kept as they are.
+ */
+export function planOsmImport(found, existing) {
+  const writes = [];
+  const keptVerified = [];
+  for (const c of found) {
+    if (existing.get(c.id) === 'admin') keptVerified.push(c.id);
+    else writes.push({ ...c, isNew: !existing.has(c.id) });
+  }
+  return { writes, keptVerified };
+}
+
+/** One line per clinic for the dry run. */
+export function planLine(w) {
+  const { lat, lng } = w.data.geo.point;
+  const extra = [w.data.kind, w.data.open247 ? '24/7' : null].filter(Boolean).join(', ');
+  return `${w.isNew ? 'new' : 'update'}  clinics/${w.id}  ${w.data.name} (${extra}) @ ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+}
+
+/** Batches of [{ref, data}]: up to 499 clinics + their adminLog entry. */
+export function buildOsmBatches(db, writes, by, keptVerified) {
+  const parts = chunks(writes, OSM_BATCH);
+  return parts.map((part, i) => [
+    ...part.map((w) => {
+      const { lat, lng } = w.data.geo.point;
+      return {
+        ref: db.collection('clinics').doc(w.id),
+        data: {
+          ...w.data,
+          geo: { geohash: w.data.geo.geohash, point: new GeoPoint(lat, lng) },
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+      };
+    }),
+    {
+      ref: db.collection('adminLog').doc(),
+      data: logEntry(by, 'osm_import', {
+        part: i + 1,
+        parts: parts.length,
+        clinicIds: part.map((w) => w.id),
+        added: part.filter((w) => w.isNew).length,
+        updated: part.filter((w) => !w.isNew).length,
+        keptVerified: i === 0 ? keptVerified.length : 0,
+      }),
+    },
+  ]);
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const by = args.dryRun ? 'dry-run' : adminIdentity();
+  console.log(modeLine(args));
+  const by = await adminIdentity(); // checks the login first
   console.log('Asking Overpass for vets and pet shops in the Philippines…');
   const elements = await fetchOverpass();
-  const clinics = new Map();
+  const found = new Map();
   for (const el of elements) {
     const c = osmElementToClinic(el);
-    if (c) clinics.set(c.id, c);
+    if (c) found.set(c.id, c);
   }
-  const vets = [...clinics.values()].filter((c) => c.data.kind === 'vet').length;
-  console.log(`Found ${clinics.size} places (${vets} vets, ${clinics.size - vets} pet shops).`);
-  if (args.dryRun) {
-    console.log('Dry run: nothing written. Sample:', [...clinics.values()].slice(0, 3));
+  const vets = [...found.values()].filter((c) => c.data.kind === 'vet').length;
+  console.log(`Found ${found.size} places on OSM (${vets} vets, ${found.size - vets} pet shops).`);
+
+  // Read-only, also in a dry run: which clinics exist and which are verified.
+  const db = openDb(args.project);
+  const snap = await db.collection('clinics').select('source').get();
+  const existing = new Map(snap.docs.map((d) => [d.id, d.get('source')]));
+  const { writes, keptVerified } = planOsmImport([...found.values()], existing);
+  const added = writes.filter((w) => w.isNew).length;
+  const batches = buildOsmBatches(db, writes, by, keptVerified);
+
+  console.log(
+    `${args.apply ? 'Writing' : 'Would write'} ${writes.length} clinics (${added} new, ` +
+      `${writes.length - added} updated) + ${batches.length} adminLog entries (by ${by}); ` +
+      `keeping ${keptVerified.length} verified clinics as they are.`,
+  );
+  printSome(writes.map(planLine), args);
+  if (!args.apply) {
+    console.log('Dry run: nothing written. Run again with --apply to write.');
     return;
   }
-
-  const db = openDb(args.project);
-  const admin = await db.collection('clinics').where('source', '==', 'admin').select().get();
-  const verifiedIds = new Set(admin.docs.map((d) => d.id));
-  const docs = [];
-  for (const c of clinics.values()) {
-    if (verifiedIds.has(c.id)) continue; // never overwrite verified details
-    const { lat, lng } = c.data.geo.point;
-    docs.push({
-      ref: db.collection('clinics').doc(c.id),
-      data: {
-        ...c.data,
-        geo: { geohash: c.data.geo.geohash, point: new GeoPoint(lat, lng) },
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-    });
-  }
-  await writeInBatches(db, docs);
-  await db.collection('adminLog').add(logEntry(by, 'osm_import', {
-    written: docs.length,
-    skippedVerified: clinics.size - docs.length,
-  }));
-  console.log(`Wrote ${docs.length} clinics; kept ${clinics.size - docs.length} verified ones.`);
+  await commitBatches(db, batches);
+  console.log(`Done: wrote ${writes.length} clinics and ${batches.length} adminLog entries.`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

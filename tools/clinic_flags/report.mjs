@@ -2,7 +2,7 @@
 // re-check. Read-only (no Cloud Functions on Spark). After calling the
 // clinic, update the outreach tracker and run load_verified_clinics again.
 //
-//   node clinic_flags/report.mjs --project furkeeper-dev
+//   npm run clinic-flags -- --project furkeeper-dev
 import { pathToFileURL } from 'node:url';
 import { adminIdentity, openDb, parseArgs } from '../lib/admin.mjs';
 
@@ -22,7 +22,7 @@ export function needsRecheck(flags) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  adminIdentity(); // checks the key is set (or the emulator)
+  await adminIdentity(); // checks the login first (read-only script)
   const db = openDb(args.project);
   const snap = await db.collectionGroup('flags').get();
   // Only clinic flags; reporter uids are never printed.

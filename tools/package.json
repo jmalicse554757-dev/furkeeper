@@ -1,7 +1,7 @@
 {
   "name": "furkeeper-tools",
   "private": true,
-  "description": "FurKeeper admin scripts run from the laptop (never from the app). They need the admin service-account key, which never goes in the repo.",
+  "description": "FurKeeper admin scripts run from the laptop (never from the app). Login with gcloud Application Default Credentials; dry run unless --apply. No key in the repo.",
   "type": "module",
   "engines": {
     "node": ">=24.12.0"
