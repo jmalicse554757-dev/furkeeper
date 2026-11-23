@@ -162,10 +162,15 @@ void main() {
         CareSchedule.nextAfterDone(_bantay, old, _now)!,
       );
       await _settle();
-      // The next one is due Feb 21 (3 months): its reminders are past the
-      // 60-day window, and the done record's overdue ones are gone.
+      // The next one is due Feb 21 (3 months): its 3-day, 1-day and
+      // on-the-day reminders are planned at once (400-day window, Decisions
+      // Log Nov 23); the done record's overdue ones are gone.
       expect(s.records.records.last.nextDue, DateTime(2027, 2, 21));
-      expect(s.notifications.scheduled, isEmpty);
+      expect(s.notifications.sorted.map((n) => n.title), [
+        'Deworming in 3 days',
+        'Deworming tomorrow',
+        'Deworming is due today',
+      ]);
 
       final String nextId = s.records.records.last.id;
       await s.records.undoMarkDone(_bantay, old, nextId);

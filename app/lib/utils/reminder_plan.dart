@@ -91,10 +91,17 @@ class PlannedReminder {
 /// BR-17–20 as a pure plan: what to schedule, and which reminders have
 /// already gone out (for the Notifications list). Never doses (BR-42).
 abstract final class ReminderPlanner {
-  /// How far ahead reminders are scheduled.
-  static const int horizonDays = 60;
+  /// How far ahead the 3-day / 1-day / on-the-day reminders are scheduled
+  /// (Decisions Log Nov 23): a yearly shot is still reminded even if the app
+  /// isn't opened for months.
+  static const int upcomingDays = 400;
 
-  /// The most reminders scheduled at once (Android alarm safety).
+  /// How far ahead overdue repeats (BR-20) are scheduled. Opening the app
+  /// re-plans and tops them up.
+  static const int overdueDays = 60;
+
+  /// The most reminders scheduled at once (Android alarm safety). Upcoming
+  /// reminders come first; overdue repeats only fill what is left.
   static const int maxScheduled = 120;
 
   /// BR-20: overdue reminders on these days after the due date, then every
@@ -201,24 +208,41 @@ abstract final class ReminderPlanner {
     }
   }
 
-  /// What to schedule now: future reminders within [horizonDays], earliest
-  /// first, at most [maxScheduled].
+  /// What to schedule now, earliest first, at most [maxScheduled]:
+  /// 1. the 3-day / 1-day / on-the-day reminders within [upcomingDays],
+  ///    soonest first;
+  /// 2. then, only in the slots left, overdue repeats within [overdueDays].
+  /// An overdue repeat never pushes out an upcoming reminder.
   static List<PlannedReminder> plan(
     Iterable<Pet> pets,
     Map<String, List<PetRecord>> byPet,
     ReminderTimes times,
     DateTime now,
   ) {
-    final DateTime until = DateTime(now.year, now.month, now.day + horizonDays);
-    final List<PlannedReminder> out = [];
+    DateTime daysAhead(int n) => DateTime(now.year, now.month, now.day + n);
+    final DateTime upcomingUntil = daysAhead(upcomingDays);
+    final DateTime overdueUntil = daysAhead(overdueDays);
+    final List<PlannedReminder> upcoming = [];
+    final List<PlannedReminder> overdue = [];
     for (final (Pet pet, PetRecord r) in _open(pets, byPet)) {
-      for (final (ReminderKind kind, DateTime day) in _days(r, until)) {
+      for (final (ReminderKind kind, DateTime day) in _days(r, overdueUntil)) {
         final PlannedReminder p = _make(pet, r, kind, day, times);
-        if (p.at.isAfter(now) && p.at.isBefore(until)) out.add(p);
+        if (!p.at.isAfter(now)) continue;
+        if (kind == ReminderKind.overdue) {
+          if (p.at.isBefore(overdueUntil)) overdue.add(p);
+        } else if (p.at.isBefore(upcomingUntil)) {
+          upcoming.add(p);
+        }
       }
     }
-    out.sort((a, b) => a.at.compareTo(b.at));
-    return out.length > maxScheduled ? out.sublist(0, maxScheduled) : out;
+    int byTime(PlannedReminder a, PlannedReminder b) => a.at.compareTo(b.at);
+    upcoming.sort(byTime);
+    overdue.sort(byTime);
+    final List<PlannedReminder> out = [
+      ...upcoming.take(maxScheduled),
+      ...overdue.take(maxScheduled - upcoming.length.clamp(0, maxScheduled)),
+    ]..sort(byTime);
+    return out;
   }
 
   /// Reminders that have gone out in the last [days] days (newest first),
