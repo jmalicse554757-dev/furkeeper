@@ -92,9 +92,11 @@ class _HomeWithPets extends StatelessWidget {
                   name: vm.firstName,
                   unread: vm.hasUnreadNotifications,
                 ),
-                const SizedBox(height: AppSpacing.s16),
-                const BuddyTip(screen: BuddyTips.home),
-                const SizedBox(height: AppSpacing.s8),
+                const SizedBox(height: AppSpacing.s24),
+                const BuddyTip(
+                  screen: BuddyTips.home,
+                  padding: EdgeInsets.only(bottom: AppSpacing.s16),
+                ),
                 NextUpCard(vm: vm),
                 if (vm.todayItems.isNotEmpty) ...[
                   const SizedBox(height: AppSpacing.s32),

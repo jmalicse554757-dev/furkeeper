@@ -29,6 +29,8 @@ const Map<int, String> _builtScreenText = {
   10: 'This clinic is no longer listed.', // the gallery's demo id
   16: 'Find the closest vet, fast',
   18: "Mochi couldn't sniff one out",
+  20: 'Your Buddy',
+  21: 'What your Buddy does',
   23: 'This record is no longer here.', // the gallery's demo ids
   17: 'Mochi is waiting for a friend',
   19: "Mochi is fetching your pets' records…",

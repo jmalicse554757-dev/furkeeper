@@ -12,6 +12,7 @@ import 'package:furkeeper/ui/clinics/empty_clinics_view.dart';
 import 'package:furkeeper/ui/clinics/vet_map_viewmodel.dart';
 import 'package:furkeeper/ui/clinics/widgets/clinic_map.dart';
 import 'package:furkeeper/ui/clinics/widgets/place_picker.dart';
+import 'package:furkeeper/ui/core/widgets/buddy_tip.dart';
 import 'package:furkeeper/utils/ph_places.dart';
 
 /// "dogs, cats, exotics" (page 11 list line).
@@ -179,6 +180,10 @@ class _VetMapScreenState extends State<VetMapScreen> {
                         _Chips(selected: _vm.filter, onSelected: _vm.setFilter),
                         const SizedBox(height: 8),
                         _AreaPill(label: _vm.centreLabel, onTap: _pickPlace),
+                        const BuddyTip(
+                          screen: BuddyTips.vetMap,
+                          padding: EdgeInsets.only(top: 8),
+                        ),
                       ],
                     ),
                   ),

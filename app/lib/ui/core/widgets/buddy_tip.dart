@@ -28,10 +28,17 @@ abstract final class BuddyTips {
 /// Mochi's tip card: at most once per screen, only with tips on and a
 /// Buddy chosen; never blocks the screen and closes with ✕ (BR-28).
 class BuddyTip extends StatefulWidget {
-  const BuddyTip({super.key, required this.screen});
+  const BuddyTip({
+    super.key,
+    required this.screen,
+    this.padding = EdgeInsets.zero,
+  });
 
   /// One of [BuddyTips].
   final String screen;
+
+  /// Space around the card, only while it shows (no gap when hidden).
+  final EdgeInsets padding;
 
   static const String closeLabel = 'Close tip';
 
@@ -69,6 +76,10 @@ class _BuddyTipState extends State<BuddyTip> {
     if (!_show || text == null || BuddyScope.hidden(context)) {
       return const SizedBox.shrink();
     }
+    return Padding(padding: widget.padding, child: _card(text));
+  }
+
+  Widget _card(String text) {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
       decoration: BoxDecoration(
