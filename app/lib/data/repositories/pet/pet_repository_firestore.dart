@@ -15,6 +15,7 @@ import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/services/pet_firestore_service.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/data/services/service_exception.dart';
+import 'package:furkeeper/utils/streams.dart';
 import 'package:furkeeper/utils/deadline.dart';
 import 'package:furkeeper/utils/result.dart';
 
@@ -27,11 +28,15 @@ class PetRepositoryFirestore implements PetRepository {
     this.pendingAfter = const Duration(seconds: 3),
     this.readLimit = accountActionLimit,
     this._pending,
+    this._wake,
     void Function(String message)? log,
   }) : _log = log ?? _debugLog;
 
   /// M11: "waiting to sync" and sync errors (null in some tests).
   final PendingWrites? _pending;
+
+  /// M11: fires when the phone is back online (failed streams retry).
+  final Stream<void>? _wake;
 
   static void _debugLog(String message) => debugPrint(message);
 
@@ -85,8 +90,8 @@ class PetRepositoryFirestore implements PetRepository {
         return;
       }
       controller.add(const PetsLoading());
-      petsSub = _service
-          .watchPets(next)
+      // M11: back after an error (backoff, or at once when online again).
+      petsSub = resubscribing(() => _service.watchPets(next), wake: _wake)
           .listen(
             (PetsSnapshot snapshot) {
               if (uid == next) controller.add(_ready(next, snapshot));

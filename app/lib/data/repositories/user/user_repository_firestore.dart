@@ -10,6 +10,7 @@ import 'package:furkeeper/data/repositories/user/user_firestore_mapping.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/data/services/service_exception.dart';
 import 'package:furkeeper/data/services/user_firestore_service.dart';
+import 'package:furkeeper/utils/streams.dart';
 import 'package:furkeeper/utils/buddy_mood.dart';
 import 'package:furkeeper/utils/deadline.dart';
 import 'package:furkeeper/utils/result.dart';
@@ -19,7 +20,11 @@ class UserRepositoryFirestore implements UserRepository {
     required this._service,
     this.actionLimit = accountActionLimit,
     this.buddyWait = const Duration(seconds: 5),
+    this.wake,
   });
+
+  /// M11: fires when the phone is back online (a failed stream retries).
+  final Stream<void>? wake;
 
   final UserFirestoreService _service;
 
@@ -33,7 +38,10 @@ class UserRepositoryFirestore implements UserRepository {
 
   @override
   Stream<ProfileState> watchProfile(String uid) {
-    return _service.watchUser(uid).map((UserDocSnapshot snapshot) {
+    // M11: back after an error (backoff, or at once when online again).
+    return resubscribing(() => _service.watchUser(uid), wake: wake).map((
+      UserDocSnapshot snapshot,
+    ) {
       final Map<String, Object?>? data = snapshot.data;
       if (data == null) {
         _latest.remove(uid);

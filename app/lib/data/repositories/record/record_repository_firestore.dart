@@ -15,6 +15,7 @@ import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/data/services/record_firestore_service.dart';
 import 'package:furkeeper/data/services/service_exception.dart';
+import 'package:furkeeper/utils/streams.dart';
 import 'package:furkeeper/utils/result.dart';
 
 class RecordRepositoryFirestore implements RecordRepository {
@@ -24,11 +25,15 @@ class RecordRepositoryFirestore implements RecordRepository {
     required this._auth,
     this.pendingAfter = const Duration(seconds: 3),
     this._pending,
+    this._wake,
     void Function(String message)? log,
   }) : _log = log ?? _debugLog;
 
   /// M11: "waiting to sync" and sync errors (null in some tests).
   final PendingWrites? _pending;
+
+  /// M11: fires when the phone is back online (failed streams retry).
+  final Stream<void>? _wake;
 
   static void _debugLog(String message) => debugPrint(message);
 
@@ -75,9 +80,12 @@ class RecordRepositoryFirestore implements RecordRepository {
       }
       controller.add(const RecordsLoading());
       for (final String petId in ids) {
-        subs[petId] = _service
-            .watchRecords(next, petId)
-            .listen(
+        // M11: back after an error (backoff, or at once when online again).
+        subs[petId] =
+            resubscribing(
+              () => _service.watchRecords(next, petId),
+              wake: _wake,
+            ).listen(
               (RecordsSnapshot snapshot) {
                 if (uid != next || failed) return;
                 latest[petId] = snapshot;

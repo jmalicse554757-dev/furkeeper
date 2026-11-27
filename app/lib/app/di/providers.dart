@@ -94,9 +94,15 @@ List<SingleChildWidget> appProviders({
     create: (context) =>
         OnboardingRepositoryLocal(prefs: context.read<LocalPrefsService>()),
   ),
-  Provider<UserRepository>(
+  ChangeNotifierProvider<ConnectionStatus>(
     create: (context) =>
-        UserRepositoryFirestore(service: context.read<UserFirestoreService>()),
+        ConnectionStatus(service: context.read<ConnectivityService>()),
+  ),
+  Provider<UserRepository>(
+    create: (context) => UserRepositoryFirestore(
+      service: context.read<UserFirestoreService>(),
+      wake: context.read<ConnectionStatus>().backOnline,
+    ),
   ),
   Provider<AuthRepository>(
     create: (context) => AuthRepositoryFirebase(
@@ -108,10 +114,6 @@ List<SingleChildWidget> appProviders({
   // M11: changes waiting to sync and sync errors (BR-38); before the
   // repositories that feed it.
   ChangeNotifierProvider<PendingWrites>(create: (_) => PendingWrites()),
-  ChangeNotifierProvider<ConnectionStatus>(
-    create: (context) =>
-        ConnectionStatus(service: context.read<ConnectivityService>()),
-  ),
   Provider<PetRepository>(
     create: (context) => PetRepositoryFirestore(
       service: context.read<PetFirestoreService>(),
@@ -119,6 +121,7 @@ List<SingleChildWidget> appProviders({
       auth: context.read<AuthRepository>(),
       recordPhotos: context.read<RecordPhotoService>(),
       pending: context.read<PendingWrites>(),
+      wake: context.read<ConnectionStatus>().backOnline,
     ),
   ),
   Provider<RecordRepository>(
@@ -127,6 +130,7 @@ List<SingleChildWidget> appProviders({
       photos: context.read<RecordPhotoService>(),
       auth: context.read<AuthRepository>(),
       pending: context.read<PendingWrites>(),
+      wake: context.read<ConnectionStatus>().backOnline,
     ),
   ),
 
