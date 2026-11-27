@@ -91,4 +91,22 @@ class UserRepositoryFake implements UserRepository {
     _changes.add(uid);
     return const Result.ok(null);
   }
+
+  @override
+  Future<Result<void>> setBuddy({
+    required String uid,
+    required String buddy,
+  }) async {
+    final UserProfile? current = _profiles[uid];
+    if (current == null) {
+      return const Result.error(AuthException(AuthError.profileNotLoaded));
+    }
+    final Result<void>? failure = _failure();
+    if (failure != null) return failure;
+    _profiles[uid] = current.copyWith(
+      settings: current.settings.copyWith(buddy: buddy),
+    );
+    _changes.add(uid);
+    return const Result.ok(null);
+  }
 }

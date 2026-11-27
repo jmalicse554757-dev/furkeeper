@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:furkeeper/app/config/policy.dart';
 import 'package:furkeeper/data/models/consent_choices.dart';
 import 'package:furkeeper/data/models/user_profile.dart';
@@ -8,6 +10,7 @@ import 'package:furkeeper/data/repositories/user/user_firestore_mapping.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/data/services/service_exception.dart';
 import 'package:furkeeper/data/services/user_firestore_service.dart';
+import 'package:furkeeper/utils/buddy_mood.dart';
 import 'package:furkeeper/utils/deadline.dart';
 import 'package:furkeeper/utils/result.dart';
 
@@ -15,6 +18,7 @@ class UserRepositoryFirestore implements UserRepository {
   UserRepositoryFirestore({
     required this._service,
     this.actionLimit = accountActionLimit,
+    this.buddyWait = const Duration(seconds: 5),
   });
 
   final UserFirestoreService _service;
@@ -129,5 +133,32 @@ class UserRepositoryFirestore implements UserRepository {
         return Result.error(authExceptionFor(error));
       }
     });
+  }
+
+  /// How long [setBuddy] waits for the server before trusting the queue
+  /// (5 s; tests may change it).
+  final Duration buddyWait;
+
+  @override
+  Future<Result<void>> setBuddy({
+    required String uid,
+    required String buddy,
+  }) async {
+    if (buddy != BuddyChoice.mochi && buddy != BuddyChoice.none) {
+      return const Result.error(AuthException(AuthError.unknown));
+    }
+    final Future<void> write = _service.updateUser(uid, {
+      '${UserFields.settings}.buddy': buddy,
+    });
+    try {
+      await write.timeout(buddyWait);
+      return const Result.ok(null);
+    } on TimeoutException {
+      // Offline: Firestore keeps it queued and the cache already shows it.
+      write.ignore();
+      return const Result.ok(null);
+    } on ServiceException catch (error) {
+      return Result.error(authExceptionFor(error));
+    }
   }
 }

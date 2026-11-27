@@ -40,6 +40,9 @@ abstract interface class UserFirestoreService {
     required Map<String, Object?> consent,
     required Map<String, Object?> userUpdate,
   });
+
+  /// Updates [fields] of `users/{uid}` (dotted paths like "settings.buddy").
+  Future<void> updateUser(String uid, Map<String, Object?> fields);
 }
 
 class FirestoreUserService implements UserFirestoreService {
@@ -133,5 +136,14 @@ class FirestoreUserService implements UserFirestoreService {
       })
       ..update(_userDoc(uid), userUpdate);
     return _commit(batch);
+  }
+
+  @override
+  Future<void> updateUser(String uid, Map<String, Object?> fields) async {
+    try {
+      await _userDoc(uid).update(fields);
+    } on FirebaseException catch (error) {
+      throw ServiceException(ServiceSource.firestore, error.code);
+    }
   }
 }

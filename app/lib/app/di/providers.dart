@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
+import 'package:furkeeper/data/repositories/buddy/buddy_tips_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_firebase.dart';
 import 'package:furkeeper/data/repositories/clinic/clinic_repository.dart';
@@ -151,6 +152,11 @@ List<SingleChildWidget> appProviders({
       repository: context.read<PetRepository>(),
       auth: context.read<AuthRepository>(),
     ),
+  ),
+  // M8: Buddy tips on this phone (BR-28).
+  Provider<BuddyTipsRepository>(
+    create: (context) =>
+        BuddyTipsRepository(prefs: context.read<LocalPrefsService>()),
   ),
   ChangeNotifierProvider<SessionViewModel>(
     lazy: false,
