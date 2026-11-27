@@ -11,6 +11,10 @@ void main() {
   const Map<String, Size> expectedSizes = {
     AppAssets.logo: Size(200, 200),
     AppAssets.mochiHello: Size(48, 61),
+    AppAssets.mochiRemind: Size(48, 61),
+    AppAssets.mochiParty: Size(48, 61),
+    AppAssets.mochiSleep: Size(48, 61),
+    AppAssets.mochiWorried: Size(48, 61),
     AppAssets.decorPaw: Size(24, 24),
     AppAssets.decorHeart: Size(24, 24),
     AppAssets.decorSyringe: Size(24, 24),

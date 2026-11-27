@@ -135,7 +135,7 @@ class _SplashScreenState extends State<SplashScreen> {
             ),
           ),
         ),
-        const BuddyImage(height: 72),
+        const BuddyImage(height: 72, brand: true),
         const SizedBox(height: AppSpacing.s16),
         Text(
           'Mochi is ready to help.',

@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:furkeeper/data/models/user_settings.dart';
+
 enum SessionStatus {
   /// Not known yet (auth, profile or onboarding flag still loading).
   loading,
@@ -26,4 +28,8 @@ abstract interface class SessionState implements Listenable {
 
   /// The profile name (for the Home greeting), or null without a profile.
   String? get profileName;
+
+  /// The profile's settings (quiet hours, Buddy, …), or null without a
+  /// profile (M8: Mochi's state and the "None" choice).
+  UserSettings? get settings;
 }

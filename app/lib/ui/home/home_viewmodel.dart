@@ -12,6 +12,7 @@ import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/records/care_watcher.dart';
 import 'package:furkeeper/ui/reminders/notification_feed.dart';
+import 'package:furkeeper/utils/buddy_mood.dart';
 import 'package:furkeeper/utils/care_schedule.dart';
 import 'package:furkeeper/utils/care_status.dart';
 import 'package:furkeeper/utils/command.dart';
@@ -39,6 +40,7 @@ class HomeViewModel extends ChangeNotifier {
     feed?.addListener(notifyListeners);
     _listen();
     _scheduleGreetingChange();
+    _watchMood();
     markDone = Command1<RecordWrite, CareItem>(_markDone)
       ..addListener(notifyListeners);
     undoDone = Command1<RecordWrite, DoneUndo>(_undoDone);
@@ -189,7 +191,48 @@ class HomeViewModel extends ChangeNotifier {
     if (record == null || next == null) {
       return const Result.error(PetException(PetError.unknown));
     }
-    return _recordRepository.markDone(item.pet, record, next);
+    final Result<RecordWrite> result = await _recordRepository.markDone(
+      item.pet,
+      record,
+      next,
+    );
+    if (result is Ok<RecordWrite>) _celebrate();
+    return result;
+  }
+
+  /// M8 (BR-29): Mochi's state from the app's state only.
+  BuddyState get buddyState => BuddyMood.pick(
+    now: _clock(),
+    items: _care.allItems,
+    settings: _session.settings,
+    lastDoneAt: _lastDoneAt,
+  );
+
+  DateTime? _lastDoneAt;
+  Timer? _partyTimer;
+  Timer? _moodTimer;
+  BuddyState? _shownMood;
+
+  /// Party for [BuddyMood.partyFor] after Done (only if nothing is overdue:
+  /// [BuddyMood.pick] decides).
+  void _celebrate() {
+    _lastDoneAt = _clock();
+    _partyTimer?.cancel();
+    _partyTimer = Timer(BuddyMood.partyFor, () {
+      if (!_disposed) notifyListeners();
+    });
+  }
+
+  /// Quiet hours can start at any minute: check once a minute and rebuild
+  /// only when Mochi's state changes.
+  void _watchMood() {
+    _shownMood = buddyState;
+    _moodTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      final BuddyState now = buddyState;
+      if (now == _shownMood) return;
+      _shownMood = now;
+      notifyListeners();
+    });
   }
 
   /// What Undo needs after a successful [markDone]; null otherwise.
@@ -239,6 +282,8 @@ class HomeViewModel extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _hourTimer?.cancel();
+    _partyTimer?.cancel();
+    _moodTimer?.cancel();
     _sub?.cancel();
     _care
       ..removeListener(notifyListeners)

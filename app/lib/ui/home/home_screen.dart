@@ -10,6 +10,7 @@ import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/data/models/pet.dart';
 import 'package:furkeeper/ui/core/widgets/app_background.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
+import 'package:furkeeper/ui/core/widgets/buddy_tip.dart';
 import 'package:furkeeper/ui/pets/widgets/pet_avatar.dart';
 import 'package:furkeeper/ui/core/widgets/secondary_button.dart';
 import 'package:furkeeper/ui/home/widgets/home_care_widgets.dart';
@@ -92,6 +93,10 @@ class _HomeWithPets extends StatelessWidget {
                   unread: vm.hasUnreadNotifications,
                 ),
                 const SizedBox(height: AppSpacing.s24),
+                const BuddyTip(
+                  screen: BuddyTips.home,
+                  padding: EdgeInsets.only(bottom: AppSpacing.s16),
+                ),
                 NextUpCard(vm: vm),
                 if (vm.todayItems.isNotEmpty) ...[
                   const SizedBox(height: AppSpacing.s32),
@@ -103,11 +108,19 @@ class _HomeWithPets extends StatelessWidget {
             ),
           ),
         ),
-        // Mochi still for now (tip bubble and help menu come in M8).
-        const Positioned(
+        // M8: Mochi's state follows the app (BR-29); still with reduce
+        // motion (BR-30); hidden when the user chose "None" (BR-27).
+        Positioned(
           right: AppSpacing.s16,
           bottom: AppSpacing.s8,
-          child: ExcludeSemantics(child: BuddyImage(height: 96)),
+          child: ExcludeSemantics(
+            child: BuddyImage(
+              key: const Key('homeBuddy'),
+              height: 96,
+              state: vm.buddyState,
+              animated: true,
+            ),
+          ),
         ),
       ],
     );

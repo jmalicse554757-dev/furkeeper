@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:furkeeper/data/models/user_settings.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 
 /// A session whose status the test sets by hand.
@@ -10,7 +11,11 @@ class FakeSession extends ChangeNotifier implements SessionState {
     this.hasProfile = false,
     this.petCount,
     this.profileName,
+    this.settings,
   });
+
+  @override
+  UserSettings? settings;
 
   @override
   bool hasProfile;

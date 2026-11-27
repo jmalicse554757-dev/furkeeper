@@ -26,6 +26,8 @@ import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
+import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
+import 'package:furkeeper/data/repositories/buddy/buddy_tips_repository.dart';
 
 import 'fake_local_prefs.dart';
 import 'fake_location_service.dart';
@@ -51,6 +53,7 @@ Future<GoRouter> pumpApp(
   ClinicRepository? clinicRepository,
   LocationService? locationService,
   bool locationExplainerShown = true,
+  BuddyTipsRepository? buddyTipsRepository,
   PetPhotoService? petPhotoService,
   PetDeleteQueue? petDeleteQueue,
   bool settle = true,
@@ -60,8 +63,9 @@ Future<GoRouter> pumpApp(
   final AuthRepository auth =
       authRepository ?? AuthRepositoryFake(users: users);
   final PetRepository pets = petRepository ?? PetRepositoryFake();
+  final SessionState sessionState = session ?? FakeSession();
   final GoRouter router = createAppRouter(
-    session: session ?? FakeSession(),
+    session: sessionState,
     signUpDraft: draft,
     includeDevRoutes: includeDevRoutes,
     splashMinDisplay: Duration.zero,
@@ -80,6 +84,15 @@ Future<GoRouter> pumpApp(
         ),
         Provider<ClinicRepository>.value(
           value: clinicRepository ?? ClinicRepositoryFake(),
+        ),
+        // Tips off unless a test turns them on (BR-28 tests).
+        Provider<BuddyTipsRepository>.value(
+          value:
+              buddyTipsRepository ??
+              BuddyTipsRepository(
+                prefs: FakeLocalPrefsService()
+                  ..values[BuddyTipsRepository.tipsOnKey] = false,
+              ),
         ),
         Provider<LocationRepository>.value(
           value: LocationRepository(
@@ -109,7 +122,12 @@ Future<GoRouter> pumpApp(
             create: (_) => PetDeleteQueue(repository: pets, auth: auth),
           ),
       ],
-      child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+      child: MaterialApp.router(
+        theme: AppTheme.light,
+        routerConfig: router,
+        builder: (context, child) =>
+            buddyScopeFor(sessionState, child ?? const SizedBox.shrink()),
+      ),
     ),
   );
   if (settle) await tester.pumpAndSettle();

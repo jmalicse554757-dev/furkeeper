@@ -188,7 +188,7 @@ class RecordedWrite {
     this.userUpdate,
   });
 
-  final String kind; // 'create' or 'acceptPolicy'
+  final String kind; // 'create', 'acceptPolicy' or 'update'
   final String uid;
   final String version;
   final Map<String, Object?> consent;
@@ -301,6 +301,36 @@ class FakeUserFirestoreService implements UserFirestoreService {
     await _maybeHang();
     _addConsent(uid, version, consent);
     users[uid] = {...?users[uid], ...userUpdate};
+    _emitServer(uid);
+  }
+
+  @override
+  Future<void> updateUser(String uid, Map<String, Object?> fields) async {
+    writes.add(
+      RecordedWrite(
+        kind: 'update',
+        uid: uid,
+        version: '',
+        consent: const {},
+        userUpdate: fields,
+      ),
+    );
+    _maybeFail();
+    await _maybeHang();
+    final Map<String, Object?> user = {...?users[uid]};
+    fields.forEach((String path, Object? value) {
+      final List<String> parts = path.split('.');
+      if (parts.length == 2) {
+        final Map<String, Object?> inner = {
+          ...?(user[parts[0]] as Map<String, Object?>?),
+        };
+        inner[parts[1]] = value;
+        user[parts[0]] = inner;
+      } else {
+        user[path] = value;
+      }
+    });
+    users[uid] = user;
     _emitServer(uid);
   }
 }

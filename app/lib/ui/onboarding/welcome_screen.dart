@@ -36,7 +36,7 @@ const List<_Slide> _slides = [
         'Vaccines, deworming and visits for all your pets, in one place. '
         'Never lost again.',
     circleColor: AppColors.veryLightTeal,
-    art: BuddyImage(height: 140),
+    art: BuddyImage(height: 140, brand: true),
   ),
   _Slide(
     eyebrow: 'Gentle reminders',

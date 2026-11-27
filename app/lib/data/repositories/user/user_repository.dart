@@ -48,4 +48,8 @@ abstract class UserRepository {
     required bool terms,
     required bool dataProcessing,
   });
+
+  /// M8 (BR-27): `settings.buddy` = "mochi" or "none". Offline it stays
+  /// queued (the phone already shows it) and still returns ok.
+  Future<Result<void>> setBuddy({required String uid, required String buddy});
 }

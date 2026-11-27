@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:furkeeper/app/config/policy.dart';
 import 'package:furkeeper/data/models/app_user.dart';
 import 'package:furkeeper/data/models/user_profile.dart';
+import 'package:furkeeper/data/models/user_settings.dart';
 import 'package:furkeeper/data/repositories/auth/auth_error.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
@@ -86,6 +87,9 @@ class SessionViewModel extends ChangeNotifier implements SessionState {
 
   @override
   String? get profileName => profile?.name;
+
+  @override
+  UserSettings? get settings => profile?.settings;
 
   /// BR-04: checked before sharing a PDF or downloading data (Week 8).
   bool get emailVerified => _user?.emailVerified ?? false;

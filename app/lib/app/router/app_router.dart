@@ -15,6 +15,7 @@ import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
+import 'package:furkeeper/data/repositories/buddy/buddy_tips_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/ui/auth/consent_screen.dart';
 import 'package:furkeeper/ui/auth/consent_viewmodel.dart';
@@ -28,6 +29,7 @@ import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/auth/sign_up_screen.dart';
 import 'package:furkeeper/ui/buddy/buddy_playground_screen.dart';
 import 'package:furkeeper/ui/buddy/choose_buddy_screen.dart';
+import 'package:furkeeper/ui/buddy/choose_buddy_viewmodel.dart';
 import 'package:furkeeper/ui/clinics/allow_location_screen.dart';
 import 'package:furkeeper/ui/clinics/allow_location_viewmodel.dart';
 import 'package:furkeeper/ui/clinics/clinic_details_screen.dart';
@@ -389,10 +391,18 @@ GoRouter createAppRouter({
           child: const NotificationsScreen(),
         ),
       ),
-      _page(
-        AppPaths.chooseBuddy,
-        AppRouteNames.chooseBuddy,
-        const ChooseBuddyScreen(),
+      GoRoute(
+        path: AppPaths.chooseBuddy,
+        name: AppRouteNames.chooseBuddy,
+        builder: (_, _) => ChangeNotifierProvider(
+          create: (context) => ChooseBuddyViewModel(
+            users: context.read<UserRepository>(),
+            auth: context.read<AuthRepository>(),
+            session: session,
+            tips: context.read<BuddyTipsRepository>(),
+          ),
+          child: const ChooseBuddyScreen(),
+        ),
       ),
       _page(
         AppPaths.buddyPlayground,

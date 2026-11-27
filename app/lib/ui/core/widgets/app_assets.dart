@@ -2,8 +2,23 @@
 abstract final class AppAssets {
   static const String logo = 'assets/brand/furkeeper_logo.svg';
 
-  /// Mochi waving hello, happy face. Still image; animation comes in M8.
+  /// Mochi's states (M8, BR-29). Hello = idle. Made from the same body in
+  /// design/buddy/; motion is code-driven (BuddyImage).
   static const String mochiHello = 'assets/buddy/mochi_hello.svg';
+  static const String mochiRemind = 'assets/buddy/mochi_remind.svg';
+  static const String mochiParty = 'assets/buddy/mochi_party.svg';
+  static const String mochiSleep = 'assets/buddy/mochi_sleep.svg';
+
+  /// Offline / error face (screen 29, M11).
+  static const String mochiWorried = 'assets/buddy/mochi_worried.svg';
+
+  static const List<String> mochi = [
+    mochiHello,
+    mochiRemind,
+    mochiParty,
+    mochiSleep,
+    mochiWorried,
+  ];
 
   /// Faint line icons of AppBackground (24×24, Teal 700 stroke).
   static const String decorPaw = 'assets/decor/paw.svg';
@@ -31,7 +46,7 @@ abstract final class AppAssets {
 
   static const List<String> faces = [faceDog, faceCat, facePaw];
 
-  static const List<String> all = [logo, mochiHello, ...decor, ...faces];
+  static const List<String> all = [logo, ...mochi, ...decor, ...faces];
 
   /// Google's official Light "G" tile, 40×40 dp, unmodified (PNG, with
   /// 2.0x-4.0x variants). Only its centre 20×20 dp is shown.

@@ -63,7 +63,7 @@ class _LogInScreenState extends State<LogInScreen> {
           children: [
             Row(
               children: [
-                const BuddyImage(height: 66),
+                const BuddyImage(height: 66, brand: true),
                 const SizedBox(width: AppSpacing.s16),
                 Expanded(
                   child: Column(

@@ -9,6 +9,7 @@ import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/data/models/record_type.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
+import 'package:furkeeper/ui/core/widgets/buddy_tip.dart';
 import 'package:furkeeper/ui/core/widgets/app_text_field.dart';
 import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
 import 'package:furkeeper/ui/core/widgets/form_bits.dart';
@@ -199,6 +200,11 @@ class _RecordFormScreenState extends State<RecordFormScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _header(),
+                        if (!_vm.isEdit)
+                          const BuddyTip(
+                            screen: BuddyTips.addRecord,
+                            padding: EdgeInsets.only(top: AppSpacing.s16),
+                          ),
                         const SizedBox(height: AppSpacing.s24),
                         _typeChips(),
                         const SizedBox(height: AppSpacing.s24),
