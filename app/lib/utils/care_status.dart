@@ -241,6 +241,18 @@ int statusRank(CareStatus? status) => switch (status) {
 /// "Overdue since Oct 24", "Due Fri, Oct 30", "Due today", "Next Aug 20,
 /// 2027", "Done Nov 3, 2026" or "Given Oct 21, 2026".
 String rowSubtitle(PetRecord record, CareStatus? status, DateTime today) {
+  final String line = _rowSubtitle(record, status, today);
+  if (!record.suggested || record.isDone) return line;
+  // M12 (BR-43): a guide suggestion, not a date from the vet booklet.
+  return status == CareStatus.done
+      ? "Suggested · replaced by your vet's record"
+      : '$line · $suggestedText';
+}
+
+/// BR-43 words for a guide suggestion.
+const String suggestedText = 'Suggested · ask your vet';
+
+String _rowSubtitle(PetRecord record, CareStatus? status, DateTime today) {
   final DateTime? due = record.nextDue;
   final DateTime? doneAt = record.doneAt;
   switch (status) {

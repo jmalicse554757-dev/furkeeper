@@ -79,4 +79,21 @@ void main() {
       },
     );
   });
+
+  test('BR-43 words: an open suggestion says so; a replaced one too', () {
+    final PetRecord s = _r(
+      'sug',
+      given: DateTime(2026, 11, 27),
+      created: DateTime(2026, 11, 27),
+      suggested: true,
+    );
+    expect(
+      rowSubtitle(s, CareStatus.upcoming, DateTime(2026, 11, 27)),
+      'Next Nov 27, 2027 · $suggestedText',
+    );
+    expect(
+      rowSubtitle(s, CareStatus.done, DateTime(2026, 11, 27)),
+      "Suggested · replaced by your vet's record",
+    );
+  });
 }

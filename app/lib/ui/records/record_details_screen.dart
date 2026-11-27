@@ -291,7 +291,11 @@ class _RecordDetailsScreenState extends State<RecordDetailsScreen> {
     final double? kg = record.weightKg;
     final List<(String, String)> rows = [
       (
-        record.type == RecordType.weight ? 'Date' : 'Date given',
+        record.type == RecordType.weight
+            ? 'Date'
+            : record.suggested
+            ? 'Added (suggested)'
+            : 'Date given',
         shortDate(record.dateGiven),
       ),
       if (record.isDone) ('Marked done', shortDate(record.doneAt!)),
@@ -397,7 +401,9 @@ class _StatusCard extends StatelessWidget {
           : 'A newer record replaced this one';
     } else if (due != null) {
       main = 'Next due ${shortDate(due)}';
-      sub = CareSchedule.isRabies(record)
+      sub = record.suggested
+          ? suggestedText
+          : CareSchedule.isRabies(record)
           ? RecordDetailsScreen.rabiesLaw
           : 'Given ${shortDate(record.dateGiven)}';
     } else {
