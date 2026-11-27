@@ -24,13 +24,38 @@ String careKey(PetRecord record) =>
 
 /// The newest record of each care item (records newest first, as the
 /// repository sends them).
+///
+/// M12 (BR-43): a guide suggestion is the current one only while no real
+/// record of the same item was added after it; a real record entered later
+/// replaces it even when its date given is older.
 Set<String> latestIds(Iterable<PetRecord> records) {
-  final Set<String> seen = {};
-  final Set<String> ids = {};
+  final Map<String, PetRecord> real = {};
+  final Map<String, PetRecord> suggestion = {};
   for (final PetRecord r in records) {
-    if (seen.add(careKey(r))) ids.add(r.id);
+    (r.suggested ? suggestion : real).putIfAbsent(careKey(r), () => r);
+  }
+  final Set<String> ids = {};
+  for (final String key in {...real.keys, ...suggestion.keys}) {
+    final PetRecord? r = real[key];
+    final PetRecord? s = suggestion[key];
+    if (r == null) {
+      ids.add(s!.id);
+    } else if (s == null || _addedAfter(r, s)) {
+      ids.add(r.id);
+    } else {
+      ids.add(s.id);
+    }
   }
   return ids;
+}
+
+/// True when [a] was added after [b] (no createdAt yet = just written).
+bool _addedAfter(PetRecord a, PetRecord b) {
+  final DateTime? ac = a.createdAt;
+  final DateTime? bc = b.createdAt;
+  if (ac == null) return true;
+  if (bc == null) return false;
+  return ac.isAfter(bc);
 }
 
 /// BR-13 status of [record]: Done when marked done or when a newer record
@@ -113,11 +138,15 @@ int compareCare(CareItem a, CareItem b) {
 
 /// The open care items of [pet], most urgent first. A pet in the memorial
 /// has none (no reminders, BR-10).
+///
+/// M12 (BR-43): guide suggestions are only planned reminders, never care
+/// items: they don't count for Home, "Up to date", "needs care" or BR-15.
 List<CareItem> careItemsOf(Pet pet, List<PetRecord> records, DateTime today) {
   if (pet.passedAway) return const [];
   final Set<String> latest = latestIds(records);
   final List<CareItem> items = [];
   for (final PetRecord r in records) {
+    if (r.suggested) continue;
     final CareStatus? status = statusOf(
       r,
       latest: latest.contains(r.id),
@@ -131,7 +160,10 @@ List<CareItem> careItemsOf(Pet pet, List<PetRecord> records, DateTime today) {
   // a year old → the prompt. An overdue one is already an item above (its
   // lawRequired flag is set).
   if (CareSchedule.needsRabies(pet.species)) {
-    final PetRecord? rabies = records.where(CareSchedule.isRabies).firstOrNull;
+    // Only a real record counts: a guide suggestion is not a shot given.
+    final PetRecord? rabies = records
+        .where((r) => CareSchedule.isRabies(r) && !r.suggested)
+        .firstOrNull;
     final bool stale =
         rabies != null &&
         rabies.nextDue == null &&
@@ -216,6 +248,18 @@ int statusRank(CareStatus? status) => switch (status) {
 /// "Overdue since Oct 24", "Due Fri, Oct 30", "Due today", "Next Aug 20,
 /// 2027", "Done Nov 3, 2026" or "Given Oct 21, 2026".
 String rowSubtitle(PetRecord record, CareStatus? status, DateTime today) {
+  final String line = _rowSubtitle(record, status, today);
+  if (!record.suggested || record.isDone) return line;
+  // M12 (BR-43): a guide suggestion, not a date from the vet booklet.
+  return status == CareStatus.done
+      ? "Suggested · replaced by your vet's record"
+      : '$line · $suggestedText';
+}
+
+/// BR-43 words for a guide suggestion.
+const String suggestedText = 'Suggested · ask your vet';
+
+String _rowSubtitle(PetRecord record, CareStatus? status, DateTime today) {
   final DateTime? due = record.nextDue;
   final DateTime? doneAt = record.doneAt;
   switch (status) {

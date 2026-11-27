@@ -138,6 +138,38 @@ describe('records: create (BR-11, BR-12)', () => {
   });
 });
 
+describe('records: suggested from the guide (M12, BR-43)', () => {
+  it('a suggested record with a due date is allowed', async () => {
+    const db = await seeded();
+    await assertSucceeds(create(db, recordData({ suggested: true })));
+    await assertSucceeds(create(db, recordData({ suggested: false }), `${RECORD_PATH}b`));
+  });
+
+  it('suggested without a due date, or not a bool, is denied', async () => {
+    const db = await seeded();
+    const { nextDue, ...noDue } = recordData({ suggested: true });
+    await assertFails(create(db, noDue));
+    await assertFails(create(db, recordData({ suggested: 'yes' }), `${RECORD_PATH}b`));
+  });
+
+  it('update never flips suggested (either way); other edits and Done still work', async () => {
+    const db = await seeded();
+    await setDoc(doc(db, RECORD_PATH), recordData({ suggested: true }));
+    await assertFails(updateDoc(doc(db, RECORD_PATH), { suggested: false, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(db, RECORD_PATH), { suggested: deleteField(), updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(db, RECORD_PATH), { product: 'Nobivac', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(db, RECORD_PATH), { doneAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+
+    const real = `${RECORD_PATH}b`;
+    await setDoc(doc(db, real), recordData());
+    await assertFails(updateDoc(doc(db, real), { suggested: true, updatedAt: serverTimestamp() }));
+  });
+
+  it('BR-10: no suggestions for a pet in memory', async () => {
+    await assertFails(create(await seeded({ passedAway: true }), recordData({ suggested: true })));
+  });
+});
+
 describe('records: update', () => {
   it('owner edits and marks done (doneAt)', async () => {
     const db = await seeded();

@@ -233,6 +233,7 @@ void main() {
       vetName: 'Dr. A',
       notes: 'Fine',
       weightKg: 12,
+      suggested: true, // M12: only stored when true
     );
 
     test('a full new record + server keys == the Rules keys', () {

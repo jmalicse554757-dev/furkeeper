@@ -290,10 +290,12 @@ class _RecordDetailsScreenState extends State<RecordDetailsScreen> {
     ].join(' · ').nullIfEmpty;
     final double? kg = record.weightKg;
     final List<(String, String)> rows = [
-      (
-        record.type == RecordType.weight ? 'Date' : 'Date given',
-        shortDate(record.dateGiven),
-      ),
+      // A guide suggestion was never given: no date given (BR-43).
+      if (!record.suggested)
+        (
+          record.type == RecordType.weight ? 'Date' : 'Date given',
+          shortDate(record.dateGiven),
+        ),
       if (record.isDone) ('Marked done', shortDate(record.doneAt!)),
       if (record.clinicName != null) ('Clinic', record.clinicName!),
       if (record.vetName != null) ('Vet', record.vetName!),
@@ -387,7 +389,14 @@ class _StatusCard extends StatelessWidget {
 
     final String main;
     final String? sub;
-    if (isWeight) {
+    if (record.suggested) {
+      main = due != null ? 'Next due ${shortDate(due)}' : suggestedText;
+      sub = s == CareStatus.done
+          ? (record.isDone
+                ? 'Marked done ${shortDate(record.doneAt!)}'
+                : "Replaced by your vet's record")
+          : suggestedText;
+    } else if (isWeight) {
       main = weightText(kg);
       sub = 'Weighed ${shortDate(record.dateGiven)}';
     } else if (s == CareStatus.done) {
@@ -397,7 +406,9 @@ class _StatusCard extends StatelessWidget {
           : 'A newer record replaced this one';
     } else if (due != null) {
       main = 'Next due ${shortDate(due)}';
-      sub = CareSchedule.isRabies(record)
+      sub = record.suggested
+          ? suggestedText
+          : CareSchedule.isRabies(record)
           ? RecordDetailsScreen.rabiesLaw
           : 'Given ${shortDate(record.dateGiven)}';
     } else {

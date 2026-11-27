@@ -259,7 +259,8 @@ service cloud.firestore {
         // The whole record as it will be after the write.
         function validRecord(d) {
           return d.keys().hasOnly(['type', 'title', 'dateGiven', 'nextDue', 'product', 'lotNo', 'clinicName',
-                                   'vetName', 'notes', 'weightKg', 'remind', 'doneAt', 'createdAt', 'updatedAt'])
+                                   'vetName', 'notes', 'weightKg', 'remind', 'doneAt', 'suggested',
+                                   'createdAt', 'updatedAt'])
             && d.keys().hasAll(['type', 'title', 'dateGiven', 'createdAt', 'updatedAt'])
             && d.type in ['vaccine', 'deworming', 'flea_tick', 'heartworm', 'medication', 'vet_visit', 'weight']
             && d.title is string && d.title.size() <= 60 && d.title.trim().size() >= 1
@@ -274,6 +275,9 @@ service cloud.firestore {
             && (d.type != 'weight' || 'weightKg' in d)
             && (!('remind' in d) || validRemind(d.remind))
             && (!('doneAt' in d) || d.doneAt is timestamp)
+            // M12 BR-43: "Add to reminders" from the guide makes a suggested
+            // record (dateGiven = the day it was added); it must have a due date.
+            && (!('suggested' in d) || (d.suggested is bool && (d.suggested == false || 'nextDue' in d)))
             && d.createdAt is timestamp
             && d.updatedAt is timestamp;
         }
@@ -295,6 +299,9 @@ service cloud.firestore {
           allow update: if isOwner(uid)
             && petIsLiving()
             && validRecord(request.resource.data)
+            // BR-43: only create sets "suggested"; never flipped later (a
+            // suggestion is replaced by a new real record instead).
+            && request.resource.data.get('suggested', false) == resource.data.get('suggested', false)
             && request.resource.data.createdAt == resource.data.createdAt
             && request.resource.data.updatedAt == request.time;
 
@@ -340,6 +347,15 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time;
         allow update, delete: if false;
       }
+    }
+
+    // M12 Pet care guide (BR-41): only articles a licensed vet reviewed are
+    // published; signed-in users read only those (queries must filter
+    // published == true). Written only by the laptop script (Admin SDK,
+    // tools/guides_seed, which refuses unreviewed articles).
+    match /guides/{guideId} {
+      allow read: if signedIn() && resource.data.published == true;
+      allow write: if false;
     }
 
     // Everything else (reports, adminLog, ...) stays denied.

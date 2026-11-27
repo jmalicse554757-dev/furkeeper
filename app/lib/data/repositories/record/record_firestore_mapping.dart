@@ -19,6 +19,9 @@ abstract final class RecordFields {
   /// {d3, d1, d0}: only when there is a next due date (M5 reads it).
   static const String remind = 'remind';
   static const String doneAt = 'doneAt'; // set by the service
+
+  /// M12 (BR-43): true only for a guide suggestion; left out otherwise.
+  static const String suggested = 'suggested';
   static const String createdAt = 'createdAt'; // set by the service
   static const String updatedAt = 'updatedAt'; // set by the service
 
@@ -36,6 +39,7 @@ abstract final class RecordFields {
     notes,
     weightKg,
     remind,
+    suggested,
   ];
 }
 
@@ -64,6 +68,7 @@ Map<String, Object?> _values(RecordDraft draft) => {
           RecordFields.remindD1: draft.remindD1,
           RecordFields.remindD0: draft.remindD0,
         },
+  RecordFields.suggested: draft.suggested ? true : null,
 };
 
 /// A new record doc, without createdAt/updatedAt (the service adds server
@@ -144,6 +149,7 @@ PetRecord? recordFromMap(String id, String petId, Map<String, Object?> data) {
     remindD1: reminder(RecordFields.remindD1),
     remindD0: reminder(RecordFields.remindD0),
     doneAt: time(RecordFields.doneAt),
+    suggested: data[RecordFields.suggested] == true,
     createdAt: time(RecordFields.createdAt),
     updatedAt: time(RecordFields.updatedAt),
   );

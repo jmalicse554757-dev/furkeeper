@@ -16,6 +16,7 @@ import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/buddy/buddy_tips_repository.dart';
+import 'package:furkeeper/data/repositories/guide/guide_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/ui/auth/consent_screen.dart';
 import 'package:furkeeper/ui/auth/consent_viewmodel.dart';
@@ -41,7 +42,9 @@ import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/dev/theme_preview_screen.dart';
 import 'package:furkeeper/ui/dev/screen_gallery_screen.dart';
 import 'package:furkeeper/ui/guide/guide_article_screen.dart';
+import 'package:furkeeper/ui/guide/guide_article_viewmodel.dart';
 import 'package:furkeeper/ui/guide/guide_screen.dart';
+import 'package:furkeeper/ui/guide/guide_viewmodel.dart';
 import 'package:furkeeper/ui/home/home_screen.dart';
 import 'package:furkeeper/ui/onboarding/splash_screen.dart';
 import 'package:furkeeper/ui/onboarding/splash_viewmodel.dart';
@@ -439,11 +442,30 @@ GoRouter createAppRouter({
         AppRouteNames.deleteAccount,
         const DeleteAccountScreen(),
       ),
-      _page(AppPaths.guide, AppRouteNames.guide, const GuideScreen()),
-      _page(
-        AppPaths.guideArticle,
-        AppRouteNames.guideArticle,
-        const GuideArticleScreen(),
+      GoRoute(
+        path: AppPaths.guide,
+        name: AppRouteNames.guide,
+        builder: (_, _) => ChangeNotifierProvider(
+          create: (context) => GuideViewModel(
+            pets: context.read<PetRepository>(),
+            guides: context.read<GuideRepository>(),
+          ),
+          child: const GuideScreen(),
+        ),
+      ),
+      GoRoute(
+        path: AppPaths.guideArticle,
+        name: AppRouteNames.guideArticle,
+        builder: (_, state) => ChangeNotifierProvider(
+          create: (context) => GuideArticleViewModel(
+            guideId: state.pathParameters[AppRouteParams.articleId]!,
+            petId: state.uri.queryParameters[AppRouteParams.petQuery],
+            guides: context.read<GuideRepository>(),
+            pets: context.read<PetRepository>(),
+            records: context.read<RecordRepository>(),
+          ),
+          child: const GuideArticleScreen(),
+        ),
       ),
       // kDebugMode is a compile-time constant, so release builds drop this code.
       if (kDebugMode && includeDevRoutes) ...[
