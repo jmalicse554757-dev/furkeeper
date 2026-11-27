@@ -24,13 +24,38 @@ String careKey(PetRecord record) =>
 
 /// The newest record of each care item (records newest first, as the
 /// repository sends them).
+///
+/// M12 (BR-43): a guide suggestion is the current one only while no real
+/// record of the same item was added after it; a real record entered later
+/// replaces it even when its date given is older.
 Set<String> latestIds(Iterable<PetRecord> records) {
-  final Set<String> seen = {};
-  final Set<String> ids = {};
+  final Map<String, PetRecord> real = {};
+  final Map<String, PetRecord> suggestion = {};
   for (final PetRecord r in records) {
-    if (seen.add(careKey(r))) ids.add(r.id);
+    (r.suggested ? suggestion : real).putIfAbsent(careKey(r), () => r);
+  }
+  final Set<String> ids = {};
+  for (final String key in {...real.keys, ...suggestion.keys}) {
+    final PetRecord? r = real[key];
+    final PetRecord? s = suggestion[key];
+    if (r == null) {
+      ids.add(s!.id);
+    } else if (s == null || _addedAfter(r, s)) {
+      ids.add(r.id);
+    } else {
+      ids.add(s.id);
+    }
   }
   return ids;
+}
+
+/// True when [a] was added after [b] (no createdAt yet = just written).
+bool _addedAfter(PetRecord a, PetRecord b) {
+  final DateTime? ac = a.createdAt;
+  final DateTime? bc = b.createdAt;
+  if (ac == null) return true;
+  if (bc == null) return false;
+  return ac.isAfter(bc);
 }
 
 /// BR-13 status of [record]: Done when marked done or when a newer record

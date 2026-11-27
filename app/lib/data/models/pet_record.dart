@@ -33,6 +33,11 @@ abstract class PetRecord with _$PetRecord {
 
     /// Set when marked done (BR-14).
     DateTime? doneAt,
+
+    /// M12 (BR-43): made by "Add to reminders" in the Pet care guide, not
+    /// from a vet booklet. dateGiven is the day it was added; a real record
+    /// of the same item added later replaces it.
+    @Default(false) bool suggested,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) = _PetRecord;
@@ -59,6 +64,7 @@ abstract class RecordDraft with _$RecordDraft {
     @Default(true) bool remindD3,
     @Default(true) bool remindD1,
     @Default(true) bool remindD0,
+    @Default(false) bool suggested,
   }) = _RecordDraft;
 
   factory RecordDraft.fromRecord(PetRecord r) => RecordDraft(
@@ -75,5 +81,6 @@ abstract class RecordDraft with _$RecordDraft {
     remindD3: r.remindD3,
     remindD1: r.remindD1,
     remindD0: r.remindD0,
+    suggested: r.suggested,
   );
 }
