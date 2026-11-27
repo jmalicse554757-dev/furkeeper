@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:furkeeper/data/models/app_user.dart';
 import 'package:furkeeper/data/repositories/offline_write.dart';
 import 'package:furkeeper/data/repositories/sync/connection_status.dart';
 import 'package:furkeeper/data/repositories/sync/pending_writes.dart';
@@ -69,6 +70,30 @@ void main() {
         expect(pending.waiting, isEmpty);
       },
     );
+  });
+
+  test('sign-out clears waiting list and sync errors (RA 10173)', () async {
+    final StreamController<AppUser?> users = StreamController<AppUser?>();
+    final PendingWrites pending = PendingWrites(users: users.stream);
+    users.add(const AppUser(uid: 'ana'));
+    await Future<void>.delayed(Duration.zero);
+    pending.add('Mingming · Anti-rabies record');
+    pending.fail(pending.add('Bantay · new pet'), 'permission-denied');
+    users.add(const AppUser(uid: 'ana')); // same user: nothing changes
+    await Future<void>.delayed(Duration.zero);
+    expect(pending.waiting, hasLength(1));
+
+    users.add(null); // sign-out
+    await Future<void>.delayed(Duration.zero);
+    expect(pending.waiting, isEmpty);
+    expect(pending.failed, isEmpty);
+
+    pending.add('Muning · new pet');
+    users.add(const AppUser(uid: 'ben')); // another account signs in
+    await Future<void>.delayed(Duration.zero);
+    expect(pending.waiting, isEmpty);
+    pending.dispose();
+    await users.close();
   });
 
   group('ConnectionStatus', () {

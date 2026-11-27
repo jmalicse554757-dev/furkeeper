@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
+import 'package:furkeeper/data/models/app_user.dart';
 
 /// One change saved on this phone that the server hasn't confirmed yet
 /// (BR-38), or one the server refused later (a sync error).
@@ -30,6 +34,21 @@ class PendingWrite {
 /// they were saved on this phone. Fed by offlineFirstWrite; nothing here is
 /// stored or sent anywhere.
 class PendingWrites extends ChangeNotifier {
+  /// With [users] (the signed-in user), the list is cleared on sign-out
+  /// and on every account switch: labels have pet names, and the next
+  /// person on this phone must never see them (RA 10173).
+  PendingWrites({Stream<AppUser?>? users}) {
+    _userSub = users?.listen((AppUser? user) {
+      if (_uidKnown && user?.uid != _uid) clear();
+      _uid = user?.uid;
+      _uidKnown = true;
+    });
+  }
+
+  StreamSubscription<AppUser?>? _userSub;
+  String? _uid;
+  bool _uidKnown = false;
+
   final List<PendingWrite> _items = [];
   int _next = 1;
 
@@ -71,10 +90,16 @@ class PendingWrites extends ChangeNotifier {
   /// The owner closed a sync error.
   void dismiss(int id) => done(id);
 
-  /// Sign-out: nothing from the last account stays on screen.
+  /// Sign-out or another account: nothing from the last one stays.
   void clear() {
     if (_items.isEmpty) return;
     _items.clear();
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _userSub?.cancel();
+    super.dispose();
   }
 }

@@ -113,7 +113,10 @@ List<SingleChildWidget> appProviders({
   ),
   // M11: changes waiting to sync and sync errors (BR-38); before the
   // repositories that feed it.
-  ChangeNotifierProvider<PendingWrites>(create: (_) => PendingWrites()),
+  ChangeNotifierProvider<PendingWrites>(
+    create: (context) =>
+        PendingWrites(users: context.read<AuthRepository>().watchUser()),
+  ),
   Provider<PetRepository>(
     create: (context) => PetRepositoryFirestore(
       service: context.read<PetFirestoreService>(),
