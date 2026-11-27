@@ -299,6 +299,9 @@ service cloud.firestore {
           allow update: if isOwner(uid)
             && petIsLiving()
             && validRecord(request.resource.data)
+            // BR-43: only create sets "suggested"; never flipped later (a
+            // suggestion is replaced by a new real record instead).
+            && request.resource.data.get('suggested', false) == resource.data.get('suggested', false)
             && request.resource.data.createdAt == resource.data.createdAt
             && request.resource.data.updatedAt == request.time;
 

@@ -138,11 +138,15 @@ int compareCare(CareItem a, CareItem b) {
 
 /// The open care items of [pet], most urgent first. A pet in the memorial
 /// has none (no reminders, BR-10).
+///
+/// M12 (BR-43): guide suggestions are only planned reminders, never care
+/// items: they don't count for Home, "Up to date", "needs care" or BR-15.
 List<CareItem> careItemsOf(Pet pet, List<PetRecord> records, DateTime today) {
   if (pet.passedAway) return const [];
   final Set<String> latest = latestIds(records);
   final List<CareItem> items = [];
   for (final PetRecord r in records) {
+    if (r.suggested) continue;
     final CareStatus? status = statusOf(
       r,
       latest: latest.contains(r.id),
@@ -156,7 +160,10 @@ List<CareItem> careItemsOf(Pet pet, List<PetRecord> records, DateTime today) {
   // a year old → the prompt. An overdue one is already an item above (its
   // lawRequired flag is set).
   if (CareSchedule.needsRabies(pet.species)) {
-    final PetRecord? rabies = records.where(CareSchedule.isRabies).firstOrNull;
+    // Only a real record counts: a guide suggestion is not a shot given.
+    final PetRecord? rabies = records
+        .where((r) => CareSchedule.isRabies(r) && !r.suggested)
+        .firstOrNull;
     final bool stale =
         rabies != null &&
         rabies.nextDue == null &&

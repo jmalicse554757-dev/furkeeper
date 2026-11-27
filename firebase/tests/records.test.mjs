@@ -152,12 +152,17 @@ describe('records: suggested from the guide (M12, BR-43)', () => {
     await assertFails(create(db, recordData({ suggested: 'yes' }), `${RECORD_PATH}b`));
   });
 
-  it('the owner turns a suggestion into a real record (suggested false)', async () => {
+  it('update never flips suggested (either way); other edits and Done still work', async () => {
     const db = await seeded();
     await setDoc(doc(db, RECORD_PATH), recordData({ suggested: true }));
-    await assertSucceeds(
-      updateDoc(doc(db, RECORD_PATH), { suggested: false, product: 'Nobivac', updatedAt: serverTimestamp() }),
-    );
+    await assertFails(updateDoc(doc(db, RECORD_PATH), { suggested: false, updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(db, RECORD_PATH), { suggested: deleteField(), updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(db, RECORD_PATH), { product: 'Nobivac', updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(db, RECORD_PATH), { doneAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+
+    const real = `${RECORD_PATH}b`;
+    await setDoc(doc(db, real), recordData());
+    await assertFails(updateDoc(doc(db, real), { suggested: true, updatedAt: serverTimestamp() }));
   });
 
   it('BR-10: no suggestions for a pet in memory', async () => {

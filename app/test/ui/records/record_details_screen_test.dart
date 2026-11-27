@@ -10,6 +10,7 @@ import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
 import 'package:furkeeper/data/repositories/record/record_repository_fake.dart';
 import 'package:furkeeper/ui/records/record_details_screen.dart';
 import 'package:furkeeper/ui/records/record_form_screen.dart';
+import 'package:furkeeper/utils/care_status.dart';
 
 import '../../helpers/pump_app.dart';
 
@@ -61,6 +62,32 @@ void main() {
       await tester.pumpAndSettle();
       return router;
     }
+
+    testWidgets('M12: a guide suggestion never shows a "given" date', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        pets: PetRepositoryFake(pets: [_bantay]),
+        records: RecordRepositoryFake(
+          records: [
+            PetRecord(
+              id: _rabies().id,
+              petId: _bantay.id,
+              type: RecordType.vaccine,
+              title: 'Anti-rabies',
+              dateGiven: DateTime(2026, 11, 27),
+              nextDue: DateTime(2027, 2, 27),
+              suggested: true,
+            ),
+          ],
+        ),
+      );
+      expect(find.text('Next due Feb 27, 2027'), findsOneWidget);
+      expect(find.text(suggestedText), findsWidgets);
+      expect(find.textContaining('Given'), findsNothing);
+      expect(find.text('Date given'), findsNothing);
+    });
 
     testWidgets('page 25: title, status card, details, remind me', (
       tester,

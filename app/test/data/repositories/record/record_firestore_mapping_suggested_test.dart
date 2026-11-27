@@ -39,7 +39,7 @@ void main() {
     expect(recordFromMap('r1', 'p1', data)!.suggested, isFalse);
   });
 
-  test('editing a suggestion keeps it; making it real removes the key', () {
+  test('editing a suggestion keeps it (the Rules never let it flip)', () {
     final PetRecord before = PetRecord(
       id: 'r1',
       petId: 'p1',
@@ -53,8 +53,5 @@ void main() {
         .copyWith(product: 'Nobivac');
     expect(kept.suggested, isTrue);
     expect(recordChangesToMap(before, kept).remove, isEmpty);
-
-    final RecordDraft real = kept.copyWith(suggested: false);
-    expect(recordChangesToMap(before, real).remove, {RecordFields.suggested});
   });
 }

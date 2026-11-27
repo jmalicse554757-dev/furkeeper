@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:furkeeper/data/models/pet.dart';
 import 'package:furkeeper/data/models/pet_record.dart';
+import 'package:furkeeper/data/models/species.dart';
 import 'package:furkeeper/data/models/record_type.dart';
 import 'package:furkeeper/utils/care_status.dart';
 
@@ -95,5 +97,53 @@ void main() {
       rowSubtitle(s, CareStatus.done, DateTime(2026, 11, 27)),
       "Suggested · replaced by your vet's record",
     );
+  });
+
+  group('suggestions are only planned reminders (not care items)', () {
+    final DateTime today = DateTime(2026, 11, 27);
+    final Pet dog = Pet(
+      id: 'p1',
+      name: 'Bantay',
+      species: Species.dog,
+      birthday: DateTime(2023, 3, 14),
+    );
+    final PetRecord sugRabies = _r(
+      'sug',
+      given: today,
+      created: today,
+      suggested: true,
+    );
+
+    test(
+      'BR-15: a suggested anti-rabies keeps the "required by law" prompt',
+      () {
+        final List<CareItem> items = careItemsOf(dog, [sugRabies], today);
+        expect(items.single.isRabiesPrompt, isTrue);
+      },
+    );
+
+    test('a suggestion never counts for Home, needs care or Up to date', () {
+      final PetRecord overdueSuggestion = PetRecord(
+        id: 'dw',
+        petId: 'p1',
+        type: RecordType.deworming,
+        title: 'Deworming',
+        dateGiven: DateTime(2026, 10, 1),
+        nextDue: DateTime(2026, 11, 1),
+        suggested: true,
+      );
+      final PetRecord realRabies = _r(
+        'real',
+        given: DateTime(2026, 6, 1),
+        created: DateTime(2026, 6, 1),
+      );
+      final List<CareItem> items = careItemsOf(dog, [
+        overdueSuggestion,
+        realRabies,
+      ], today);
+      expect(items.map((i) => i.record?.id), ['real']);
+      expect(items.any((i) => i.needsCare), isFalse);
+      expect(upToDatePercent(items), 100);
+    });
   });
 }
