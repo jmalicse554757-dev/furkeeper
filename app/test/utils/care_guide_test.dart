@@ -47,7 +47,7 @@ void main() {
       expect(rows[1].text, contains('16 weeks or older'));
       final month = CareGuide.thisMonth(kitten, _today);
       expect(month.headline, 'Mingming is 12 weeks old');
-      expect(month.text, endsWith('Tap Vaccines to plan it.'));
+      expect(month.text, startsWith('Kitten food, 3 to 4 meals a day.'));
     });
 
     test('an adult dog: yearly anti-rabies, heartworm and flea/tick', () {

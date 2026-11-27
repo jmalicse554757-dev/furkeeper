@@ -204,8 +204,7 @@ abstract final class CareGuide {
     return (
       headline: headline,
       text:
-          '${food[0].toUpperCase()}${food.substring(1)}. Vaccines: $vaccine. '
-          'Tap Vaccines to plan it.',
+          '${food[0].toUpperCase()}${food.substring(1)}. Vaccines: $vaccine.',
     );
   }
 
