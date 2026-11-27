@@ -8,6 +8,7 @@ import 'package:furkeeper/data/models/pet.dart';
 import 'package:furkeeper/data/repositories/auth/auth_error.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/offline_write.dart';
+import 'package:furkeeper/data/repositories/sync/pending_writes.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_firestore_mapping.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
@@ -25,8 +26,12 @@ class PetRepositoryFirestore implements PetRepository {
     this._recordPhotos,
     this.pendingAfter = const Duration(seconds: 3),
     this.readLimit = accountActionLimit,
+    this._pending,
     void Function(String message)? log,
   }) : _log = log ?? _debugLog;
+
+  /// M11: "waiting to sync" and sync errors (null in some tests).
+  final PendingWrites? _pending;
 
   static void _debugLog(String message) => debugPrint(message);
 
@@ -146,8 +151,11 @@ class PetRepositoryFirestore implements PetRepository {
     Future<void> commit,
     Future<bool> Function() pendingLocally, {
     Future<void> Function()? onFailure,
+    required String display,
   }) => offlineFirstWrite(
     label: 'Pet $action',
+    pendingWrites: _pending,
+    display: display,
     commit: commit,
     pendingLocally: pendingLocally,
     value: (bool pending) => PetWrite(petId: petId, pendingSync: pending),
@@ -193,6 +201,7 @@ class PetRepositoryFirestore implements PetRepository {
     }
     _addedAt[petId] = DateTime.now();
     return _write(
+      display: '${draft.name.trim()} · new pet',
       'add',
       petId,
       _service.addPet(uid: uid, petId: petId, pet: newPetToMap(draft)),
@@ -245,6 +254,7 @@ class PetRepositoryFirestore implements PetRepository {
       return _applyPhoto(PetWrite(petId: pet.id), photo);
     }
     final Result<PetWrite> result = await _write(
+      display: '${pet.name} · pet details',
       'update',
       pet.id,
       _service.updatePet(
@@ -270,6 +280,8 @@ class PetRepositoryFirestore implements PetRepository {
       return Result.ok(PetWrite(petId: pet.id));
     }
     return _write(
+      display:
+          '${pet.name} · ${passedAway ? 'moved to memorial' : 'back from memorial'}',
       passedAway ? 'markPassedAway' : 'undoPassedAway',
       pet.id,
       _service.setPassedAway(uid: uid, petId: pet.id, passedAway: passedAway),
@@ -308,6 +320,7 @@ class PetRepositoryFirestore implements PetRepository {
     // Reminders: ReminderRepository re-plans when the pet leaves the
     // stream (BR-19), so nothing to cancel here.
     final Result<PetWrite> result = await _write(
+      display: '${pet.name} · delete pet',
       'delete',
       pet.id,
       _service.deletePet(uid: uid, petId: pet.id, recordIds: recordIds),

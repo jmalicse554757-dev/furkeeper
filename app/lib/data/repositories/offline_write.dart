@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
+import 'package:furkeeper/data/repositories/sync/pending_writes.dart';
 import 'package:furkeeper/data/services/service_exception.dart';
 import 'package:furkeeper/utils/deadline.dart';
 import 'package:furkeeper/utils/result.dart';
@@ -23,6 +24,8 @@ Future<Result<T>> offlineFirstWrite<T>({
   required Duration pendingAfter,
   required void Function(String message) log,
   Future<void> Function()? onFailure,
+  PendingWrites? pendingWrites,
+  String? display,
 }) async {
   final Deadline deadline = Deadline(pendingAfter);
   try {
@@ -36,9 +39,14 @@ Future<Result<T>> offlineFirstWrite<T>({
       pending = false;
     }
     if (pending) {
+      // M11 (BR-38): "waiting to sync" until the server answers.
+      final int? entry = display == null ? null : pendingWrites?.add(display);
       commit.then(
-        (_) {},
+        (_) {
+          if (entry != null) pendingWrites?.done(entry);
+        },
         onError: (Object error) {
+          if (entry != null) pendingWrites?.fail(entry, errorCode(error));
           log(
             '$label failed after it was saved on the phone '
             '(${errorCode(error)})',
