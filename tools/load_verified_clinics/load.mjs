@@ -42,7 +42,7 @@ export function rowToClinic(row) {
   const listing = listingValue === 'public' ? 'public' : yes(row.agreed_to_list) ? 'agreed' : null;
   if (!listing) {
     const v = (row.agreed_to_list ?? '').trim();
-    return { skip: v ? `agreed_to_list is "${v}", not yes` : 'agreed_to_list is empty' };
+    return { skip: v ? `agreed_to_list is "${v}", not yes or public` : 'agreed_to_list is empty' };
   }
   const errors = [];
   const name = (row.name ?? '').trim();
@@ -60,6 +60,11 @@ export function rowToClinic(row) {
   const confirmedOn = (row.confirmed_on ?? '').trim();
   const confirmedBy = (row.confirmed_by ?? '').toLowerCase().trim();
   const hasConfirmation = Boolean(confirmedOn && (row.confirmed_by ?? '').trim());
+  // Only one of the two filled is almost always a typo: stop instead of
+  // quietly loading the office as unverified.
+  if (listing === 'public' && !hasConfirmation && (confirmedOn || confirmedBy)) {
+    errors.push('fill both confirmed_on and confirmed_by, or leave both empty');
+  }
   let date = null;
   if (listing === 'agreed' || hasConfirmation) {
     date = /^\d{4}-\d{2}-\d{2}$/.test(confirmedOn) ? new Date(`${confirmedOn}T00:00:00+08:00`) : null;

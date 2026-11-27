@@ -59,13 +59,13 @@ describe('load_verified_clinics rowToClinic', () => {
     assert.equal(rowToClinic({ ...ok, osm_id: 'n123' }).id, 'osm_n123');
   });
   it('not agreed to be listed → skipped with the reason (BR-45)', () => {
-    assert.deepEqual(rowToClinic({ ...ok, agreed_to_list: 'no' }), { skip: 'agreed_to_list is "no", not yes' });
+    assert.deepEqual(rowToClinic({ ...ok, agreed_to_list: 'no' }), { skip: 'agreed_to_list is "no", not yes or public' });
     assert.deepEqual(rowToClinic({ ...ok, agreed_to_list: ' ' }), { skip: 'agreed_to_list is empty' });
   });
   it('checkRows: row numbers (header = row 1), skips, errors, duplicate ids', () => {
     const r = checkRows([ok, { ...ok, name: 'Shy Clinic', agreed_to_list: 'pending' }, { ...ok, name: 'Bad', kind: 'zoo' }]);
     assert.equal(r.clinics.length, 1);
-    assert.deepEqual(r.skipped, ['Row 3 (Shy Clinic): skipped, agreed_to_list is "pending", not yes']);
+    assert.deepEqual(r.skipped, ['Row 3 (Shy Clinic): skipped, agreed_to_list is "pending", not yes or public']);
     assert.match(r.errors[0], /^Row 4 \(Bad\): kind/);
     const dup = checkRows([{ ...ok, osm_id: 'n1' }, { ...ok, name: 'Other', osm_id: 'n1' }]);
     assert.match(dup.errors[0], /same clinic id osm_n1/);

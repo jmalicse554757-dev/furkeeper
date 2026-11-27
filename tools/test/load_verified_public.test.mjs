@@ -54,6 +54,11 @@ describe('load_verified_clinics public listings (BR-45)', () => {
     assert.equal(logWrite.data.listing, 'agreed');
   });
 
+  it('public with only one confirmation column filled is an error (typo guard)', () => {
+    assert.match(rowToClinic({ ...confirmed, confirmed_by: '' }).error, /both/);
+    assert.match(rowToClinic({ ...confirmed, confirmed_on: '' }).error, /both/);
+  });
+
   it('skips no, empty, and unsupported public spellings with reasons', () => {
     assert.match(rowToClinic({ ...confirmed, agreed_to_list: 'no' }).skip, /not yes/);
     assert.match(rowToClinic({ ...confirmed, agreed_to_list: '' }).skip, /empty/);

@@ -69,7 +69,7 @@ clinic_id,osm_id,name,kind,address,landmark,lat,lng,phone,hours,open_247,species
 | species | no | dog;cat;rabbit | `dog cat rabbit bird hamster reptile other`, `;`-separated |
 | confirmed_on | yes | 2026-11-20 | Date the clinic confirmed (YYYY-MM-DD); becomes lastChecked |
 | confirmed_by | yes | facebook | `call`, `email` or `facebook` (keep the reply as proof) |
-| agreed_to_list | yes | yes | Only `yes` rows are loaded |
+| agreed_to_list | yes | yes | Only `yes` rows are loaded, plus `public` for government public offices (official public info and office phone only; Verified only when confirmed_on + confirmed_by are filled, else loaded unverified) |
 
 ```
 npm run load-clinics -- --project furkeeper-dev --file C:\path\clinics.csv
