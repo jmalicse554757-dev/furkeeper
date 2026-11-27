@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 import 'package:furkeeper/data/repositories/buddy/buddy_tips_repository.dart';
+import 'package:furkeeper/data/repositories/guide/guide_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_firebase.dart';
 import 'package:furkeeper/data/repositories/clinic/clinic_repository.dart';
@@ -20,6 +21,7 @@ import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
 import 'package:furkeeper/data/repositories/reminder/reminder_repository_local.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_firestore.dart';
+import 'package:furkeeper/data/services/guide_firestore_service.dart';
 import 'package:furkeeper/data/services/auth_service.dart';
 import 'package:furkeeper/data/services/google_sign_in_service.dart';
 import 'package:furkeeper/data/services/clinic_firestore_service.dart';
@@ -72,6 +74,10 @@ List<SingleChildWidget> appProviders({
     create: (_) => FirestoreClinicService(FirebaseFirestore.instance),
   ),
   Provider<LocationService>(create: (_) => GeolocatorLocationService()),
+  // M12: published guides only (read-only).
+  Provider<GuideFirestoreService>(
+    create: (_) => FirestoreGuideService(FirebaseFirestore.instance),
+  ),
   Provider<NotificationFirestoreService>(
     create: (_) => FirestoreNotificationService(FirebaseFirestore.instance),
   ),
@@ -111,6 +117,11 @@ List<SingleChildWidget> appProviders({
     ),
   ),
 
+  Provider<GuideRepository>(
+    create: (context) => GuideRepositoryFirestore(
+      service: context.read<GuideFirestoreService>(),
+    ),
+  ),
   Provider<ClinicRepository>(
     create: (context) => ClinicRepositoryFirestore(
       service: context.read<ClinicFirestoreService>(),

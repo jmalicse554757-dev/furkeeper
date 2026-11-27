@@ -28,6 +28,8 @@ import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/data/repositories/buddy/buddy_tips_repository.dart';
+import 'package:furkeeper/data/repositories/guide/guide_repository.dart';
+import 'package:furkeeper/data/repositories/guide/guide_repository_fake.dart';
 
 import 'fake_local_prefs.dart';
 import 'fake_location_service.dart';
@@ -54,6 +56,7 @@ Future<GoRouter> pumpApp(
   LocationService? locationService,
   bool locationExplainerShown = true,
   BuddyTipsRepository? buddyTipsRepository,
+  GuideRepository? guideRepository,
   PetPhotoService? petPhotoService,
   PetDeleteQueue? petDeleteQueue,
   bool settle = true,
@@ -84,6 +87,9 @@ Future<GoRouter> pumpApp(
         ),
         Provider<ClinicRepository>.value(
           value: clinicRepository ?? ClinicRepositoryFake(),
+        ),
+        Provider<GuideRepository>.value(
+          value: guideRepository ?? GuideRepositoryFake(),
         ),
         // Tips off unless a test turns them on (BR-28 tests).
         Provider<BuddyTipsRepository>.value(
