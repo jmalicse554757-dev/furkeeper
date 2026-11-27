@@ -108,7 +108,7 @@ const List<GalleryEntry> galleryScreens = [
   GalleryEntry.route(26, 'My reports', AppRouteNames.myReports),
   GalleryEntry.route(27, 'Send feedback', AppRouteNames.sendFeedback),
   GalleryEntry.route(28, 'Privacy and your data', AppRouteNames.privacyData),
-  GalleryEntry.state(29, 'No internet', NoInternetView()),
+  GalleryEntry.state(29, 'No internet', NoInternetView(onTryAgain: _noop)),
   GalleryEntry.route(30, 'Edit profile', AppRouteNames.editProfile),
   GalleryEntry.route(31, 'Pet care guide', AppRouteNames.guide),
   GalleryEntry.route(

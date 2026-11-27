@@ -12,6 +12,7 @@ import 'package:furkeeper/ui/core/widgets/app_shell.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/dev/screen_gallery_screen.dart';
 
+import 'package:furkeeper/ui/offline/no_internet_view.dart';
 import 'package:furkeeper/ui/guide/guide_article_screen.dart';
 
 import '../../helpers/fake_session.dart';
@@ -33,6 +34,7 @@ const Map<int, String> _builtScreenText = {
   18: "Mochi couldn't sniff one out",
   20: 'Your Buddy',
   21: 'What your Buddy does',
+  29: NoInternetView.title,
   31: 'Pet care guide',
   32: GuideArticleScreen.missing, // the gallery's demo id
   23: 'This record is no longer here.', // the gallery's demo ids
