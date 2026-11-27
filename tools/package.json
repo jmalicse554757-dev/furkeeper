@@ -13,6 +13,7 @@
     "report-refs": "node assign_report_refs/assign.mjs",
     "report-status": "node assign_report_refs/status.mjs",
     "purge-deleted": "node purge_deleted/purge.mjs",
+    "guides-seed": "node guides_seed/upload.mjs",
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
