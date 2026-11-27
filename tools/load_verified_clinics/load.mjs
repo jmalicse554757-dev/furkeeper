@@ -5,10 +5,10 @@
 //   npm run load-clinics -- --project furkeeper-dev --file clinics.csv           (dry run)
 //   npm run load-clinics -- --project furkeeper-dev --file clinics.csv --apply   (writes)
 //
-// Only rows with agreed_to_list = yes are loaded; every other row is listed
-// with the reason it was skipped. Any bad row stops the whole run (nothing
-// written) and is listed by row number. Each clinic is written in the same
-// batch as its adminLog entry.
+// Rows with agreed_to_list = yes or public are loaded; every other row is
+// listed with the reason it was skipped. Any bad row stops the whole run
+// (nothing written) and is listed by row number. Each clinic is written in
+// the same batch as its adminLog entry.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { FieldValue, GeoPoint, Timestamp } from 'firebase-admin/firestore';
@@ -34,11 +34,13 @@ function slug(name) {
 }
 
 /**
- * One CSV row → {id, data, confirmedBy} or {error}. Rows not agreed to be
- * listed → {skip: reason} (BR-45: only clinics that said yes are shown).
+ * One CSV row → {id, data, confirmedBy, listing} or {error}. Rows not
+ * approved for listing → {skip: reason} (BR-45).
  */
 export function rowToClinic(row) {
-  if (!yes(row.agreed_to_list)) {
+  const listingValue = (row.agreed_to_list ?? '').trim().toLowerCase();
+  const listing = listingValue === 'public' ? 'public' : yes(row.agreed_to_list) ? 'agreed' : null;
+  if (!listing) {
     const v = (row.agreed_to_list ?? '').trim();
     return { skip: v ? `agreed_to_list is "${v}", not yes` : 'agreed_to_list is empty' };
   }
@@ -56,12 +58,16 @@ export function rowToClinic(row) {
   const badSpecies = species.filter((s) => !SPECIES.includes(s));
   if (badSpecies.length) errors.push(`unknown species: ${badSpecies.join(', ')}`);
   const confirmedOn = (row.confirmed_on ?? '').trim();
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(confirmedOn) ? new Date(`${confirmedOn}T00:00:00+08:00`) : null;
-  if (!date || Number.isNaN(date.getTime()) || date > new Date()) {
-    errors.push('confirmed_on must be a past date like 2026-11-20');
-  }
   const confirmedBy = (row.confirmed_by ?? '').toLowerCase().trim();
-  if (!CONFIRMED_BY.includes(confirmedBy)) errors.push('confirmed_by must be call, email or facebook');
+  const hasConfirmation = Boolean(confirmedOn && (row.confirmed_by ?? '').trim());
+  let date = null;
+  if (listing === 'agreed' || hasConfirmation) {
+    date = /^\d{4}-\d{2}-\d{2}$/.test(confirmedOn) ? new Date(`${confirmedOn}T00:00:00+08:00`) : null;
+    if (!date || Number.isNaN(date.getTime()) || date > new Date()) {
+      errors.push('confirmed_on must be a past date like 2026-11-20');
+    }
+    if (!CONFIRMED_BY.includes(confirmedBy)) errors.push('confirmed_by must be call, email or facebook');
+  }
   if (errors.length) return { error: errors.join('; ') };
 
   const osmId = (row.osm_id ?? '').trim();
@@ -73,15 +79,15 @@ export function rowToClinic(row) {
     geo: { geohash: encodeGeohash(lat, lng), point: { lat, lng } },
     open247: yes(row.open_247),
     species: [...new Set(species)],
-    verified: true,
-    lastChecked: date,
+    verified: listing === 'agreed' || hasConfirmation,
   };
+  if (data.verified) data.lastChecked = date;
   for (const [key, max] of [['address', 200], ['landmark', 120], ['phone', 40], ['hours', 120]]) {
     const v = (row[key] ?? '').trim();
     if (v) data[key] = v.slice(0, max);
   }
   if (osmId) data.osmId = osmId;
-  return { id, data, confirmedBy };
+  return { id, data, confirmedBy: data.verified ? confirmedBy : null, listing };
 }
 
 /** Checks every row: {clinics, skipped: [line], errors: [line]}. */
@@ -115,8 +121,8 @@ export function buildLoadBatches(db, clinics, by, existing) {
       data: {
         ...c.data,
         geo: { geohash: c.data.geo.geohash, point: new GeoPoint(c.data.geo.point.lat, c.data.geo.point.lng) },
-        lastChecked: Timestamp.fromDate(c.data.lastChecked),
         updatedAt: FieldValue.serverTimestamp(),
+        ...(c.data.lastChecked ? { lastChecked: Timestamp.fromDate(c.data.lastChecked) } : {}),
       },
     },
     {
@@ -125,7 +131,8 @@ export function buildLoadBatches(db, clinics, by, existing) {
         clinicId: c.id,
         replaced: existing.get(c.id) ?? null, // "osm", "admin" or null (new)
         confirmedBy: c.confirmedBy,
-        confirmedOn: Timestamp.fromDate(c.data.lastChecked),
+        confirmedOn: c.data.lastChecked ? Timestamp.fromDate(c.data.lastChecked) : null,
+        listing: c.listing,
       }),
     },
   ]));
@@ -134,7 +141,8 @@ export function buildLoadBatches(db, clinics, by, existing) {
 function planLine(c, existing) {
   const was = existing.get(c.id);
   const what = was === 'osm' ? 'replaces OSM' : was ? 'update' : 'new';
-  return `${what}  clinics/${c.id}  ${c.data.name} (${c.data.kind}${c.data.open247 ? ', 24/7' : ''})`;
+  const listing = c.listing === 'public' ? 'public  ' : '';
+  return `${listing}${what}  clinics/${c.id}  ${c.data.name} (${c.data.kind}${c.data.open247 ? ', 24/7' : ''})`;
 }
 
 async function main() {
@@ -161,10 +169,11 @@ async function main() {
     const snaps = await db.getAll(...part.map((id) => db.collection('clinics').doc(id)));
     for (const d of snaps) if (d.exists) existing.set(d.id, d.get('source'));
   }
-  console.log(
-    `${args.apply ? 'Writing' : 'Would write'} ${clinics.length} verified clinics + ` +
-      `${clinics.length} adminLog entries (by ${by}); ${skipped.length} rows skipped.`,
-  );
+  const unverifiedCount = clinics.filter((clinic) => !clinic.data.verified).length;
+  const writeSummary = unverifiedCount
+    ? `${args.apply ? 'Writing' : 'Would write'} ${clinics.length} clinics (${clinics.length - unverifiedCount} verified) + `
+    : `${args.apply ? 'Writing' : 'Would write'} ${clinics.length} verified clinics + `;
+  console.log(`${writeSummary}${clinics.length} adminLog entries (by ${by}); ${skipped.length} rows skipped.`);
   printSome(clinics.map((c) => planLine(c, existing)), args);
   if (!args.apply) {
     console.log('Dry run: nothing written. Run again with --apply to write.');
