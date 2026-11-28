@@ -37,6 +37,9 @@ abstract final class FeedbackFields {
 abstract final class CounterFields {
   static const String reports = 'reports';
   static const String feedback = 'feedback';
+
+  /// BR-35: Download my data, at most 1 a day (M10).
+  static const String exports = 'exports';
 }
 
 Map<String, Object?> deviceToMap(DeviceInfo d) => {

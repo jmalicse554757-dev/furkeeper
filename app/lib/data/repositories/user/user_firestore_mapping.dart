@@ -14,6 +14,14 @@ abstract final class UserFields {
   /// by the pet repository's add/delete batches, together with [lastPetId].
   static const String petCount = 'petCount';
   static const String lastPetId = 'lastPetId';
+
+  /// M10 Edit profile (MP 11): optional, removed when cleared.
+  static const String phone = 'phone';
+  static const String city = 'city';
+
+  /// BR-36: set by Delete account, cleared on sign-in in the grace period.
+  /// Never in a new user doc.
+  static const String deletionRequestedAt = 'deletionRequestedAt';
 }
 
 abstract final class SettingsFields {
