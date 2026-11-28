@@ -30,7 +30,7 @@ void main() {
   void typeSignUp() =>
       draft.set(name: 'Ana', email: 'ana@example.com', password: 'secret123');
 
-  test('Continue with Google drops a half-typed email sign-up first', () async {
+  test('a completed Google sign-in drops the half-typed email sign-up', () async {
     typeSignUp();
     auth.googleAccount = const AppUser(
       uid: 'g1',
@@ -45,17 +45,20 @@ void main() {
     expect(auth.currentUser?.uid, 'g1');
   });
 
-  test('a cancelled Google sheet still drops the draft', () async {
+  test('a cancelled Google sheet keeps the typed email draft', () async {
     typeSignUp();
     auth.googleAccount = null; // the user closes the sheet
 
     await make().google.execute();
 
-    expect(draft.hasDraft, isFalse);
+    expect(draft.hasDraft, isTrue);
+    expect(draft.email, 'ana@example.com');
+    // The password is never stored anywhere; it only lives in the draft.
+    expect(draft.password, 'secret123');
     expect(auth.currentUser, isNull);
   });
 
-  test('a failed Google sign-in keeps no draft either', () async {
+  test('a failed Google sign-in keeps the draft and shows the error', () async {
     typeSignUp();
     auth.failNext = AuthError.offline;
 
@@ -63,19 +66,25 @@ void main() {
     await vm.google.execute();
 
     expect(vm.googleError, AuthError.offline.message);
-    expect(draft.hasDraft, isFalse);
-    expect(draft.email, isNull);
+    expect(draft.hasDraft, isTrue);
+    expect(draft.email, 'ana@example.com');
+    expect(draft.password, 'secret123');
   });
 
-  test('the draft is cleared before the request, not after', () async {
+  test('the draft is cleared after a completed sign-in, not before', () async {
     typeSignUp();
-    auth.googleAccount = null;
+    auth.googleAccount = const AppUser(
+      uid: 'g1',
+      email: 'maria@example.com',
+    );
 
     final SignUpViewModel vm = make();
     final Future<void> running = vm.google.execute();
 
-    expect(draft.hasDraft, isFalse);
+    // Still typed while the Google sheet is open.
+    expect(draft.hasDraft, isTrue);
     await running;
+    expect(draft.hasDraft, isFalse);
   });
 
   test('clearing the draft also ends "finishing"', () async {
