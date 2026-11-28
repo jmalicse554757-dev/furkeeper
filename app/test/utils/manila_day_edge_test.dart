@@ -10,7 +10,7 @@ import 'package:furkeeper/utils/manila_day.dart';
 //     (15:59 UTC same day, 16:00 UTC next day, Nov 2026)
 //   - 'crosses month and year ends; pads month and day'
 //     (2026-12-31 16:00Z, 2026-02-28 16:00Z, 2028-02-28 16:00Z, padding)
-//   - 'a local DateTime is converted to UTC first'
+//   - 'a local DateTime is converted to UTC first' (2026-06-01 20:00Z)
 //   - 'counter id is {uid}_{yyyy-mm-dd}'
 //
 // Fixed instants only: no DateTime.now(), so the result never depends on the
@@ -71,13 +71,6 @@ void main() {
         );
         expect(manilaDayKey(local), manilaDayKey(instant));
       }
-    });
-
-    test('a local DateTime is not read as its own calendar date', () {
-      // 20:00Z is already the next day in Manila, whatever zone the host is
-      // in, because the key converts to UTC first.
-      final DateTime local = DateTime.utc(2026, 6, 1, 20).toLocal();
-      expect(dailyCounterId('u', local), 'u_2026-06-02');
     });
   });
 
