@@ -54,6 +54,7 @@ import 'package:furkeeper/data/services/user_firestore_service.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/core/session/account_notices.dart';
 import 'package:furkeeper/ui/core/session/account_watcher.dart';
+import 'package:furkeeper/ui/share/share_pdf_layout.dart';
 import 'package:furkeeper/ui/share/share_pdf_renderer.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
@@ -125,8 +126,9 @@ List<SingleChildWidget> appProviders({
     create: (_) => FirestoreExportService(FirebaseFirestore.instance),
   ),
   Provider<FileShareService>(create: (_) => SharePlusFileShareService()),
-  // Share with vet PDF layout (BR-26: built on the phone).
-  Provider<SharePdfRenderer>(create: (_) => const BasicSharePdfRenderer()),
+  // Share with vet PDF layout (BR-26: built on the phone). The designed
+  // layout (C11); BasicSharePdfRenderer stays as the plain fallback.
+  Provider<SharePdfRenderer>(create: (_) => const SharePdfLayoutRenderer()),
   // M10 (BR-06): users/{uid}/devices.
   Provider<DeviceFirestoreService>(
     create: (_) => FirestoreDeviceService(FirebaseFirestore.instance),
