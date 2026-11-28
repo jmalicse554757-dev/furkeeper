@@ -39,12 +39,25 @@ abstract final class PetValidators {
     return null;
   }
 
-  /// BR-08: not after today. Optional (many adopted pets have none).
+  /// Oldest birthday the form takes: the same limit as the picker.
+  static const int maxAgeYears = 40;
+
+  /// BR-08: not after today, and not more than [maxAgeYears] ago. Optional
+  /// (many adopted pets have none).
   static String? birthday(DateTime? date, DateTime now) {
     if (date == null) return null;
     final DateTime day = DateTime(date.year, date.month, date.day);
     final DateTime today = DateTime(now.year, now.month, now.day);
-    return day.isAfter(today) ? "Birthday can't be in the future." : null;
+    if (day.isAfter(today)) return "Birthday can't be in the future.";
+    final DateTime oldest = DateTime(
+      today.year - maxAgeYears,
+      today.month,
+      today.day,
+    );
+    if (day.isBefore(oldest)) {
+      return "Birthday can't be more than $maxAgeYears years ago.";
+    }
+    return null;
   }
 
   /// The name as saved: trimmed and cut to the limit at whole characters.
