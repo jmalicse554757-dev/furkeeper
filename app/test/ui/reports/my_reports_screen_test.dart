@@ -1,0 +1,126 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:furkeeper/app/router/app_routes.dart';
+import 'package:furkeeper/data/models/device_info.dart';
+import 'package:furkeeper/data/models/report.dart';
+import 'package:furkeeper/data/repositories/report/report_error.dart';
+import 'package:furkeeper/data/repositories/report/report_repository.dart';
+
+import '../../helpers/fake_report_repositories.dart';
+import '../../helpers/pump_app.dart';
+
+void main() {
+  testWidgets('empty reports state and navigation actions', (tester) async {
+    final router = await pumpApp(tester);
+    router.go(AppPaths.myReports);
+    await tester.pumpAndSettle();
+    expect(find.text('No reports yet.'), findsOneWidget);
+    expect(find.text('Report a new problem'), findsOneWidget);
+    await tester.tap(find.text('Send feedback instead'));
+    await tester.pumpAndSettle();
+    expect(find.text('Help us make FurKeeper better'), findsOneWidget);
+  });
+
+  testWidgets('loading and failed states are shown', (tester) async {
+    final repo = FakeReportRepository()..stateOverride = const ReportsLoading();
+    final router = await pumpApp(tester, reportRepository: repo);
+    router.go(AppPaths.myReports);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    repo.stateOverride = const ReportsFailed(
+      ReportException(ReportError.offline),
+    );
+    repo.setReports(const []);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(ReportError.offline.message), findsOneWidget);
+  });
+
+  testWidgets(
+    'newest report expands with status history and future fixed step',
+    (tester) async {
+      final repo = FakeReportRepository(
+        reports: [
+          Report(
+            id: 'older',
+            category: ReportCategory.other,
+            text: 'Earlier issue',
+            device: const DeviceInfo(
+              appVersion: '1',
+              androidVersion: '14',
+              model: 'Phone',
+            ),
+            createdAt: DateTime(2026, 10, 20),
+            ref: 'FK-0041',
+            status: ReportStatus.closed,
+          ),
+          Report(
+            id: 'newest',
+            category: ReportCategory.crash,
+            text: 'App closed unexpectedly',
+            device: const DeviceInfo(
+              appVersion: '1',
+              androidVersion: '14',
+              model: 'Phone',
+            ),
+            createdAt: DateTime(2026, 10, 25),
+            ref: 'FK-0042',
+            status: ReportStatus.inReview,
+            history: [
+              ReportHistoryEntry(
+                status: ReportStatus.inReview,
+                at: DateTime(2026, 10, 26),
+              ),
+            ],
+          ),
+        ],
+      );
+      final router = await pumpApp(tester, reportRepository: repo);
+      router.go(AppPaths.myReports);
+      await tester.pumpAndSettle();
+      expect(find.text('FK-0042 · Oct 25'), findsOneWidget);
+      expect(find.text('FK-0041 · Oct 20'), findsOneWidget);
+      expect(find.text('Sent · Oct 25, 12:00 AM'), findsOneWidget);
+      expect(find.text('In review'), findsWidgets);
+      expect(find.text('Oct 26'), findsOneWidget);
+      expect(
+        find.text('Fixed — We’ll tell you when it’s fixed.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'We reply within 3 working days. You’ll get a notification when the status changes.',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('could not reproduce is terminal in the timeline', (
+    tester,
+  ) async {
+    final repo = FakeReportRepository(
+      reports: [
+        Report(
+          id: 'report',
+          category: ReportCategory.other,
+          text: 'Could not reproduce',
+          device: const DeviceInfo(
+            appVersion: '1',
+            androidVersion: '14',
+            model: 'Phone',
+          ),
+          createdAt: DateTime(2026, 10, 25, 21, 14),
+          status: ReportStatus.couldNotReproduce,
+        ),
+      ],
+    );
+    final router = await pumpApp(tester, reportRepository: repo);
+    router.go(AppPaths.myReports);
+    await tester.pumpAndSettle();
+    expect(find.text('Could not reproduce'), findsWidgets);
+    expect(find.text('Sent · Oct 25, 9:14 PM'), findsOneWidget);
+    expect(find.text('Fixed — We’ll tell you when it’s fixed.'), findsNothing);
+  });
+}
