@@ -23,7 +23,7 @@ enum PetError {
 
   String get message => switch (this) {
     notSignedIn => 'Please log in again.',
-    limitReached => 'You can add up to 20 pets.',
+    limitReached => 'You can have up to 20 pets, including pets in the memorial.',
     passedAway =>
       'This pet is in the memorial. Remove it from the memorial first to '
           'make changes.',

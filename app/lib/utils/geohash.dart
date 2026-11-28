@@ -93,6 +93,21 @@ abstract final class Geohash {
     return out;
   }
 
+  /// How far from any point the 9 cells of [withNeighbours] always reach,
+  /// at latitude [lat]: one cell's height or width, whichever is smaller
+  /// (cells get narrower away from the equator). Precision 5 at Davao
+  /// (7° N) ≈ 4.85 km, Manila (14.6° N) ≈ 4.73 km.
+  static double reachKm(double lat, int precision) {
+    final int bits = 5 * precision;
+    final int lngBits = (bits + 1) ~/ 2;
+    final int latBits = bits ~/ 2;
+    const double kmPerDegree = 6371.0088 * math.pi / 180;
+    final double heightKm = 180 / (1 << latBits) * kmPerDegree;
+    final double widthKm =
+        360 / (1 << lngBits) * kmPerDegree * math.cos(lat * math.pi / 180);
+    return math.min(heightKm, widthKm);
+  }
+
   /// Great-circle distance in km (haversine).
   static double distanceKm(double lat1, double lng1, double lat2, double lng2) {
     const double r = 6371.0088;

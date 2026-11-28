@@ -12,7 +12,8 @@ import 'package:furkeeper/data/services/pet_firestore_service.dart';
 import 'package:furkeeper/utils/geohash.dart';
 import 'package:furkeeper/utils/result.dart';
 
-// M6 edge cases for the nearby search (5 km, then 10 km when fewer than 3).
+// M6 edge cases for the nearby search (≤ 4.8 km, then 10 km when fewer
+// than 3; F8 fix Nov 28).
 //
 // `Geohash` itself already has an edge test (test/utils/geohash_edge_test.dart:
 // bounds round-trip, the 8 neighbours at Davao and the limits), so it is not
@@ -94,7 +95,11 @@ void main() {
     ]);
     final List<ClinicHit> hits = await _hits(service);
     expect(hits.map((h) => h.clinic.id), ['a', 'b', 'c']);
-    expect(hits.map((h) => h.distanceKm.toStringAsFixed(1)), ['1.0', '2.0', '3.0']);
+    expect(hits.map((h) => h.distanceKm.toStringAsFixed(1)), [
+      '1.0',
+      '2.0',
+      '3.0',
+    ]);
     expect(service.prefixes, hasLength(9));
     expect(service.prefixes.every((p) => p.length == 5), isTrue);
   });
@@ -111,18 +116,21 @@ void main() {
     expect(service.prefixes.where((p) => p.length == 4), hasLength(9));
   });
 
-  test('2 within 5 km but nothing else within 10: the wider one is used', () async {
-    final _Service service = _Service([
-      _doc('a', 'A', _north(1), _lng),
-      _doc('b', 'B', _north(2), _lng),
-      _doc('out', 'Out', _north(14), _lng),
-    ]);
-    final List<ClinicHit> hits = await _hits(service);
-    expect(hits.map((h) => h.clinic.id), ['a', 'b']);
-    expect(service.prefixes.where((p) => p.length == 4), isNotEmpty);
-  });
+  test(
+    '2 within 5 km but nothing else within 10: the wider one is used',
+    () async {
+      final _Service service = _Service([
+        _doc('a', 'A', _north(1), _lng),
+        _doc('b', 'B', _north(2), _lng),
+        _doc('out', 'Out', _north(14), _lng),
+      ]);
+      final List<ClinicHit> hits = await _hits(service);
+      expect(hits.map((h) => h.clinic.id), ['a', 'b']);
+      expect(service.prefixes.where((p) => p.length == 4), isNotEmpty);
+    },
+  );
 
-  test('4.99 km is in; 5.01 km is out', () async {
+  test('first pass at Davao: 4.79 km is in; 4.81 km is out', () async {
     // Every prefix returns every doc, so only the radius decides.
     Future<List<String>> ids(double edge) async {
       final _Service service = _Service([
@@ -134,25 +142,74 @@ void main() {
       return [for (final ClinicHit h in await _hits(service)) h.clinic.id];
     }
 
-    expect(await ids(4.99), contains('edge'));
-    expect(await ids(5.01), isNot(contains('edge')));
-    expect(await ids(5.01), hasLength(3));
+    expect(await ids(4.79), contains('edge'));
+    expect(await ids(4.81), isNot(contains('edge')));
+    expect(await ids(4.81), hasLength(3));
   });
 
-  test('a clinic 4.99 km north (roughly one cell) is found', () async {
+  test('first pass is at most 4.8 km: a 4.99 km clinic waits for the '
+      'wider search (F8 fix)', () async {
     final _Service service = _Service([
       _doc('a', 'A', _north(1), _lng),
       _doc('b', 'B', _north(2), _lng),
       _doc('c', 'C', _north(3), _lng),
       _doc('edge', 'Edge', _north(4.99), _lng),
     ]);
-    final List<ClinicHit> hits = await _hits(service);
-    // Precision-5 cells are ~4.89 km tall, so 4.99 km can land two cells
-    // north when the centre is near its cell's south edge.
-    expect(hits.map((h) => h.clinic.id), contains('edge'));
-  }, skip: 'Known bug (F8, Nov 28): a clinic 4.9-5.0 km away can be missed — '
-      'the 5 km radius is wider than a precision-5 cell (~4.89 km), so the '
-      '9 cells do not always reach 5 km. Reported, not fixed.');
+    // 3 are within 4.8 km, so no second search and 4.99 km isn't listed,
+    // wherever the centre sits in its cell (no more "sometimes").
+    expect((await _hits(service)).map((h) => h.clinic.id), ['a', 'b', 'c']);
+    // With fewer than 3 nearer, the ≤ 10 km search brings it in.
+    final _Service two = _Service([
+      _doc('a', 'A', _north(1), _lng),
+      _doc('edge', 'Edge', _north(4.99), _lng),
+    ]);
+    expect((await _hits(two)).map((h) => h.clinic.id), ['a', 'edge']);
+  });
+
+  test('nothing inside the first-pass radius is ever missed, from any '
+      'point of a cell, in all 8 directions', () async {
+    final double r = ClinicRepositoryFirestore.nearKmAt(_lat) - 0.01;
+    final (double s, double w, double n, double e) = Geohash.bounds(
+      Geohash.encode(_lat, _lng, precision: 5),
+    );
+    for (final double fy in [0.01, 0.5, 0.99]) {
+      for (final double fx in [0.01, 0.5, 0.99]) {
+        final double lat = s + (n - s) * fy;
+        final double lng = w + (e - w) * fx;
+        final double dLat = r * 180 / (math.pi * 6371.0088);
+        final double dLng = dLat / math.cos(lat * math.pi / 180);
+        final List<PetDoc> docs = [
+          for (final (int i, (double, double) d) in [
+            (1.0, 0.0),
+            (-1.0, 0.0),
+            (0.0, 1.0),
+            (0.0, -1.0),
+            (0.7, 0.7),
+            (0.7, -0.7),
+            (-0.7, 0.7),
+            (-0.7, -0.7),
+          ].indexed)
+            _doc('d$i', 'D$i', lat + dLat * d.$1, lng + dLng * d.$2),
+        ];
+        final List<ClinicHit> hits = ((await _repo(
+          _Service(docs),
+        ).nearby(lat, lng)) as Ok<List<ClinicHit>>).value;
+        expect(hits, hasLength(8), reason: 'centre at ($fy, $fx) of the cell');
+      }
+    }
+  });
+
+  test(
+    'the radius shrinks north where cells are narrower, never past 4.8 km',
+    () {
+      expect(ClinicRepositoryFirestore.nearKmAt(7.07), closeTo(4.8, 0.001));
+      expect(ClinicRepositoryFirestore.nearKmAt(14.6), lessThan(4.8));
+      expect(ClinicRepositoryFirestore.nearKmAt(14.6), greaterThan(4.6));
+      expect(ClinicRepositoryFirestore.nearKmAt(20.4), greaterThan(4.5));
+      expect(Geohash.reachKm(0, 5), closeTo(4.89, 0.01));
+      expect(Geohash.reachKm(14.6, 5), closeTo(4.73, 0.01));
+    },
+  );
 
   test('the same clinic from several cells appears only once', () async {
     final _Service service = _Service([
@@ -165,19 +222,22 @@ void main() {
     expect(hits, hasLength(3));
   });
 
-  test('a clinic just across a precision-5 cell border is still found', () async {
-    final String hash = Geohash.encode(_lat, _lng, precision: 5);
-    final (double south, double west, double north, double east) =
-        Geohash.bounds(hash);
-    final double midLat = (south + north) / 2;
-    final _Service service = _Service([
-      _doc('in', 'In', midLat, east - 0.000001),
-      _doc('out', 'Out', midLat, east + 0.000001),
-    ]);
-    final List<ClinicHit> hits = await _hits(service);
-    expect(hits.map((h) => h.clinic.id), containsAll(['in', 'out']));
-    expect(hits, hasLength(2));
-  });
+  test(
+    'a clinic just across a precision-5 cell border is still found',
+    () async {
+      final String hash = Geohash.encode(_lat, _lng, precision: 5);
+      final (double south, double west, double north, double east) =
+          Geohash.bounds(hash);
+      final double midLat = (south + north) / 2;
+      final _Service service = _Service([
+        _doc('in', 'In', midLat, east - 0.000001),
+        _doc('out', 'Out', midLat, east + 0.000001),
+      ]);
+      final List<ClinicHit> hits = await _hits(service);
+      expect(hits.map((h) => h.clinic.id), containsAll(['in', 'out']));
+      expect(hits, hasLength(2));
+    },
+  );
 
   test('near 0, 0 a clinic across both signs is found', () async {
     final ClinicRepositoryFirestore repo = _repo(
@@ -190,7 +250,10 @@ void main() {
         ((await repo.nearby(0.0001, 0.0001)) as Ok<List<ClinicHit>>).value;
     expect(hits.map((h) => h.clinic.id), ['ne', 'sw']);
     expect(hits.first.distanceKm, lessThan(0.01));
-    expect(Geohash.encode(0.0001, 0.0001, precision: 5), isNot(Geohash.encode(-0.0001, -0.0001, precision: 5)));
+    expect(
+      Geohash.encode(0.0001, 0.0001, precision: 5),
+      isNot(Geohash.encode(-0.0001, -0.0001, precision: 5)),
+    );
   });
 
   test('a negative latitude search sorts by real distance', () async {

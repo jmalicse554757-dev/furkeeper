@@ -1,6 +1,6 @@
 /// A place to centre the vet map on when location is off (M6, Decisions
 /// Nov 16): bundled in the app, no geocoding API, never Nominatim.
-/// Coordinates are approximate centres (enough for a 5–10 km search).
+/// Coordinates are approximate centres (enough for a ≤ 4.8 / 10 km search).
 class PhPlace {
   const PhPlace(this.name, this.region, this.lat, this.lng);
 
