@@ -9,6 +9,10 @@ import {
 import { ALICE, BOB, dbAs, dbSignedOut, seedUser, useTestEnv } from './helpers.mjs';
 
 const t = useTestEnv();
+
+// A client time that can never equal request.time (Timestamp.now() can land in
+// the same millisecond on the local emulator and pass by chance).
+const CLIENT_TIME = Timestamp.fromMillis(Date.now() - 60_000);
 const DOG = '🐶';
 
 /** Same key as the Rules and lib/utils/manila_day.dart (UTC+8). */
@@ -117,7 +121,7 @@ describe('reports: create (Codex C1 shape, BR-33)', () => {
     await assertFails(
       sendReport(db, ALICE, 'r1', report(ALICE, { history: [{ status: 'new', at: Timestamp.now() }] })),
     );
-    await assertFails(sendReport(db, ALICE, 'r1', report(ALICE, { createdAt: Timestamp.now() })));
+    await assertFails(sendReport(db, ALICE, 'r1', report(ALICE, { createdAt: CLIENT_TIME })));
   });
 
   it('own uid only; signed out and no user doc are denied', async () => {
@@ -263,7 +267,7 @@ describe('feedback: create only (BR-32)', () => {
     const db = dbAs(t.env, ALICE);
     await assertFails(sendFeedback(db, ALICE, 'f1', feedback(ALICE, { email: 'a@b.c' })));
     await assertFails(sendFeedback(db, ALICE, 'f1', feedback(BOB)));
-    await assertFails(sendFeedback(db, ALICE, 'f1', feedback(ALICE, { createdAt: Timestamp.now() })));
+    await assertFails(sendFeedback(db, ALICE, 'f1', feedback(ALICE, { createdAt: CLIENT_TIME })));
     await assertFails(sendFeedback(db, ALICE, 'f1', feedback(ALICE, { canEmail: 'yes' })));
     for (const key of ['uid', 'rating', 'likes', 'text', 'canEmail', 'createdAt']) {
       const data = feedback(ALICE);

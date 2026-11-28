@@ -9,6 +9,10 @@ import {
 import { ALICE, BOB, dbAs, dbSignedOut, useTestEnv } from './helpers.mjs';
 
 const t = useTestEnv();
+
+// A client time that can never equal request.time (Timestamp.now() can land in
+// the same millisecond on the local emulator and pass by chance).
+const CLIENT_TIME = Timestamp.fromMillis(Date.now() - 60_000);
 const CLINIC = 'clinics/c1';
 const FLAG = `${CLINIC}/flags/alice`;
 const DOG = '🐶';
@@ -84,7 +88,7 @@ describe('clinics: report wrong info (BR-24)', () => {
     await assertFails(setDoc(doc(db, `${CLINIC}/flags/bob`), flag()));
     await assertFails(setDoc(doc(db, FLAG), flag({ reason: 'rude_staff' })));
     await assertFails(setDoc(doc(db, FLAG), flag({ uid: 'alice' })));
-    await assertFails(setDoc(doc(db, FLAG), flag({ createdAt: Timestamp.now() })));
+    await assertFails(setDoc(doc(db, FLAG), flag({ createdAt: CLIENT_TIME })));
   });
 
   it('no flag on a clinic that does not exist; signed out denied', async () => {
