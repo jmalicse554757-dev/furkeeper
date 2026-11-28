@@ -35,6 +35,8 @@ import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/core/session/account_notices.dart';
+import 'package:furkeeper/ui/share/share_pdf_renderer.dart';
+import 'package:furkeeper/data/services/file_share_service.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/data/repositories/buddy/buddy_tips_repository.dart';
@@ -49,7 +51,9 @@ import 'fake_connectivity.dart';
 import 'fake_local_prefs.dart';
 import 'fake_location_service.dart';
 import 'fake_pet_photo_service.dart';
+import 'fake_export_service.dart';
 import 'fake_profile_photo_service.dart';
+import 'fake_share_pdf_renderer.dart';
 import 'fake_report_repositories.dart';
 import 'fake_report_service.dart';
 import 'fake_session.dart';
@@ -87,6 +91,8 @@ Future<GoRouter> pumpApp(
   AccountRepository? accountRepository,
   AccountNotices? accountNotices,
   ProfilePhotoService? profilePhotoService,
+  SharePdfRenderer? sharePdfRenderer,
+  FileShareService? fileShareService,
   bool settle = true,
 }) async {
   final SignUpDraft draft = signUpDraft ?? SignUpDraft();
@@ -179,6 +185,12 @@ Future<GoRouter> pumpApp(
         ),
         Provider<ProfilePhotoService>.value(
           value: profilePhotoService ?? FakeProfilePhotoService(),
+        ),
+        Provider<SharePdfRenderer>.value(
+          value: sharePdfRenderer ?? FakeSharePdfRenderer(),
+        ),
+        Provider<FileShareService>.value(
+          value: fileShareService ?? FakeFileShareService(),
         ),
         Provider<UserRepository>.value(value: users),
         Provider<AuthRepository>.value(value: auth),

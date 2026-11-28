@@ -72,6 +72,24 @@ class FakeFileShareService implements FileShareService {
     shared.add((fileName: fileName, content: content, mimeType: mimeType));
   }
 
+  /// Binary shares (PDF): file name, bytes, mime type.
+  final List<({String fileName, List<int> bytes, String mimeType})>
+  sharedBytes = [];
+
+  @override
+  Future<void> shareBytes({
+    required String fileName,
+    required List<int> bytes,
+    required String mimeType,
+    String? subject,
+  }) async {
+    if (failNext) {
+      failNext = false;
+      throw StateError('share failed');
+    }
+    sharedBytes.add((fileName: fileName, bytes: bytes, mimeType: mimeType));
+  }
+
   @override
   Future<void> clearLeftovers() async => clears++;
 }

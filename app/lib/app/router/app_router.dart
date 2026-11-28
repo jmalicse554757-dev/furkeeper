@@ -20,6 +20,9 @@ import 'package:furkeeper/data/repositories/buddy/buddy_tips_repository.dart';
 import 'package:furkeeper/data/repositories/guide/guide_repository.dart';
 import 'package:furkeeper/data/repositories/sync/connection_status.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
+import 'package:furkeeper/data/services/file_share_service.dart';
+import 'package:furkeeper/ui/share/share_pdf_renderer.dart';
+import 'package:furkeeper/ui/share/share_pdf_viewmodel.dart';
 import 'package:furkeeper/ui/auth/consent_screen.dart';
 import 'package:furkeeper/ui/auth/consent_viewmodel.dart';
 import 'package:furkeeper/ui/auth/forgot_password_viewmodel.dart';
@@ -350,10 +353,23 @@ GoRouter createAppRouter({
           recordId: state.pathParameters[AppRouteParams.recordId]!,
         ),
       ),
-      _page(
-        AppPaths.shareRecord,
-        AppRouteNames.shareRecord,
-        const ShareRecordScreen(),
+      GoRoute(
+        path: AppPaths.shareRecord,
+        name: AppRouteNames.shareRecord,
+        // Share with vet (24): the ViewModel is made here from the pet id;
+        // the screen reads it with context.watch<SharePdfViewModel>().
+        builder: (_, state) => ChangeNotifierProvider(
+          create: (context) => SharePdfViewModel(
+            petId: state.pathParameters[AppRouteParams.petId]!,
+            auth: context.read<AuthRepository>(),
+            users: context.read<UserRepository>(),
+            pets: context.read<PetRepository>(),
+            records: context.read<RecordRepository>(),
+            renderer: context.read<SharePdfRenderer>(),
+            share: context.read<FileShareService>(),
+          ),
+          child: const ShareRecordScreen(),
+        ),
       ),
       GoRoute(
         path: AppPaths.clinicDetails,
