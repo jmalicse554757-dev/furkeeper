@@ -291,6 +291,72 @@ void main() {
     });
   });
 
+  group('profile and cover photos (M10, phone only)', () {
+    Future<PreparedPhoto> prepared() async {
+      picker.next = await pickedInCache();
+      return (await service().pick(PhotoSource.gallery))!;
+    }
+
+    test('saved as profile/{uid}.jpg and profile/{uid}_cover.jpg', () async {
+      await service().saveProfilePhoto(
+        'u1',
+        ProfilePhotoKind.profile,
+        await prepared(),
+      );
+      await service().saveProfilePhoto(
+        'u1',
+        ProfilePhotoKind.cover,
+        await prepared(),
+      );
+      final String sep = Platform.pathSeparator;
+      expect(
+        (await service().profilePhotoFor('u1', ProfilePhotoKind.profile))!.path,
+        endsWith('profile${sep}u1.jpg'),
+      );
+      final File cover = (await service().profilePhotoFor(
+        'u1',
+        ProfilePhotoKind.cover,
+      ))!;
+      expect(cover.path, endsWith('profile${sep}u1_cover.jpg'));
+      expect(cover.path, startsWith(documents.path));
+    });
+
+    test('one user\'s photos never show for another', () async {
+      await service().saveProfilePhoto(
+        'u1',
+        ProfilePhotoKind.profile,
+        await prepared(),
+      );
+      expect(
+        await service().profilePhotoFor('u2', ProfilePhotoKind.profile),
+        isNull,
+      );
+    });
+
+    test('delete removes only that photo; deleting twice is fine', () async {
+      await service().saveProfilePhoto(
+        'u1',
+        ProfilePhotoKind.profile,
+        await prepared(),
+      );
+      await service().saveProfilePhoto(
+        'u1',
+        ProfilePhotoKind.cover,
+        await prepared(),
+      );
+      await service().deleteProfilePhoto('u1', ProfilePhotoKind.profile);
+      await service().deleteProfilePhoto('u1', ProfilePhotoKind.profile);
+      expect(
+        await service().profilePhotoFor('u1', ProfilePhotoKind.profile),
+        isNull,
+      );
+      expect(
+        await service().profilePhotoFor('u1', ProfilePhotoKind.cover),
+        isNotNull,
+      );
+    });
+  });
+
   group('record photos (BR-16)', () {
     Future<PreparedPhoto> prepared(String name) async {
       final File file = File('${root.path}/$name')..writeAsBytesSync([7]);

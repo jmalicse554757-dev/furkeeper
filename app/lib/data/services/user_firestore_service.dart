@@ -41,8 +41,30 @@ abstract interface class UserFirestoreService {
     required Map<String, Object?> userUpdate,
   });
 
-  /// Updates [fields] of `users/{uid}` (dotted paths like "settings.buddy").
-  Future<void> updateUser(String uid, Map<String, Object?> fields);
+  /// Updates [fields] of `users/{uid}` (dotted paths like "settings.buddy")
+  /// and removes the [remove] fields, in one write.
+  Future<void> updateUser(
+    String uid,
+    Map<String, Object?> fields, {
+    Set<String> remove = const {},
+  });
+
+  /// BR-34: one batch: `settings.{key}` = [value] and a new
+  /// `consentChanges/{autoId}` {key, value, at: server time}.
+  Future<void> setOptionalConsent({
+    required String uid,
+    required String key,
+    required bool value,
+  });
+
+  /// BR-36: `deletionRequestedAt` = server time ([requested]) or removed.
+  /// The request runs as a transaction, so it fails at once when offline
+  /// instead of waiting in the queue (it must reach the server before the
+  /// app signs out). Clearing is a normal update (it may queue).
+  Future<void> setDeletionRequested(String uid, {required bool requested});
+
+  /// `consents/{version}.acceptedAt`, or null when missing or unreadable.
+  Future<DateTime?> consentAcceptedAt(String uid, String version);
 }
 
 class FirestoreUserService implements UserFirestoreService {
@@ -139,11 +161,75 @@ class FirestoreUserService implements UserFirestoreService {
   }
 
   @override
-  Future<void> updateUser(String uid, Map<String, Object?> fields) async {
+  Future<void> updateUser(
+    String uid,
+    Map<String, Object?> fields, {
+    Set<String> remove = const {},
+  }) async {
     try {
-      await _userDoc(uid).update(fields);
+      await _userDoc(uid).update({
+        ...fields,
+        for (final String key in remove) key: FieldValue.delete(),
+      });
     } on FirebaseException catch (error) {
       throw ServiceException(ServiceSource.firestore, error.code);
+    }
+  }
+
+  @override
+  Future<void> setOptionalConsent({
+    required String uid,
+    required String key,
+    required bool value,
+  }) {
+    final WriteBatch batch = _db.batch()
+      ..update(_userDoc(uid), {'settings.$key': value})
+      ..set(_userDoc(uid).collection('consentChanges').doc(), {
+        'key': key,
+        'value': value,
+        'at': FieldValue.serverTimestamp(),
+      });
+    return _commit(batch);
+  }
+
+  @override
+  Future<void> setDeletionRequested(
+    String uid, {
+    required bool requested,
+  }) async {
+    try {
+      if (!requested) {
+        await _userDoc(uid)
+            .update({'deletionRequestedAt': FieldValue.delete()});
+        return;
+      }
+      await _db.runTransaction((Transaction tx) async {
+        final DocumentSnapshot<Map<String, Object?>> user = await tx.get(
+          _userDoc(uid),
+        );
+        if (!user.exists) {
+          throw FirebaseException(plugin: 'cloud_firestore', code: 'not-found');
+        }
+        tx.update(_userDoc(uid), {
+          'deletionRequestedAt': FieldValue.serverTimestamp(),
+        });
+      }, maxAttempts: 1);
+    } on FirebaseException catch (error) {
+      throw ServiceException(ServiceSource.firestore, error.code);
+    }
+  }
+
+  @override
+  Future<DateTime?> consentAcceptedAt(String uid, String version) async {
+    try {
+      final DocumentSnapshot<Map<String, Object?>> snapshot = await _consentDoc(
+        uid,
+        version,
+      ).get();
+      final Object? at = snapshot.data()?['acceptedAt'];
+      return at is Timestamp ? at.toDate() : null;
+    } on FirebaseException {
+      return null;
     }
   }
 }

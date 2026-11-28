@@ -8,6 +8,7 @@ import 'package:furkeeper/ui/reports/report_problem_screen.dart';
 
 import '../../helpers/fake_report_repositories.dart';
 import '../../helpers/pump_app.dart';
+import '../../helpers/signed_in_account.dart';
 
 void main() {
   testWidgets('Report a problem has no AppBackground decoration', (
@@ -153,7 +154,14 @@ void main() {
     tester,
   ) async {
     final repo = FakeReportRepository();
-    final router = await pumpApp(tester, reportRepository: repo);
+    // Profile (11) reads the signed-in account.
+    final account = signedInAccount();
+    final router = await pumpApp(
+      tester,
+      reportRepository: repo,
+      authRepository: account.auth,
+      userRepository: account.users,
+    );
     router.go(AppPaths.profile);
     await tester.pumpAndSettle();
     router.push(AppPaths.myReports);

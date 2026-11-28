@@ -8,6 +8,7 @@ import 'package:furkeeper/ui/core/session/session_state.dart';
 
 import '../../helpers/fake_session.dart';
 import '../../helpers/pump_app.dart';
+import '../../helpers/signed_in_account.dart';
 
 const String _welcomeSlide1 = "Your pet's vet booklet, now in your pocket";
 
@@ -128,10 +129,13 @@ void main() {
     tester,
   ) async {
     final FakeSession session = _loading();
+    final account = signedInAccount();
     final GoRouter router = await pumpApp(
       tester,
       session: session,
       settle: false,
+      authRepository: account.auth,
+      userRepository: account.users,
     );
 
     router.go(AppPaths.profile);
@@ -141,6 +145,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Screen 11'), findsOneWidget);
+    expect(find.text('Welcome to FurKeeper'), findsOneWidget);
   });
 }

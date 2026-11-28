@@ -13,6 +13,7 @@ import 'package:furkeeper/ui/records/record_form_screen.dart';
 import 'package:furkeeper/utils/care_status.dart';
 
 import '../../helpers/pump_app.dart';
+import '../../helpers/signed_in_account.dart';
 
 final Pet _bantay = Pet(
   id: 'Pet1aaaaaaaaaaaaaaaa',
@@ -47,10 +48,14 @@ void main() {
       required RecordRepositoryFake records,
       String? recordId,
     }) async {
+      // Share with vet (24) reads the signed-in owner's profile.
+      final account = signedInAccount();
       final GoRouter router = await pumpApp(
         tester,
         petRepository: pets,
         recordRepository: records,
+        authRepository: account.auth,
+        userRepository: account.users,
       );
       router.pushNamed(
         AppRouteNames.recordDetails,
@@ -62,6 +67,24 @@ void main() {
       await tester.pumpAndSettle();
       return router;
     }
+
+    testWidgets('Share with my vet opens Share with vet (24) for this pet', (
+      tester,
+    ) async {
+      final GoRouter router = await open(
+        tester,
+        pets: PetRepositoryFake(pets: [_bantay]),
+        records: RecordRepositoryFake(records: [_rabies()]),
+      );
+      final Finder share = find.text(RecordDetailsScreen.shareLabel);
+      await tester.scrollUntilVisible(share, 200);
+      await tester.tap(share);
+      await tester.pumpAndSettle();
+      expect(
+        router.routerDelegate.currentConfiguration.last.matchedLocation,
+        '/records/${_bantay.id}/${_rabies().id}/share',
+      );
+    });
 
     testWidgets('M12: a guide suggestion never shows a "given" date', (
       tester,
@@ -112,7 +135,11 @@ void main() {
       expect(find.text('Notes'), findsNothing); // missing rows are hidden
       await tester.scrollUntilVisible(find.text('REMIND ME'), 200);
       expect(find.text('REMIND ME'), findsOneWidget);
-      expect(find.text('Share with my vet'), findsNothing); // Dec 3–5
+      await tester.scrollUntilVisible(
+        find.text(RecordDetailsScreen.shareLabel),
+        200,
+      );
+      expect(find.text(RecordDetailsScreen.shareLabel), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text(RecordDetailsScreen.deleteLabel),
         200,
@@ -146,6 +173,8 @@ void main() {
       );
       final Finder delete = find.text(RecordDetailsScreen.deleteLabel);
       await tester.scrollUntilVisible(delete, 200);
+      await tester.ensureVisible(delete);
+      await tester.pumpAndSettle();
       await tester.tap(delete);
       await tester.pumpAndSettle();
       expect(find.text('Delete this record?'), findsOneWidget);

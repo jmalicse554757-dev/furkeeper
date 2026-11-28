@@ -11,6 +11,7 @@ import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
 import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
+import 'package:furkeeper/ui/core/session/account_notices.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/ui/offline/offline_banner.dart';
@@ -45,6 +46,8 @@ class _FurKeeperAppState extends State<FurKeeperApp>
   final GlobalKey<ScaffoldMessengerState> _messenger =
       GlobalKey<ScaffoldMessengerState>();
   StreamSubscription<PetDeleteFailure>? _deleteFailures;
+  late final AccountNotices _notices = context.read<AccountNotices>();
+  late final SessionViewModel _session = context.read<SessionViewModel>();
   StreamSubscription<ReminderTap>? _reminderTaps;
   late final ReminderRepository _reminders = context.read<ReminderRepository>();
 
@@ -69,7 +72,27 @@ class _FurKeeperAppState extends State<FurKeeperApp>
         },
       ),
     );
+    // M10: one-time account messages (Welcome back, signed out on a 4th
+    // device, deletion scheduled…), each when the session allows it.
+    _notices.addListener(_showNotice);
+    _session.addListener(_showNotice);
     WidgetsBinding.instance.addObserver(this);
+  }
+
+  void _showNotice() {
+    if (noticeToShow(_notices, _session.status) == null) return;
+    // After this frame: the new page (e.g. Welcome) has its Scaffold.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || noticeToShow(_notices, _session.status) == null) return;
+      final AccountNotice? notice = _notices.take();
+      if (notice == null) return;
+      _messenger.currentState?.showSnackBar(
+        SnackBar(
+          content: Text(notice.message),
+          duration: const Duration(seconds: 6),
+        ),
+      );
+    });
   }
 
   @override
@@ -92,6 +115,8 @@ class _FurKeeperAppState extends State<FurKeeperApp>
   void dispose() {
     if (kDebugMode) _router.routerDelegate.removeListener(_logRoute);
     _deleteFailures?.cancel();
+    _notices.removeListener(_showNotice);
+    _session.removeListener(_showNotice);
     _reminderTaps?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _router.dispose();

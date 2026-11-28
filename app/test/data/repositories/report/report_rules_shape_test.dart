@@ -156,10 +156,13 @@ void main() {
       expect({
         CounterFields.reports,
         CounterFields.feedback,
+        CounterFields.exports,
       }, _hasOnlyAfter('function validCounter', 'd.keys()'));
       final String fn = _after('function validCounter');
       expect(fn, contains('d.reports <= $dailyReportLimit'));
       expect(fn, contains('d.feedback <= $dailyFeedbackLimit'));
+      // BR-35: one export a day.
+      expect(fn, contains('d.exports == 1'));
     });
 
     test("the Rules' day is Manila (UTC+8), like manilaDayKey", () {

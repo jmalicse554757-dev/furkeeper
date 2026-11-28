@@ -15,6 +15,7 @@ import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
 import 'package:furkeeper/ui/core/widgets/form_bits.dart';
+import 'package:furkeeper/ui/core/widgets/secondary_button.dart';
 import 'package:furkeeper/ui/records/add_record_screen.dart';
 import 'package:furkeeper/ui/records/record_details_viewmodel.dart';
 import 'package:furkeeper/ui/records/widgets/record_visuals.dart';
@@ -37,7 +38,7 @@ void openRecordDetails(BuildContext context, PetRecord record) {
 }
 
 /// Record details (`/records/:petId/:recordId`, prototype v2 page 25).
-/// "Share with my vet" waits for the Share PDF part (Dec 3–5).
+/// "Share with my vet" opens Share with vet (24) for this pet.
 class RecordDetailsScreen extends StatefulWidget {
   const RecordDetailsScreen({
     super.key,
@@ -50,6 +51,7 @@ class RecordDetailsScreen extends StatefulWidget {
 
   static const String goneMessage = 'This record is no longer here.';
   static const String deleteLabel = 'Delete this record';
+  static const String shareLabel = 'Share with my vet';
   static const String rabiesLaw = 'Required yearly by law (RA 9482)';
 
   @override
@@ -227,6 +229,18 @@ class _RecordDetailsScreenState extends State<RecordDetailsScreen> {
               const SizedBox(height: AppSpacing.s16),
               InlineError(error),
             ],
+            const SizedBox(height: AppSpacing.s32),
+            SecondaryButton(
+              label: RecordDetailsScreen.shareLabel,
+              icon: Icons.ios_share_rounded,
+              onPressed: () => context.pushNamed(
+                AppRouteNames.shareRecord,
+                pathParameters: {
+                  AppRouteParams.petId: pet.id,
+                  AppRouteParams.recordId: record.id,
+                },
+              ),
+            ),
             if (!_vm.readOnly) ...[
               const SizedBox(height: AppSpacing.s32),
               Center(

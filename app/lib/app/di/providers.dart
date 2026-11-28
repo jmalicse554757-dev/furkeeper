@@ -10,9 +10,13 @@ import 'package:furkeeper/data/repositories/guide/guide_repository.dart';
 import 'package:furkeeper/data/repositories/sync/connection_status.dart';
 import 'package:furkeeper/data/repositories/sync/pending_writes.dart';
 import 'package:furkeeper/data/services/connectivity_service.dart';
+import 'package:furkeeper/data/repositories/account/account_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_firebase.dart';
 import 'package:furkeeper/data/repositories/clinic/clinic_repository.dart';
+import 'package:furkeeper/data/repositories/device/device_repository.dart';
+import 'package:furkeeper/data/repositories/device/device_repository_firestore.dart';
+import 'package:furkeeper/data/repositories/export/data_export_repository.dart';
 import 'package:furkeeper/data/repositories/feedback/feedback_repository.dart';
 import 'package:furkeeper/data/repositories/feedback/feedback_repository_firestore.dart';
 import 'package:furkeeper/data/repositories/location/location_repository.dart';
@@ -41,9 +45,17 @@ import 'package:furkeeper/data/services/pet_firestore_service.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/data/services/record_firestore_service.dart';
 import 'package:furkeeper/data/services/report_firestore_service.dart';
+import 'package:furkeeper/data/services/device_firestore_service.dart';
 import 'package:furkeeper/data/services/device_info_service.dart';
+import 'package:furkeeper/data/services/export_firestore_service.dart';
+import 'package:furkeeper/data/services/file_share_service.dart';
+import 'package:furkeeper/data/services/firestore_cache_cleaner.dart';
 import 'package:furkeeper/data/services/user_firestore_service.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
+import 'package:furkeeper/ui/core/session/account_notices.dart';
+import 'package:furkeeper/ui/core/session/account_watcher.dart';
+import 'package:furkeeper/ui/share/share_pdf_layout.dart';
+import 'package:furkeeper/ui/share/share_pdf_renderer.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 
@@ -77,6 +89,9 @@ List<SingleChildWidget> appProviders({
   Provider<PetPhotoService>(
     create: (context) => context.read<LocalPetPhotoService>(),
   ),
+  Provider<ProfilePhotoService>(
+    create: (context) => context.read<LocalPetPhotoService>(),
+  ),
   Provider<RecordPhotoService>(
     create: (context) => context.read<LocalPetPhotoService>(),
   ),
@@ -106,6 +121,18 @@ List<SingleChildWidget> appProviders({
     create: (_) => FirestoreReportService(FirebaseFirestore.instance),
   ),
   Provider<DeviceInfoService>(create: (_) => PlusDeviceInfoService()),
+  // M10 (BR-35): Download my data reads + the share sheet.
+  Provider<ExportFirestoreService>(
+    create: (_) => FirestoreExportService(FirebaseFirestore.instance),
+  ),
+  Provider<FileShareService>(create: (_) => SharePlusFileShareService()),
+  // Share with vet PDF layout (BR-26: built on the phone). The designed
+  // layout (C11); BasicSharePdfRenderer stays as the plain fallback.
+  Provider<SharePdfRenderer>(create: (_) => const SharePdfLayoutRenderer()),
+  // M10 (BR-06): users/{uid}/devices.
+  Provider<DeviceFirestoreService>(
+    create: (_) => FirestoreDeviceService(FirebaseFirestore.instance),
+  ),
 
   // Repositories.
   Provider<OnboardingRepository>(
@@ -127,6 +154,11 @@ List<SingleChildWidget> appProviders({
       auth: context.read<AuthService>(),
       google: context.read<GoogleSignInService>(),
       users: context.read<UserRepository>(),
+      // 15.7: clear the cache a sign-out asked for, before signing in.
+      beforeSignIn: () => clearFirestoreCacheBeforeSignIn(
+        prefs: context.read<LocalPrefsService>(),
+        terminateAndClear: terminateAndClearFirestore,
+      ),
     ),
   ),
   // M11: changes waiting to sync and sync errors (BR-38); before the
@@ -175,6 +207,51 @@ List<SingleChildWidget> appProviders({
     create: (context) => LocationRepository(
       service: context.read<LocationService>(),
       prefs: context.read<LocalPrefsService>(),
+    ),
+  ),
+  Provider<DeviceRepository>(
+    create: (context) => DeviceRepositoryFirestore(
+      service: context.read<DeviceFirestoreService>(),
+      info: context.read<DeviceInfoService>(),
+      prefs: context.read<LocalPrefsService>(),
+    ),
+  ),
+  // M10: one-time account messages (Welcome back, signed out on a 4th
+  // device, deletion scheduled…).
+  ChangeNotifierProvider<AccountNotices>(create: (_) => AccountNotices()),
+  Provider<AccountRepository>(
+    create: (context) => AccountRepositoryImpl(
+      auth: context.read<AuthRepository>(),
+      users: context.read<UserRepository>(),
+      devices: context.read<DeviceRepository>(),
+      pets: context.read<PetRepository>(),
+      petPhotos: context.read<PetPhotoService>(),
+      recordPhotos: context.read<RecordPhotoService>(),
+      profilePhotos: context.read<ProfilePhotoService>(),
+      share: context.read<FileShareService>(),
+      prefs: context.read<LocalPrefsService>(),
+    ),
+  ),
+  // M10: device limit, grace-period cancel and email copy for the signed-in
+  // user, for the whole app run (not lazy).
+  Provider<AccountWatcher>(
+    lazy: false,
+    create: (context) => AccountWatcher(
+      auth: context.read<AuthRepository>(),
+      users: context.read<UserRepository>(),
+      devices: context.read<DeviceRepository>(),
+      account: context.read<AccountRepository>(),
+      notices: context.read<AccountNotices>(),
+    ),
+    dispose: (_, AccountWatcher w) => w.dispose(),
+  ),
+  Provider<DataExportRepository>(
+    create: (context) => DataExportRepositoryFirestore(
+      auth: context.read<AuthRepository>(),
+      service: context.read<ExportFirestoreService>(),
+      petPhotos: context.read<PetPhotoService>(),
+      recordPhotos: context.read<RecordPhotoService>(),
+      share: context.read<FileShareService>(),
     ),
   ),
   Provider<ReportRepository>(

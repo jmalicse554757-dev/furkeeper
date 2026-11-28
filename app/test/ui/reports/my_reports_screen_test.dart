@@ -11,6 +11,7 @@ import 'package:furkeeper/ui/core/widgets/app_background.dart';
 
 import '../../helpers/fake_report_repositories.dart';
 import '../../helpers/pump_app.dart';
+import '../../helpers/signed_in_account.dart';
 
 void main() {
   testWidgets('empty reports state and navigation actions', (tester) async {
@@ -145,14 +146,22 @@ void main() {
     tester,
   ) async {
     final repo = _CancelGatedReportRepository();
-    final router = await pumpApp(tester, reportRepository: repo);
+    // Profile (11) reads the signed-in account.
+    final account = signedInAccount();
+    final router = await pumpApp(
+      tester,
+      reportRepository: repo,
+      authRepository: account.auth,
+      userRepository: account.users,
+    );
     router.go(AppPaths.myReports);
     await tester.pumpAndSettle();
     expect(repo.watchCount, 1);
 
     await tester.tap(find.text('Try again'));
     await tester.pump();
-    router.go(AppPaths.profile);
+    // Leave to Home: Profile (11) watches reports too, for its pill.
+    router.go(AppPaths.home);
     await tester.pumpAndSettle();
     repo.cancelGate.complete();
     await tester.pumpAndSettle();

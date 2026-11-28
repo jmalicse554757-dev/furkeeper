@@ -51,4 +51,30 @@ abstract class AuthRepository {
 
   /// Signs out of Google and Firebase.
   Future<Result<void>> signOut();
+
+  /// M10 (15.4 #4): true when the current sign-in is recent enough for
+  /// change email/password, Download my data and Delete account. Uses a
+  /// 4.5-minute window (the Rules allow 5) so a write never races the
+  /// Rules' limit. False when signed out or unknown.
+  Future<bool> signedInRecently();
+
+  /// M10 re-login sheet: with [password] for email accounts, or through
+  /// the Google picker when [password] is null. Errors: wrongCredentials,
+  /// cancelled (picker closed: show nothing), googleFailed, offline,
+  /// tooManyAttempts, timeout.
+  Future<Result<void>> reauthenticate({String? password});
+
+  /// M10 Edit profile → Change password. Same policy as Sign up (weak →
+  /// weakPassword before any call). Old sign-in → needsRecentLogin.
+  Future<Result<void>> changePassword(String newPassword);
+
+  /// M10 Edit profile → Change email: sends the verify-and-change link to
+  /// [newEmail]; the account email changes only after it's opened. Errors:
+  /// invalidProfile (not an email / same email), emailInUse,
+  /// needsRecentLogin, offline, timeout.
+  Future<Result<void>> changeEmail(String newEmail);
+
+  /// M10: gets a new ID token, so the Rules see a changed email (after the
+  /// link) or a fresh sign-in at once.
+  Future<Result<void>> refreshToken();
 }

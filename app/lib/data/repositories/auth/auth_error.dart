@@ -31,6 +31,22 @@ enum AuthError {
   /// An account action took longer than [accountActionLimit]. The server
   /// may still finish it (Decisions Log 2026-11-16).
   timeout,
+
+  /// M10: a profile field broke its rule (name, phone, city, time).
+  invalidProfile,
+
+  /// M10 (15.4 #4): change email/password, Download my data or Delete
+  /// account need a sign-in in the last 5 minutes. Show the re-login sheet.
+  needsRecentLogin,
+
+  /// M10 (BR-04): verify the email before Download my data or Share PDF.
+  emailNotVerified,
+
+  /// M10 (BR-35): Download my data once a day.
+  exportLimit,
+
+  /// M10: the delete request must reach the server (not queued offline).
+  needsOnline,
   unknown;
 
   /// The text to show, or null when nothing should be shown.
@@ -46,6 +62,12 @@ enum AuthError {
     profileNotLoaded => 'Still loading your account. Please try again.',
     accountGone => 'Please log in again.',
     timeout => 'This is taking too long. Check your connection and try again.',
+    invalidProfile => 'Please check your details and try again.',
+    needsRecentLogin => 'Please log in again to continue.',
+    emailNotVerified => 'Verify your email first. We can send the link again.',
+    exportLimit =>
+      'You can download your data once a day. Please try again tomorrow.',
+    needsOnline => 'You need to be online for this. Check your connection.',
     unknown => 'Something went wrong. Please try again.',
   };
 }
@@ -80,6 +102,10 @@ AuthError authErrorFor(ServiceException exception) {
         'weak-password' => AuthError.weakPassword,
         'too-many-requests' => AuthError.tooManyAttempts,
         'network-request-failed' => AuthError.offline,
+        'requires-recent-login' => AuthError.needsRecentLogin,
+        // M10 re-login with a different Google account than this one.
+        'user-mismatch' => AuthError.googleFailed,
+        'invalid-email' => AuthError.invalidProfile,
         _ => AuthError.unknown,
       };
     case ServiceSource.firestore:
