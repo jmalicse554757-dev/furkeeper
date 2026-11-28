@@ -20,6 +20,15 @@ class _InMemoryPrefsService implements LocalPrefsService {
 
   @override
   Future<void> setStringList(String key, List<String> value) async {}
+
+  @override
+  Future<String?> getString(String key) async => null;
+
+  @override
+  Future<void> setString(String key, String value) async {}
+
+  @override
+  Future<void> remove(String key) async => values.remove(key);
 }
 
 class _BrokenPrefsService implements LocalPrefsService {
@@ -37,6 +46,18 @@ class _BrokenPrefsService implements LocalPrefsService {
 
   @override
   Future<void> setStringList(String key, List<String> value) =>
+      Future.error(PlatformException(code: 'write-failed'));
+
+  @override
+  Future<String?> getString(String key) =>
+      Future.error(PlatformException(code: 'read-failed'));
+
+  @override
+  Future<void> setString(String key, String value) =>
+      Future.error(PlatformException(code: 'write-failed'));
+
+  @override
+  Future<void> remove(String key) =>
       Future.error(PlatformException(code: 'write-failed'));
 }
 

@@ -17,4 +17,13 @@ class FakeLocalPrefsService implements LocalPrefsService {
   @override
   Future<void> setStringList(String key, List<String> value) async =>
       values[key] = List.of(value);
+
+  @override
+  Future<String?> getString(String key) async => values[key] as String?;
+
+  @override
+  Future<void> setString(String key, String value) async => values[key] = value;
+
+  @override
+  Future<void> remove(String key) async => values.remove(key);
 }

@@ -22,6 +22,8 @@ import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository_fake.dart';
 import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
 import 'package:furkeeper/data/repositories/reminder/reminder_repository_fake.dart';
+import 'package:furkeeper/data/repositories/device/device_repository.dart';
+import 'package:furkeeper/data/repositories/device/device_repository_fake.dart';
 import 'package:furkeeper/data/repositories/feedback/feedback_repository.dart';
 import 'package:furkeeper/data/repositories/report/report_repository.dart';
 import 'package:furkeeper/data/services/device_info_service.dart';
@@ -74,6 +76,7 @@ Future<GoRouter> pumpApp(
   ReportRepository? reportRepository,
   FeedbackRepository? feedbackRepository,
   DeviceInfoService? deviceInfoService,
+  DeviceRepository? deviceRepository,
   bool settle = true,
 }) async {
   final SignUpDraft draft = signUpDraft ?? SignUpDraft();
@@ -150,6 +153,10 @@ Future<GoRouter> pumpApp(
         ),
         Provider<DeviceInfoService>.value(
           value: deviceInfoService ?? FakeDeviceInfoService(),
+        ),
+        // M10 (BR-06).
+        Provider<DeviceRepository>.value(
+          value: deviceRepository ?? DeviceRepositoryFake(),
         ),
         Provider<UserRepository>.value(value: users),
         Provider<AuthRepository>.value(value: auth),

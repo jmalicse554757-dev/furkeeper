@@ -13,6 +13,8 @@ import 'package:furkeeper/data/services/connectivity_service.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_firebase.dart';
 import 'package:furkeeper/data/repositories/clinic/clinic_repository.dart';
+import 'package:furkeeper/data/repositories/device/device_repository.dart';
+import 'package:furkeeper/data/repositories/device/device_repository_firestore.dart';
 import 'package:furkeeper/data/repositories/feedback/feedback_repository.dart';
 import 'package:furkeeper/data/repositories/feedback/feedback_repository_firestore.dart';
 import 'package:furkeeper/data/repositories/location/location_repository.dart';
@@ -41,6 +43,7 @@ import 'package:furkeeper/data/services/pet_firestore_service.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/data/services/record_firestore_service.dart';
 import 'package:furkeeper/data/services/report_firestore_service.dart';
+import 'package:furkeeper/data/services/device_firestore_service.dart';
 import 'package:furkeeper/data/services/device_info_service.dart';
 import 'package:furkeeper/data/services/user_firestore_service.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
@@ -106,6 +109,10 @@ List<SingleChildWidget> appProviders({
     create: (_) => FirestoreReportService(FirebaseFirestore.instance),
   ),
   Provider<DeviceInfoService>(create: (_) => PlusDeviceInfoService()),
+  // M10 (BR-06): users/{uid}/devices.
+  Provider<DeviceFirestoreService>(
+    create: (_) => FirestoreDeviceService(FirebaseFirestore.instance),
+  ),
 
   // Repositories.
   Provider<OnboardingRepository>(
@@ -174,6 +181,13 @@ List<SingleChildWidget> appProviders({
   Provider<LocationRepository>(
     create: (context) => LocationRepository(
       service: context.read<LocationService>(),
+      prefs: context.read<LocalPrefsService>(),
+    ),
+  ),
+  Provider<DeviceRepository>(
+    create: (context) => DeviceRepositoryFirestore(
+      service: context.read<DeviceFirestoreService>(),
+      info: context.read<DeviceInfoService>(),
       prefs: context.read<LocalPrefsService>(),
     ),
   ),
