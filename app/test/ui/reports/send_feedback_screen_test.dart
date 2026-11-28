@@ -4,11 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/data/repositories/report/report_error.dart';
+import 'package:furkeeper/ui/core/widgets/app_background.dart';
 
 import '../../helpers/fake_report_repositories.dart';
 import '../../helpers/pump_app.dart';
 
 void main() {
+  testWidgets('Send feedback has no AppBackground decoration', (tester) async {
+    final router = await pumpApp(tester);
+    router.go(AppPaths.sendFeedback);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AppBackground), findsNothing);
+  });
+
   testWidgets('rating enables feedback and repository receives the choices', (
     tester,
   ) async {

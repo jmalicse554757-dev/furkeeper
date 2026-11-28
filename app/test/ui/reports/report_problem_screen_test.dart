@@ -3,12 +3,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/data/models/report.dart';
 import 'package:furkeeper/data/repositories/report/report_error.dart';
+import 'package:furkeeper/ui/core/widgets/app_background.dart';
 import 'package:furkeeper/ui/reports/report_problem_screen.dart';
 
 import '../../helpers/fake_report_repositories.dart';
 import '../../helpers/pump_app.dart';
 
 void main() {
+  testWidgets('Report a problem has no AppBackground decoration', (
+    tester,
+  ) async {
+    final router = await pumpApp(tester);
+    router.go(AppPaths.reportProblem);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AppBackground), findsNothing);
+  });
+
   testWidgets('category can be preselected and send is gated by text', (
     tester,
   ) async {

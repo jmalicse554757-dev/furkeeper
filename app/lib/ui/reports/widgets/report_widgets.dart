@@ -12,47 +12,52 @@ class ReportScaffold extends StatelessWidget {
     required this.child,
     this.accent = AppColors.teal700,
     this.headerColor,
+    this.circleBackground = false,
   });
   final String title;
   final Widget child;
   final Color accent;
   final Color? headerColor;
+  final bool circleBackground;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: AppBackground(
-      child: SafeArea(
-        child: Column(
-          children: [
-            Container(
-              height: 56,
-              color: headerColor,
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Back',
-                    constraints: const BoxConstraints(
-                      minWidth: 44,
-                      minHeight: 44,
-                    ),
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.arrow_back_rounded),
+  Widget build(BuildContext context) {
+    final Widget content = SafeArea(
+      child: Column(
+        children: [
+          Container(
+            height: 56,
+            color: headerColor,
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'Back',
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
                   ),
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: AppTextStyles.headline.copyWith(color: accent),
-                    ),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                ),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: AppTextStyles.headline.copyWith(color: accent),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            Expanded(child: child),
-          ],
-        ),
+          ),
+          Expanded(child: child),
+        ],
       ),
-    ),
-  );
+    );
+    return Scaffold(
+      body: circleBackground
+          ? AppBackground(icons: false, child: content)
+          : content,
+    );
+  }
 }
 
 class ReportSectionLabel extends StatelessWidget {

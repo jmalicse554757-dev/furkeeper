@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
@@ -5,6 +7,7 @@ import 'package:furkeeper/data/models/device_info.dart';
 import 'package:furkeeper/data/models/report.dart';
 import 'package:furkeeper/data/repositories/report/report_error.dart';
 import 'package:furkeeper/data/repositories/report/report_repository.dart';
+import 'package:furkeeper/ui/core/widgets/app_background.dart';
 
 import '../../helpers/fake_report_repositories.dart';
 import '../../helpers/pump_app.dart';
@@ -19,6 +22,17 @@ void main() {
     await tester.tap(find.text('Send feedback instead'));
     await tester.pumpAndSettle();
     expect(find.text('Help us make FurKeeper better'), findsOneWidget);
+  });
+
+  testWidgets('My reports uses circle background without icons', (
+    tester,
+  ) async {
+    final router = await pumpApp(tester);
+    router.go(AppPaths.myReports);
+    await tester.pumpAndSettle();
+
+    final background = tester.widget<AppBackground>(find.byType(AppBackground));
+    expect(background.icons, isFalse);
   });
 
   testWidgets('loading and failed states are shown', (tester) async {
@@ -82,8 +96,11 @@ void main() {
       expect(find.text('FK-0042 · Oct 25'), findsOneWidget);
       expect(find.text('FK-0041 · Oct 20'), findsOneWidget);
       expect(find.text('Sent · Oct 25, 12:00 AM'), findsOneWidget);
+      expect(find.text('Oct 25'), findsNothing);
       expect(find.text('In review'), findsWidgets);
       expect(find.text('Oct 26'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle), findsNWidgets(2));
+      expect(find.byIcon(Icons.circle_outlined), findsOneWidget);
       expect(
         find.text('Fixed — We’ll tell you when it’s fixed.'),
         findsOneWidget,
@@ -123,4 +140,37 @@ void main() {
     expect(find.text('Sent · Oct 25, 9:14 PM'), findsOneWidget);
     expect(find.text('Fixed — We’ll tell you when it’s fixed.'), findsNothing);
   });
+
+  testWidgets('retry does not subscribe again if disposed while cancelling', (
+    tester,
+  ) async {
+    final repo = _CancelGatedReportRepository();
+    final router = await pumpApp(tester, reportRepository: repo);
+    router.go(AppPaths.myReports);
+    await tester.pumpAndSettle();
+    expect(repo.watchCount, 1);
+
+    await tester.tap(find.text('Try again'));
+    await tester.pump();
+    router.go(AppPaths.profile);
+    await tester.pumpAndSettle();
+    repo.cancelGate.complete();
+    await tester.pumpAndSettle();
+
+    expect(repo.watchCount, 1);
+  });
+}
+
+class _CancelGatedReportRepository extends FakeReportRepository {
+  final Completer<void> cancelGate = Completer<void>();
+  int watchCount = 0;
+
+  @override
+  Stream<ReportsState> watchMine() {
+    watchCount++;
+    return Stream<ReportsState>.multi((controller) {
+      controller.onCancel = () => cancelGate.future;
+      controller.add(const ReportsFailed(ReportException(ReportError.offline)));
+    });
+  }
 }

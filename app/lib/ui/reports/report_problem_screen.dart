@@ -9,8 +9,8 @@ import 'package:furkeeper/data/models/report.dart';
 import 'package:furkeeper/data/repositories/report/report_repository.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/ui/core/widgets/primary_button.dart';
-import 'package:furkeeper/ui/reports/report_view_models.dart';
-import 'package:furkeeper/ui/reports/report_widgets.dart';
+import 'package:furkeeper/ui/reports/report_problem_viewmodel.dart';
+import 'package:furkeeper/ui/reports/widgets/report_widgets.dart';
 import 'package:furkeeper/utils/text_limits.dart';
 
 /// `extra` for /report-problem: open it with a category already picked
