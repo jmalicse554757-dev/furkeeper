@@ -144,8 +144,7 @@ class FirebaseAuthService implements AuthService {
   });
 
   @override
-  Future<void> refreshToken() =>
-      _guard(() => _requireUser().getIdToken(true));
+  Future<void> refreshToken() => _guard(() => _requireUser().getIdToken(true));
 
   @override
   Future<void> reauthenticateWithPassword(String password) => _guard(() async {

@@ -15,6 +15,7 @@ import 'package:furkeeper/data/repositories/auth/auth_repository_firebase.dart';
 import 'package:furkeeper/data/repositories/clinic/clinic_repository.dart';
 import 'package:furkeeper/data/repositories/device/device_repository.dart';
 import 'package:furkeeper/data/repositories/device/device_repository_firestore.dart';
+import 'package:furkeeper/data/repositories/export/data_export_repository.dart';
 import 'package:furkeeper/data/repositories/feedback/feedback_repository.dart';
 import 'package:furkeeper/data/repositories/feedback/feedback_repository_firestore.dart';
 import 'package:furkeeper/data/repositories/location/location_repository.dart';
@@ -45,6 +46,8 @@ import 'package:furkeeper/data/services/record_firestore_service.dart';
 import 'package:furkeeper/data/services/report_firestore_service.dart';
 import 'package:furkeeper/data/services/device_firestore_service.dart';
 import 'package:furkeeper/data/services/device_info_service.dart';
+import 'package:furkeeper/data/services/export_firestore_service.dart';
+import 'package:furkeeper/data/services/file_share_service.dart';
 import 'package:furkeeper/data/services/user_firestore_service.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
@@ -109,6 +112,11 @@ List<SingleChildWidget> appProviders({
     create: (_) => FirestoreReportService(FirebaseFirestore.instance),
   ),
   Provider<DeviceInfoService>(create: (_) => PlusDeviceInfoService()),
+  // M10 (BR-35): Download my data reads + the share sheet.
+  Provider<ExportFirestoreService>(
+    create: (_) => FirestoreExportService(FirebaseFirestore.instance),
+  ),
+  Provider<FileShareService>(create: (_) => SharePlusFileShareService()),
   // M10 (BR-06): users/{uid}/devices.
   Provider<DeviceFirestoreService>(
     create: (_) => FirestoreDeviceService(FirebaseFirestore.instance),
@@ -189,6 +197,15 @@ List<SingleChildWidget> appProviders({
       service: context.read<DeviceFirestoreService>(),
       info: context.read<DeviceInfoService>(),
       prefs: context.read<LocalPrefsService>(),
+    ),
+  ),
+  Provider<DataExportRepository>(
+    create: (context) => DataExportRepositoryFirestore(
+      auth: context.read<AuthRepository>(),
+      service: context.read<ExportFirestoreService>(),
+      petPhotos: context.read<PetPhotoService>(),
+      recordPhotos: context.read<RecordPhotoService>(),
+      share: context.read<FileShareService>(),
     ),
   ),
   Provider<ReportRepository>(

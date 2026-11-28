@@ -26,10 +26,7 @@ class AuthRepositoryFirebase implements AuthRepository {
 
   /// The app's re-login window: 30 s under the Rules' 5 minutes, so a
   /// sensitive write sent at the edge isn't refused (15.4 #4).
-  static const Duration recentSignInWindow = Duration(
-    minutes: 4,
-    seconds: 30,
-  );
+  static const Duration recentSignInWindow = Duration(minutes: 4, seconds: 30);
 
   final AuthService _auth;
   final GoogleSignInService _google;
@@ -245,8 +242,7 @@ class AuthRepositoryFirebase implements AuthRepository {
       if (at == null) return false;
       final Duration age = _now().difference(at);
       // A clock a little ahead of the server still counts as recent.
-      return age <= recentSignInWindow &&
-          age >= const Duration(minutes: -1);
+      return age <= recentSignInWindow && age >= const Duration(minutes: -1);
     } on ServiceException {
       return false;
     }
