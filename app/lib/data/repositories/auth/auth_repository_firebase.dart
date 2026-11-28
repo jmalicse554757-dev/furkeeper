@@ -10,6 +10,7 @@ import 'package:furkeeper/data/services/google_sign_in_service.dart';
 import 'package:furkeeper/data/services/service_exception.dart';
 import 'package:furkeeper/utils/deadline.dart';
 import 'package:furkeeper/utils/result.dart';
+import 'package:furkeeper/utils/validators.dart';
 
 /// Never logs emails, names, passwords or tokens (Master Plan 15.7).
 class AuthRepositoryFirebase implements AuthRepository {
@@ -18,7 +19,17 @@ class AuthRepositoryFirebase implements AuthRepository {
     required this._google,
     required this._users,
     this.actionLimit = accountActionLimit,
-  });
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now;
+
+  final DateTime Function() _now;
+
+  /// The app's re-login window: 30 s under the Rules' 5 minutes, so a
+  /// sensitive write sent at the edge isn't refused (15.4 #4).
+  static const Duration recentSignInWindow = Duration(
+    minutes: 4,
+    seconds: 30,
+  );
 
   final AuthService _auth;
   final GoogleSignInService _google;
@@ -226,4 +237,76 @@ class AuthRepositoryFirebase implements AuthRepository {
     }
     return _run(_auth.signOut);
   }
+
+  @override
+  Future<bool> signedInRecently() async {
+    try {
+      final DateTime? at = await _auth.authTime();
+      if (at == null) return false;
+      final Duration age = _now().difference(at);
+      // A clock a little ahead of the server still counts as recent.
+      return age <= recentSignInWindow &&
+          age >= const Duration(minutes: -1);
+    } on ServiceException {
+      return false;
+    }
+  }
+
+  @override
+  Future<Result<void>> reauthenticate({String? password}) async {
+    if (password != null) {
+      return _timed(
+        'reauthenticateWithPassword',
+        (Deadline deadline) => _run(
+          () => deadline.run(_auth.reauthenticateWithPassword(password)),
+        ),
+      );
+    }
+    // The Google picker isn't timed (the user may take a while).
+    final String idToken;
+    try {
+      idToken = await _google.authenticate();
+    } on ServiceException catch (error) {
+      return Result.error(authExceptionFor(error));
+    }
+    return _timed(
+      'reauthenticateWithGoogle',
+      (Deadline deadline) => _run(
+        () => deadline.run(_auth.reauthenticateWithGoogleIdToken(idToken)),
+      ),
+    );
+  }
+
+  @override
+  Future<Result<void>> changePassword(String newPassword) async {
+    if (!Validators.meetsPasswordPolicy(newPassword)) {
+      return const Result.error(AuthException(AuthError.weakPassword));
+    }
+    return _timed(
+      'changePassword',
+      (Deadline deadline) =>
+          _run(() => deadline.run(_auth.updatePassword(newPassword))),
+    );
+  }
+
+  @override
+  Future<Result<void>> changeEmail(String newEmail) async {
+    final String email = newEmail.trim();
+    final String? current = _auth.currentUser?.email;
+    if (!Validators.looksLikeEmail(email) ||
+        (current != null && current.toLowerCase() == email.toLowerCase())) {
+      return const Result.error(AuthException(AuthError.invalidProfile));
+    }
+    return _timed(
+      'changeEmail',
+      (Deadline deadline) =>
+          _run(() => deadline.run(_auth.verifyBeforeUpdateEmail(email))),
+    );
+  }
+
+  @override
+  Future<Result<void>> refreshToken() => _timed(
+    'refreshToken',
+    (Deadline deadline) => _run(() => deadline.run(_auth.refreshToken())),
+  );
 }

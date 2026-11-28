@@ -139,6 +139,67 @@ class FakeAuthService implements AuthService {
     _call('signOut');
     _set(null);
   }
+
+  /// M10: what [authTime] returns (the ID token's sign-in time).
+  DateTime? signedInAt;
+
+  /// M10: email changes waiting for their link (new email).
+  final List<String> pendingEmailChanges = [];
+
+  @override
+  Future<DateTime?> authTime() async {
+    _call('authTime');
+    return _current == null ? null : signedInAt;
+  }
+
+  @override
+  Future<void> refreshToken() async {
+    _call('refreshToken');
+    await _maybeHang('refreshToken');
+  }
+
+  @override
+  Future<void> reauthenticateWithPassword(String password) async {
+    _call('reauthenticateWithPassword');
+    await _maybeHang('reauthenticateWithPassword');
+    final account = _accounts[_current?.email];
+    if (account == null || account.password != password) {
+      throw const ServiceException(ServiceSource.auth, 'invalid-credential');
+    }
+    signedInAt = DateTime.now();
+  }
+
+  @override
+  Future<void> reauthenticateWithGoogleIdToken(String idToken) async {
+    _call('reauthenticateWithGoogle');
+    await _maybeHang('reauthenticateWithGoogle');
+    final AppUser? user = googleUsers[idToken];
+    if (user == null || user.uid != _current?.uid) {
+      throw const ServiceException(ServiceSource.auth, 'user-mismatch');
+    }
+    signedInAt = DateTime.now();
+  }
+
+  @override
+  Future<void> updatePassword(String newPassword) async {
+    _call('updatePassword');
+    await _maybeHang('updatePassword');
+    final String? key = _current?.email;
+    final account = _accounts[key];
+    if (key != null && account != null) {
+      _accounts[key] = (password: newPassword, user: account.user);
+    }
+  }
+
+  @override
+  Future<void> verifyBeforeUpdateEmail(String newEmail) async {
+    _call('verifyBeforeUpdateEmail');
+    await _maybeHang('verifyBeforeUpdateEmail');
+    if (_accounts.containsKey(newEmail.toLowerCase())) {
+      throw const ServiceException(ServiceSource.auth, 'email-already-in-use');
+    }
+    pendingEmailChanges.add(newEmail);
+  }
 }
 
 class FakeGoogleSignInService implements GoogleSignInService {

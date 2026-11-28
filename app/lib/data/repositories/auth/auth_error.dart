@@ -103,6 +103,9 @@ AuthError authErrorFor(ServiceException exception) {
         'too-many-requests' => AuthError.tooManyAttempts,
         'network-request-failed' => AuthError.offline,
         'requires-recent-login' => AuthError.needsRecentLogin,
+        // M10 re-login with a different Google account than this one.
+        'user-mismatch' => AuthError.googleFailed,
+        'invalid-email' => AuthError.invalidProfile,
         _ => AuthError.unknown,
       };
     case ServiceSource.firestore:

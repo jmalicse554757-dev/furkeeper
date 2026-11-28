@@ -29,6 +29,26 @@ abstract interface class AuthService {
   Future<AppUser?> reload();
 
   Future<void> signOut();
+
+  /// M10 (15.4 #4): when the current ID token's sign-in happened
+  /// (`auth_time`, the value the Rules check). Null when signed out.
+  Future<DateTime?> authTime();
+
+  /// M10: a new ID token now, so the Rules see a changed email at once.
+  Future<void> refreshToken();
+
+  /// M10 re-login with the account's email + [password].
+  Future<void> reauthenticateWithPassword(String password);
+
+  /// M10 re-login with a Google ID token.
+  Future<void> reauthenticateWithGoogleIdToken(String idToken);
+
+  /// M10 Change password (needs a recent sign-in).
+  Future<void> updatePassword(String newPassword);
+
+  /// M10 Change email: Firebase sends a link to [newEmail]; the email
+  /// changes only after it's opened (needs a recent sign-in).
+  Future<void> verifyBeforeUpdateEmail(String newEmail);
 }
 
 class FirebaseAuthService implements AuthService {
@@ -43,6 +63,7 @@ class FirebaseAuthService implements AuthService {
       email: user.email,
       displayName: user.displayName,
       emailVerified: user.emailVerified,
+      providerIds: [for (final UserInfo p in user.providerData) p.providerId],
     );
   }
 
@@ -114,4 +135,43 @@ class FirebaseAuthService implements AuthService {
 
   @override
   Future<void> signOut() => _guard(_auth.signOut);
+
+  @override
+  Future<DateTime?> authTime() => _guard(() async {
+    final User? user = _auth.currentUser;
+    if (user == null) return null;
+    return (await user.getIdTokenResult()).authTime;
+  });
+
+  @override
+  Future<void> refreshToken() =>
+      _guard(() => _requireUser().getIdToken(true));
+
+  @override
+  Future<void> reauthenticateWithPassword(String password) => _guard(() async {
+    final User user = _requireUser();
+    final String? email = user.email;
+    if (email == null) {
+      throw const ServiceException(ServiceSource.auth, 'no-current-user');
+    }
+    await user.reauthenticateWithCredential(
+      EmailAuthProvider.credential(email: email, password: password),
+    );
+  });
+
+  @override
+  Future<void> reauthenticateWithGoogleIdToken(String idToken) =>
+      _guard(() async {
+        await _requireUser().reauthenticateWithCredential(
+          GoogleAuthProvider.credential(idToken: idToken),
+        );
+      });
+
+  @override
+  Future<void> updatePassword(String newPassword) =>
+      _guard(() => _requireUser().updatePassword(newPassword));
+
+  @override
+  Future<void> verifyBeforeUpdateEmail(String newEmail) =>
+      _guard(() => _requireUser().verifyBeforeUpdateEmail(newEmail));
 }
