@@ -49,6 +49,7 @@ const Map<int, String> _builtScreenText = {
   30: 'Change profile photo',
   28: 'WHAT YOU AGREED TO',
   25: "I understand this deletes all my pets' records",
+  24: 'This pet is no longer here.', // the gallery's demo pet id
 };
 
 /// M10 screens read the signed-in account (pumpApp's default has none).

@@ -13,6 +13,7 @@ import 'package:furkeeper/ui/records/record_form_screen.dart';
 import 'package:furkeeper/utils/care_status.dart';
 
 import '../../helpers/pump_app.dart';
+import '../../helpers/signed_in_account.dart';
 
 final Pet _bantay = Pet(
   id: 'Pet1aaaaaaaaaaaaaaaa',
@@ -47,10 +48,14 @@ void main() {
       required RecordRepositoryFake records,
       String? recordId,
     }) async {
+      // Share with vet (24) reads the signed-in owner's profile.
+      final account = signedInAccount();
       final GoRouter router = await pumpApp(
         tester,
         petRepository: pets,
         recordRepository: records,
+        authRepository: account.auth,
+        userRepository: account.users,
       );
       router.pushNamed(
         AppRouteNames.recordDetails,
