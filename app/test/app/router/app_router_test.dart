@@ -17,6 +17,7 @@ import 'package:furkeeper/ui/guide/guide_article_screen.dart';
 
 import '../../helpers/fake_session.dart';
 import '../../helpers/pump_app.dart';
+import '../../helpers/signed_in_account.dart';
 
 /// Screens that are built (no longer placeholders) and a text each shows.
 const Map<int, String> _builtScreenText = {
@@ -44,19 +45,30 @@ const Map<int, String> _builtScreenText = {
   15: 'Let Mochi remind you',
   22: 'Mochi checked your list',
   14: 'Forgot password?',
+  11: 'Welcome to FurKeeper', // signed in, no pets
+  30: 'Change profile photo',
+  28: 'WHAT YOU AGREED TO',
+  25: "I understand this deletes all my pets' records",
 };
+
+/// M10 screens read the signed-in account (pumpApp's default has none).
+const Set<int> _needsAccount = {11, 30, 28, 25};
 
 Future<GoRouter> _pumpApp(
   WidgetTester tester, {
   SessionState? session,
   SignUpDraft? signUpDraft,
   bool includeDevRoutes = true,
+  bool signedIn = false,
 }) {
+  final account = signedIn ? signedInAccount() : null;
   return pumpApp(
     tester,
     session: session,
     signUpDraft: signUpDraft,
     includeDevRoutes: includeDevRoutes,
+    authRepository: account?.auth,
+    userRepository: account?.users,
   );
 }
 
@@ -106,6 +118,7 @@ void main() {
           tester,
           session: session,
           signUpDraft: draft,
+          signedIn: _needsAccount.contains(entry.number),
         );
 
         router.go(location);
@@ -157,7 +170,7 @@ void main() {
   });
 
   testWidgets('the tabs switch', (tester) async {
-    await _pumpApp(tester);
+    await _pumpApp(tester, signedIn: true);
     expect(find.byType(HomeScreen), findsOneWidget);
 
     await _tapTab(tester, 'Pets');
@@ -169,7 +182,7 @@ void main() {
     expect(find.text('Nearby vets'), findsOneWidget);
 
     await _tapTab(tester, 'Profile');
-    expect(find.text('Screen 11'), findsOneWidget);
+    expect(find.text('Welcome to FurKeeper'), findsOneWidget);
 
     await _tapTab(tester, 'Home');
     expect(find.byType(HomeScreen), findsOneWidget);
@@ -249,7 +262,7 @@ void main() {
 
   testWidgets('signing out on a tab sends the user to Log in', (tester) async {
     final FakeSession session = FakeSession();
-    await _pumpApp(tester, session: session);
+    await _pumpApp(tester, session: session, signedIn: true);
     await _tapTab(tester, 'Profile');
 
     session.status = SessionStatus.signedOut;
