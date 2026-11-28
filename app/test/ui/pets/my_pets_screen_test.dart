@@ -206,7 +206,7 @@ void main() {
     );
 
     await _tap(tester, find.widgetWithText(FilledButton, 'Add'));
-    expect(find.text('You can add up to 20 pets.'), findsOneWidget);
+    expect(find.text('You can have up to 20 pets, including pets in the memorial.'), findsOneWidget);
     expect(find.text('Save pet'), findsNothing);
   });
 

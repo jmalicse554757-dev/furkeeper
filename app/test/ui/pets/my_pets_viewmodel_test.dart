@@ -128,7 +128,7 @@ void main() {
     );
     await _settle();
     expect(s.vm.canAdd, isFalse);
-    expect(MyPetsViewModel.limitMessage, 'You can add up to 20 pets.');
+    expect(MyPetsViewModel.limitMessage, 'You can have up to 20 pets, including pets in the memorial.');
 
     s.queue.delete(s.vm.pets.first);
     expect(s.vm.canAdd, isTrue);
