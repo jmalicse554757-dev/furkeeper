@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +13,7 @@ import 'package:furkeeper/data/models/guide.dart';
 import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
 import 'package:furkeeper/ui/core/widgets/primary_button.dart';
 import 'package:furkeeper/ui/guide/guide_article_viewmodel.dart';
+import 'package:furkeeper/ui/guide/widgets/draft_banner.dart';
 import 'package:furkeeper/utils/care_guide.dart';
 import 'package:furkeeper/utils/date_text.dart';
 import 'package:furkeeper/utils/result.dart';
@@ -117,6 +119,11 @@ class GuideArticleScreen extends StatelessWidget {
   }
 
   List<Widget> _article(BuildContext context, Guide g) => [
+    // Plan B: debug dev builds only (release builds drop this branch).
+    if (kDebugMode && g.draft) ...[
+      const DraftBanner(),
+      const SizedBox(height: AppSpacing.s16),
+    ],
     MarkdownBody(
       data: bodyText(g),
       styleSheet: MarkdownStyleSheet(
@@ -182,10 +189,11 @@ class GuideArticleScreen extends StatelessWidget {
         ),
       ),
     const SizedBox(height: AppSpacing.s8),
-    Text(
-      'Reviewed by ${g.reviewedBy} on ${shortDate(g.reviewedAt)}',
-      style: AppTextStyles.bodySmall.copyWith(color: AppColors.gray),
-    ),
+    if (g.reviewedAt case final DateTime at)
+      Text(
+        'Reviewed by ${g.reviewedBy} on ${shortDate(at)}',
+        style: AppTextStyles.bodySmall.copyWith(color: AppColors.gray),
+      ),
     const SizedBox(height: AppSpacing.s16),
     Text(
       guideFooter,

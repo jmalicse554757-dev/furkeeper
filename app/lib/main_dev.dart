@@ -35,5 +35,6 @@ Future<void> main() async {
   );
   await googleSignIn.initialize();
 
-  bootstrap(appProviders(googleSignIn: googleSignIn));
+  // Plan B: debug dev builds show the unreviewed guide drafts with a banner.
+  bootstrap(appProviders(googleSignIn: googleSignIn, draftGuides: true));
 }
