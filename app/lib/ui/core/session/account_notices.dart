@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:furkeeper/ui/core/session/session_state.dart';
+
 /// One-time account messages that outlive the screen that caused them
 /// (the screen closes when the session signs out or changes).
 enum AccountNotice {
@@ -29,6 +31,24 @@ enum AccountNotice {
   const AccountNotice(this.message);
 
   final String message;
+
+  /// Shown once the session is signed out (Welcome / Log in); the others
+  /// once it is ready. So "deleted in 30 days" never flashes on Delete
+  /// account before the sign-out has happened.
+  bool get afterSignOut => switch (this) {
+    deletionScheduled || revokedByNewDevice || signedOutEverywhere => true,
+    deletionCancelled || oldestDeviceSignedOut || emailChanged => false,
+  };
+}
+
+/// The waiting notice if it may be shown in [status] now, else null.
+AccountNotice? noticeToShow(AccountNotices notices, SessionStatus status) {
+  final AccountNotice? notice = notices.pending;
+  if (notice == null) return null;
+  final bool ok = notice.afterSignOut
+      ? status == SessionStatus.signedOut
+      : status == SessionStatus.ready;
+  return ok ? notice : null;
 }
 
 /// App-wide holder for the next [AccountNotice] (provided at the app

@@ -53,6 +53,7 @@ import 'package:furkeeper/data/services/firestore_cache_cleaner.dart';
 import 'package:furkeeper/data/services/user_firestore_service.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/core/session/account_notices.dart';
+import 'package:furkeeper/ui/core/session/account_watcher.dart';
 import 'package:furkeeper/ui/share/share_pdf_renderer.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
@@ -228,6 +229,19 @@ List<SingleChildWidget> appProviders({
       share: context.read<FileShareService>(),
       prefs: context.read<LocalPrefsService>(),
     ),
+  ),
+  // M10: device limit, grace-period cancel and email copy for the signed-in
+  // user, for the whole app run (not lazy).
+  Provider<AccountWatcher>(
+    lazy: false,
+    create: (context) => AccountWatcher(
+      auth: context.read<AuthRepository>(),
+      users: context.read<UserRepository>(),
+      devices: context.read<DeviceRepository>(),
+      account: context.read<AccountRepository>(),
+      notices: context.read<AccountNotices>(),
+    ),
+    dispose: (_, AccountWatcher w) => w.dispose(),
   ),
   Provider<DataExportRepository>(
     create: (context) => DataExportRepositoryFirestore(
