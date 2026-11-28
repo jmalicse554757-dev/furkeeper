@@ -150,6 +150,9 @@ class _DeleteAccountBody extends StatelessWidget {
         Semantics(
           checked: viewModel.understood,
           label: DeleteAccountScreen.tickLabel,
+          // One TalkBack item (Nov 17 rule): own tap, inner Checkbox hidden.
+          onTap: () => viewModel.setUnderstood(!viewModel.understood),
+          excludeSemantics: true,
           child: InkWell(
             onTap: () => viewModel.setUnderstood(!viewModel.understood),
             child: ConstrainedBox(

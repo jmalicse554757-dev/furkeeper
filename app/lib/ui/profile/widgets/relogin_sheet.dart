@@ -69,6 +69,10 @@ class ReloginSheet extends StatefulWidget {
 class _ReloginSheetState extends State<ReloginSheet> {
   final TextEditingController _password = TextEditingController();
 
+  /// Close once: a second rebuild before the pop would close the screen
+  /// below the sheet too.
+  bool _closing = false;
+
   @override
   void dispose() {
     _password.dispose();
@@ -78,7 +82,8 @@ class _ReloginSheetState extends State<ReloginSheet> {
   @override
   Widget build(BuildContext context) {
     final ReloginViewModel viewModel = context.watch<ReloginViewModel>();
-    if (viewModel.done) {
+    if (viewModel.done && !_closing) {
+      _closing = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) Navigator.of(context).pop(true);
       });
@@ -139,16 +144,14 @@ class _ReloginSheetState extends State<ReloginSheet> {
                 obscure: true,
                 autofillHints: const [AutofillHints.password],
                 textInputAction: TextInputAction.done,
-                onSubmitted: (_) => viewModel.withPassword.execute(
-                  _password.text,
-                ),
+                onSubmitted: (_) =>
+                    viewModel.withPassword.execute(_password.text),
               ),
               const SizedBox(height: AppSpacing.s16),
               PrimaryButton(
                 label: ReloginSheet.continueLabel,
                 busy: viewModel.busy,
-                onPressed: () =>
-                    viewModel.withPassword.execute(_password.text),
+                onPressed: () => viewModel.withPassword.execute(_password.text),
               ),
             ],
             if (error != null) ...[
