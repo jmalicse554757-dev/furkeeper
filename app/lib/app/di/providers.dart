@@ -52,6 +52,7 @@ import 'package:furkeeper/data/services/file_share_service.dart';
 import 'package:furkeeper/data/services/firestore_cache_cleaner.dart';
 import 'package:furkeeper/data/services/user_firestore_service.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
+import 'package:furkeeper/ui/core/session/account_notices.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 
@@ -209,6 +210,9 @@ List<SingleChildWidget> appProviders({
       prefs: context.read<LocalPrefsService>(),
     ),
   ),
+  // M10: one-time account messages (Welcome back, signed out on a 4th
+  // device, deletion scheduled…).
+  ChangeNotifierProvider<AccountNotices>(create: (_) => AccountNotices()),
   Provider<AccountRepository>(
     create: (context) => AccountRepositoryImpl(
       auth: context.read<AuthRepository>(),

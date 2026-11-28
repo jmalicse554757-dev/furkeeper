@@ -34,6 +34,7 @@ import 'package:furkeeper/data/services/device_info_service.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
+import 'package:furkeeper/ui/core/session/account_notices.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/data/repositories/buddy/buddy_tips_repository.dart';
@@ -48,6 +49,7 @@ import 'fake_connectivity.dart';
 import 'fake_local_prefs.dart';
 import 'fake_location_service.dart';
 import 'fake_pet_photo_service.dart';
+import 'fake_profile_photo_service.dart';
 import 'fake_report_repositories.dart';
 import 'fake_report_service.dart';
 import 'fake_session.dart';
@@ -83,6 +85,8 @@ Future<GoRouter> pumpApp(
   DeviceRepository? deviceRepository,
   DataExportRepository? dataExportRepository,
   AccountRepository? accountRepository,
+  AccountNotices? accountNotices,
+  ProfilePhotoService? profilePhotoService,
   bool settle = true,
 }) async {
   final SignUpDraft draft = signUpDraft ?? SignUpDraft();
@@ -169,6 +173,12 @@ Future<GoRouter> pumpApp(
         ),
         Provider<AccountRepository>.value(
           value: accountRepository ?? AccountRepositoryFake(auth),
+        ),
+        ChangeNotifierProvider<AccountNotices>.value(
+          value: accountNotices ?? AccountNotices(),
+        ),
+        Provider<ProfilePhotoService>.value(
+          value: profilePhotoService ?? FakeProfilePhotoService(),
         ),
         Provider<UserRepository>.value(value: users),
         Provider<AuthRepository>.value(value: auth),

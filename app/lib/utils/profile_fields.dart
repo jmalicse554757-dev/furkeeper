@@ -1,3 +1,4 @@
+import 'package:furkeeper/utils/ph_places.dart';
 import 'package:furkeeper/utils/text_limits.dart';
 
 /// Edit profile (30) limits, the same numbers as the Rules (MP 11).
@@ -38,3 +39,22 @@ String? normalizedCity(String? raw) {
 
 /// BR-17 / BR-18 "HH:MM", 24-hour clock (Rules `isTime`).
 final RegExp settingsTimePattern = RegExp(r'^([01][0-9]|2[0-3]):[0-5][0-9]$');
+
+/// Edit profile City choices from the bundled PH places list (no free
+/// text, no geocoding): Davao City once (its districts fold into it), then
+/// the other cities, matching [query] (any case). Each fits the 60-unit
+/// limit.
+List<String> profileCityOptions([String query = '']) {
+  final String q = query.trim().toLowerCase();
+  final List<String> out = [];
+  for (final PhPlace p in phPlaces) {
+    final String city = p.region == 'Davao City' ? 'Davao City' : p.name;
+    if (out.contains(city)) continue;
+    if (q.isEmpty ||
+        city.toLowerCase().contains(q) ||
+        p.region.toLowerCase().contains(q)) {
+      out.add(city);
+    }
+  }
+  return out;
+}
