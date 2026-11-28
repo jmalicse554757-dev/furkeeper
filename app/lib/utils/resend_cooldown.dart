@@ -29,10 +29,11 @@ class ResendCooldown extends ChangeNotifier {
       ? '${_sentAgain ? 'Sent again · ' : ''}Resend in $_secondsLeft s'
       : '';
 
-  /// Starts (or restarts) the wait. [again] marks a resend.
+  /// Starts (or restarts) the wait. [again] marks a resend; a plain start
+  /// (a first send, e.g. to another address) clears it (Freebuff F11).
   void start({bool again = false}) {
     _timer?.cancel();
-    if (again) _sentAgain = true;
+    _sentAgain = again;
     _secondsLeft = length.inSeconds;
     _timer = Timer.periodic(const Duration(seconds: 1), (Timer timer) {
       _secondsLeft--;

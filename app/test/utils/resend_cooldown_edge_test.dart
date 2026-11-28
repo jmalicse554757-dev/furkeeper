@@ -59,15 +59,17 @@ void main() {
     await tester.pump(const Duration(seconds: 60));
   });
 
-  testWidgets('"Sent again" stays after a later plain start', (tester) async {
+  testWidgets('a later plain start clears "Sent again" (F11 fix)', (
+    tester,
+  ) async {
     final ResendCooldown cooldown = ResendCooldown();
     addTearDown(cooldown.dispose);
     cooldown.start(again: true);
     await tester.pump(const Duration(seconds: 60));
 
     cooldown.start(); // another email, not marked as a resend
-    expect(cooldown.sentAgain, isTrue, reason: 'never reset by the code');
-    expect(cooldown.status, 'Sent again · Resend in 60 s');
+    expect(cooldown.sentAgain, isFalse);
+    expect(cooldown.status, 'Resend in 60 s');
     await tester.pump(const Duration(seconds: 60));
   });
 
