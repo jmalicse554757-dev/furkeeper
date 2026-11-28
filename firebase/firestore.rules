@@ -208,11 +208,14 @@ service cloud.firestore {
           && d.revoked is bool;
       }
 
-      // A fresh sign-in on that phone: both times are now, not revoked.
+      // A fresh sign-in on that phone: both times are now, not revoked, and
+      // the token is from a sign-in in the last 5 minutes. Token refreshes
+      // keep the old auth_time, so a revoked phone can't un-revoke itself.
       function freshSignIn(d) {
         return d.signedInAt == request.time
           && d.lastSeenAt == request.time
-          && d.revoked == false;
+          && d.revoked == false
+          && recentSignIn();
       }
 
       match /devices/{deviceId} {
