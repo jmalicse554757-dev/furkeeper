@@ -10,6 +10,7 @@ import 'package:furkeeper/data/repositories/guide/guide_repository.dart';
 import 'package:furkeeper/data/repositories/sync/connection_status.dart';
 import 'package:furkeeper/data/repositories/sync/pending_writes.dart';
 import 'package:furkeeper/data/services/connectivity_service.dart';
+import 'package:furkeeper/data/repositories/account/account_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_firebase.dart';
 import 'package:furkeeper/data/repositories/clinic/clinic_repository.dart';
@@ -199,6 +200,19 @@ List<SingleChildWidget> appProviders({
     create: (context) => DeviceRepositoryFirestore(
       service: context.read<DeviceFirestoreService>(),
       info: context.read<DeviceInfoService>(),
+      prefs: context.read<LocalPrefsService>(),
+    ),
+  ),
+  Provider<AccountRepository>(
+    create: (context) => AccountRepositoryImpl(
+      auth: context.read<AuthRepository>(),
+      users: context.read<UserRepository>(),
+      devices: context.read<DeviceRepository>(),
+      pets: context.read<PetRepository>(),
+      petPhotos: context.read<PetPhotoService>(),
+      recordPhotos: context.read<RecordPhotoService>(),
+      profilePhotos: context.read<ProfilePhotoService>(),
+      share: context.read<FileShareService>(),
       prefs: context.read<LocalPrefsService>(),
     ),
   ),

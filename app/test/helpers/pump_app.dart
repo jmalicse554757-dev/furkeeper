@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 
 import 'package:furkeeper/app/router/app_router.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
+import 'package:furkeeper/data/repositories/account/account_repository.dart';
+import 'package:furkeeper/data/repositories/account/account_repository_fake.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
 import 'package:furkeeper/data/repositories/clinic/clinic_repository.dart';
@@ -80,6 +82,7 @@ Future<GoRouter> pumpApp(
   DeviceInfoService? deviceInfoService,
   DeviceRepository? deviceRepository,
   DataExportRepository? dataExportRepository,
+  AccountRepository? accountRepository,
   bool settle = true,
 }) async {
   final SignUpDraft draft = signUpDraft ?? SignUpDraft();
@@ -163,6 +166,9 @@ Future<GoRouter> pumpApp(
         ),
         Provider<DataExportRepository>.value(
           value: dataExportRepository ?? DataExportRepositoryFake(),
+        ),
+        Provider<AccountRepository>.value(
+          value: accountRepository ?? AccountRepositoryFake(auth),
         ),
         Provider<UserRepository>.value(value: users),
         Provider<AuthRepository>.value(value: auth),
