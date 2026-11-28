@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
@@ -95,7 +96,8 @@ Clinic? clinicFromMap(String id, Map<String, Object?> d) {
 
 /// Nearby vets and pet shops (M6, Master Plan 12.4).
 abstract class ClinicRepository {
-  /// Within 5 km of [lat], [lng]; 10 km when fewer than 3. Nearest first.
+  /// Near [lat], [lng] (≤ 4.8 km, see [ClinicRepositoryFirestore.nearKmAt]);
+  /// ≤ 10 km when fewer than 3. Nearest first.
   Future<Result<List<ClinicHit>>> nearby(double lat, double lng);
 
   Future<Result<Clinic?>> clinic(String id);
@@ -124,10 +126,17 @@ class ClinicRepositoryFirestore implements ClinicRepository {
   final Duration limit;
   final void Function(String message) _log;
 
-  /// Search radius and the wider one when fewer than [minResults].
-  static const double nearKm = 5;
+  /// First pass: at most 4.8 km, and never past what the 9 precision-5
+  /// cells always cover there (they narrow away from the equator), so no
+  /// clinic inside the radius is ever missed (Freebuff F8, MP 12.4).
+  /// Fewer than [minResults] → precision 4, ≤ [wideKm].
+  static const double nearKm = 4.8;
   static const double wideKm = 10;
   static const int minResults = 3;
+
+  /// The first-pass radius at latitude [lat] (1 % margin).
+  static double nearKmAt(double lat) =>
+      math.min(nearKm, 0.99 * Geohash.reachKm(lat, 5));
 
   ClinicException _map(Object error) {
     if (error is TimeoutException) {
@@ -175,7 +184,13 @@ class ClinicRepositoryFirestore implements ClinicRepository {
     final Deadline deadline = Deadline(limit);
     try {
       // Precision 5 ≈ 4.9 km cells; precision 4 ≈ 39 × 20 km.
-      List<ClinicHit> hits = await _search(lat, lng, 5, nearKm, deadline);
+      List<ClinicHit> hits = await _search(
+        lat,
+        lng,
+        5,
+        nearKmAt(lat),
+        deadline,
+      );
       if (hits.length < minResults) {
         hits = await _search(lat, lng, 4, wideKm, deadline);
       }
