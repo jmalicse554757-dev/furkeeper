@@ -111,7 +111,7 @@ async function countTree(ref) {
 }
 
 /** Everything outside Auth; the users doc is deleted last. Returns counts. */
-async function eraseFirestore(db, uid) {
+export async function eraseFirestore(db, uid) {
   const userRef = db.collection('users').doc(uid);
   const removed = {
     counters: await deleteCounters(db, uid),
