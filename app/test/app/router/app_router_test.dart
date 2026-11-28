@@ -45,6 +45,9 @@ const Map<int, String> _builtScreenText = {
   15: 'Let Mochi remind you',
   22: 'Mochi checked your list',
   14: 'Forgot password?',
+  12: 'WHAT KIND OF PROBLEM?',
+  26: 'No reports yet.', // pumpApp's FakeReportRepository has none
+  27: 'HOW DO YOU LIKE FURKEEPER?',
   11: 'Welcome to FurKeeper', // signed in, no pets
   30: 'Change profile photo',
   28: 'WHAT YOU AGREED TO',
