@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -13,6 +14,7 @@ import 'package:furkeeper/ui/core/widgets/app_background.dart';
 import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/ui/guide/guide_viewmodel.dart';
+import 'package:furkeeper/ui/guide/widgets/draft_banner.dart';
 import 'package:furkeeper/utils/care_guide.dart';
 
 /// Pet care guide (screen 31, prototype v2): pet chips, "This month for",
@@ -396,6 +398,11 @@ class _Articles extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            // Plan B: debug dev builds only.
+                            if (kDebugMode && g.draft) ...[
+                              const DraftBanner(),
+                              const SizedBox(height: 6),
+                            ],
                             Text(g.title, style: AppTextStyles.title),
                             const SizedBox(height: 2),
                             Text(

@@ -67,8 +67,10 @@ class GuideArticleViewModel extends ChangeNotifier {
   bool get canAdd {
     final Guide? g = _guide;
     final Pet? p = _pet;
+    // Plan B: an unreviewed draft never creates reminders.
     return g != null &&
         p != null &&
+        !g.draft &&
         g.canAddToReminders &&
         g.species == p.species;
   }

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 import 'package:furkeeper/data/repositories/buddy/buddy_tips_repository.dart';
+import 'package:furkeeper/data/repositories/guide/draft_guides.dart';
 import 'package:furkeeper/data/repositories/guide/guide_repository.dart';
 import 'package:furkeeper/data/repositories/sync/connection_status.dart';
 import 'package:furkeeper/data/repositories/sync/pending_writes.dart';
@@ -45,8 +46,13 @@ import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 ///
 /// [googleSignIn] is created and initialized once in the flavor's main.
 /// Screen ViewModels are created per screen, in the router.
+///
+/// [draftGuides]: Plan B, the unreviewed tools/guides_seed drafts in the
+/// guide. Only the dev entry turns it on, and only debug builds use it
+/// (`kDebugMode`), so release builds never contain the drafts.
 List<SingleChildWidget> appProviders({
   required GoogleSignInService googleSignIn,
+  bool draftGuides = false,
 }) => [
   // Services: one per outside system.
   Provider<LocalPrefsService>(create: (_) => LocalPrefsService()),
@@ -138,9 +144,14 @@ List<SingleChildWidget> appProviders({
   ),
 
   Provider<GuideRepository>(
-    create: (context) => GuideRepositoryFirestore(
-      service: context.read<GuideFirestoreService>(),
-    ),
+    create: (context) {
+      final GuideRepository published = GuideRepositoryFirestore(
+        service: context.read<GuideFirestoreService>(),
+      );
+      return kDebugMode && draftGuides
+          ? DraftGuidesRepository(inner: published)
+          : published;
+    },
   ),
   Provider<ClinicRepository>(
     create: (context) => ClinicRepositoryFirestore(
