@@ -8,9 +8,60 @@ import {
   purgeOneUser,
   signedInAfterRequest,
 } from '../purge_deleted/plan.mjs';
+import { eraseFirestore } from '../purge_deleted/purge.mjs';
 
 const now = new Date('2026-11-23T12:00:00.000Z');
 const day = 24 * 60 * 60 * 1000;
+
+function makeEraseFirestoreDb({ counterIds, userCollections }) {
+  const events = [];
+  const counterDocs = counterIds.map((id) => ({ id, ref: { id } }));
+  const userRef = {
+    listCollections: async () => userCollections,
+    delete: async () => events.push('users-doc'),
+  };
+  const emptyQuery = {
+    where() { return this; },
+    select() { return this; },
+    get: async () => ({ docs: [], size: 0 }),
+  };
+  const db = {
+    collection(name) {
+      if (name === 'users') return { doc: () => userRef };
+      if (name === 'counters') {
+        return {
+          where() { return this; },
+          get: async () => ({ docs: counterDocs }),
+        };
+      }
+      return { where: () => emptyQuery };
+    },
+    collectionGroup: () => ({ select: () => ({ get: async () => ({ docs: [] }) }) }),
+    batch() {
+      const refs = [];
+      return {
+        delete(ref) { refs.push(ref); },
+        update() {},
+        commit: async () => {
+          for (const ref of refs) events.push(`counter:${ref.id}`);
+        },
+      };
+    },
+    recursiveDelete: async (collection) => events.push(`subcollection:${collection.id}`),
+  };
+  return { db, events };
+}
+
+function userSubcollection(id, documentIds) {
+  const docs = documentIds.map((docId) => ({
+    id: docId,
+    ref: { listCollections: async () => [] },
+  }));
+  return {
+    id,
+    select: () => ({ get: async () => ({ docs, size: docs.length }) }),
+  };
+}
 
 test('29 days is too soon; exactly 30 and 31 days are eligible', () => {
   assert.equal(isPurgeEligible(new Date(now.getTime() - 29 * day), now), false);
@@ -163,4 +214,38 @@ test('the admin log gets uid, request date and the removed counts only', async (
     writeAdminLog: async (...a) => { logged = a; },
   });
   assert.deepEqual(logged, ['u-4', requestedAt, removed]);
+});
+
+test('eraseFirestore recursively deletes consentChanges and devices before the user doc', async () => {
+  const { db, events } = makeEraseFirestoreDb({
+    counterIds: [],
+    userCollections: [
+      userSubcollection('consentChanges', ['change-1']),
+      userSubcollection('devices', ['device-1']),
+    ],
+  });
+
+  const removed = await eraseFirestore(db, 'u-consent-devices');
+
+  assert.equal(removed.consentChanges, 1);
+  assert.equal(removed.devices, 1);
+  assert.deepEqual(events, [
+    'subcollection:consentChanges',
+    'subcollection:devices',
+    'users-doc',
+  ]);
+});
+
+test('eraseFirestore deletes exports-only uid counters and leaves another uid untouched', async () => {
+  const { db, events } = makeEraseFirestoreDb({
+    counterIds: ['u-export_2026-11-28', 'another-user_2026-11-28'],
+    userCollections: [],
+  });
+
+  const removed = await eraseFirestore(db, 'u-export');
+
+  assert.equal(removed.counters, 1);
+  assert.ok(events.includes('counter:u-export_2026-11-28'));
+  assert.ok(!events.includes('counter:another-user_2026-11-28'));
+  assert.equal(events.at(-1), 'users-doc');
 });
