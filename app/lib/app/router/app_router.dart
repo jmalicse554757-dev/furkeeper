@@ -10,6 +10,7 @@ import 'package:furkeeper/data/repositories/location/location_repository.dart';
 import 'package:furkeeper/data/repositories/notification/notification_repository.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
 import 'package:furkeeper/data/models/record_type.dart';
+import 'package:furkeeper/data/models/report.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
@@ -416,10 +417,15 @@ GoRouter createAppRouter({
         AppRouteNames.buddyPlayground,
         const BuddyPlaygroundScreen(),
       ),
-      _page(
-        AppPaths.reportProblem,
-        AppRouteNames.reportProblem,
-        const ReportProblemScreen(),
+      GoRoute(
+        path: AppPaths.reportProblem,
+        name: AppRouteNames.reportProblem,
+        builder: (_, state) => ReportProblemScreen(
+          initialCategory: switch (state.extra) {
+            ReportProblemArgs(:final ReportCategory? category) => category,
+            _ => null,
+          },
+        ),
       ),
       _page(
         AppPaths.myReports,

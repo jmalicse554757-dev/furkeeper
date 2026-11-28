@@ -13,6 +13,8 @@ import 'package:furkeeper/data/services/connectivity_service.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_firebase.dart';
 import 'package:furkeeper/data/repositories/clinic/clinic_repository.dart';
+import 'package:furkeeper/data/repositories/feedback/feedback_repository.dart';
+import 'package:furkeeper/data/repositories/feedback/feedback_repository_firestore.dart';
 import 'package:furkeeper/data/repositories/location/location_repository.dart';
 import 'package:furkeeper/data/repositories/notification/notification_repository.dart';
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
@@ -23,6 +25,8 @@ import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository_firestore.dart';
 import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
 import 'package:furkeeper/data/repositories/reminder/reminder_repository_local.dart';
+import 'package:furkeeper/data/repositories/report/report_repository.dart';
+import 'package:furkeeper/data/repositories/report/report_repository_firestore.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_firestore.dart';
 import 'package:furkeeper/data/services/guide_firestore_service.dart';
@@ -36,6 +40,8 @@ import 'package:furkeeper/data/services/notification_firestore_service.dart';
 import 'package:furkeeper/data/services/pet_firestore_service.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/data/services/record_firestore_service.dart';
+import 'package:furkeeper/data/services/report_firestore_service.dart';
+import 'package:furkeeper/data/services/device_info_service.dart';
 import 'package:furkeeper/data/services/user_firestore_service.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
@@ -94,6 +100,12 @@ List<SingleChildWidget> appProviders({
   Provider<RecordFirestoreService>(
     create: (_) => FirestoreRecordService(FirebaseFirestore.instance),
   ),
+  // M9: reports, feedback and their daily counters; the phone facts a
+  // report attaches (BR-33).
+  Provider<ReportFirestoreService>(
+    create: (_) => FirestoreReportService(FirebaseFirestore.instance),
+  ),
+  Provider<DeviceInfoService>(create: (_) => PlusDeviceInfoService()),
 
   // Repositories.
   Provider<OnboardingRepository>(
@@ -163,6 +175,22 @@ List<SingleChildWidget> appProviders({
     create: (context) => LocationRepository(
       service: context.read<LocationService>(),
       prefs: context.read<LocalPrefsService>(),
+    ),
+  ),
+  Provider<ReportRepository>(
+    create: (context) => ReportRepositoryFirestore(
+      service: context.read<ReportFirestoreService>(),
+      device: context.read<DeviceInfoService>(),
+      auth: context.read<AuthRepository>(),
+      pending: context.read<PendingWrites>(),
+      wake: context.read<ConnectionStatus>().backOnline,
+    ),
+  ),
+  Provider<FeedbackRepository>(
+    create: (context) => FeedbackRepositoryFirestore(
+      service: context.read<ReportFirestoreService>(),
+      auth: context.read<AuthRepository>(),
+      pending: context.read<PendingWrites>(),
     ),
   ),
   Provider<NotificationRepository>(
