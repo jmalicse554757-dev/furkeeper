@@ -190,4 +190,61 @@ void main() {
     expect(sharePdfFooter, contains('does not keep a copy'));
     expect(sharePdfFileName(now), 'furkeeper-records-2026-11-28.pdf');
   });
+  group("printable text (the PDF font can't print emoji or other scripts)", () {
+    Pet named(String name) => Pet(id: 'p1', name: name, species: Species.dog);
+
+    SharePdfContent forName(String name, {List<PetRecord> list = const []}) =>
+        buildSharePdfContent(
+          pet: named(name),
+          records: list,
+          ownerName: 'Ana',
+          now: now,
+        );
+
+    test('pet name: only emoji or another script → "Pet"', () {
+      expect(forName('🐶🐶').petName, 'Pet');
+      expect(forName('ポチ').petName, 'Pet');
+      expect(forName('ポチ').title, "Pet's health records");
+    });
+
+    test('pet name: emoji removed, letters kept; ñ unchanged', () {
+      expect(forName('Bantay 🐶').petName, 'Bantay');
+      expect(forName('ñandu').petName, 'ñandu');
+      expect(forName('Mimi 🐱 Jr').petName, 'Mimi Jr');
+      expect(forName('Café ❤️').petName, 'Café');
+    });
+
+    test('record title: "💉" on a vaccine → "Vaccine"; others by type', () {
+      final SharePdfContent c = forName(
+        'Kaido',
+        list: [
+          rec(
+            'v1',
+            RecordType.vaccine,
+            DateTime(2026, 3, 1),
+          ).copyWith(title: '💉'),
+          rec(
+            'd1',
+            RecordType.deworming,
+            DateTime(2026, 4, 1),
+          ).copyWith(title: '💊💊'),
+          rec(
+            'v2',
+            RecordType.vaccine,
+            DateTime(2026, 5, 1),
+          ).copyWith(title: '5-in-1 💉'),
+        ],
+      );
+      final List<String> titles = [
+        for (final s in c.sections) ...s.rows.map((r) => r.title),
+      ];
+      expect(titles, ['5-in-1', 'Vaccine', 'Deworming']);
+    });
+
+    test('printableText keeps punctuation the font has', () {
+      expect(printableText('Dr. Reyes – “Vet” … •'), 'Dr. Reyes – “Vet” … •');
+      expect(printableText('👨‍👩‍👧'), '');
+      expect(printableText('  a  \u{1F436}  b  '), 'a b');
+    });
+  });
 }

@@ -113,6 +113,36 @@ const String sharePdfFooter =
     'Records typed in by the owner in the FurKeeper app. Please check with '
     "the pet's vet booklet. FurKeeper does not keep a copy of this file.";
 
+/// Keeps only what the PDF font (Plus Jakarta Sans) can print: basic
+/// Latin, Latin-1 and Latin Extended-A (ñ, é…) and common punctuation
+/// (curly quotes, dashes, bullet, ellipsis). Emoji, joiners, variation
+/// selectors and other scripts are removed; spaces are tidied.
+/// "Bantay 🐶" → "Bantay", "ñandu" → "ñandu", "ポチ" → "".
+String printableText(String text) {
+  bool printable(int c) =>
+      (c >= 0x20 && c <= 0x7E) ||
+      (c >= 0xA0 && c <= 0x17F) ||
+      (c >= 0x2013 && c <= 0x2014) ||
+      (c >= 0x2018 && c <= 0x201D) ||
+      c == 0x2022 ||
+      c == 0x2026;
+  final String kept = String.fromCharCodes(text.runes.where(printable));
+  return kept.replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
+/// The pet name as printed: [printableText], or "Pet" when nothing is left.
+String printablePetName(String name) {
+  final String kept = printableText(name);
+  return kept.isEmpty ? 'Pet' : kept;
+}
+
+/// A record title as printed: [printableText], or the record type label
+/// ("Vaccine") when nothing is left.
+String printableRecordTitle(String title, RecordType type) {
+  final String kept = printableText(title);
+  return kept.isEmpty ? type.label : kept;
+}
+
 /// Which section a record type goes in.
 SharePdfPart sectionOf(RecordType type) => switch (type) {
   RecordType.vaccine => SharePdfPart.vaccines,
@@ -141,7 +171,7 @@ SharePdfRow _row(PetRecord r) {
     if ((r.notes ?? '').isNotEmpty) (label: 'Notes', value: r.notes!),
   ];
   return SharePdfRow(
-    title: r.title,
+    title: printableRecordTitle(r.title, r.type),
     given: '${weight ? 'Weighed' : 'Given'} ${shortDate(r.dateGiven)}',
     // A done record's next date was replaced by the new record (BR-14).
     nextDue: r.nextDue == null || r.isDone
@@ -209,9 +239,10 @@ SharePdfContent buildSharePdfContent({
   final String phone = (ownerPhone ?? '').trim();
   final bool showPhone =
       options.includes(SharePdfPart.ownerPhone) && phone.isNotEmpty;
+  final String name = printablePetName(pet.name);
   return SharePdfContent(
-    title: "${pet.name}'s health records",
-    petName: pet.name,
+    title: "$name's health records",
+    petName: name,
     generatedOn: 'Made with FurKeeper on ${shortDate(now)}',
     ownerLine: showPhone ? 'Owner: $ownerName · $phone' : 'Owner: $ownerName',
     petFacts: facts,
