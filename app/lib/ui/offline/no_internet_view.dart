@@ -45,7 +45,8 @@ class NoInternetView extends StatelessWidget {
       ),
       children: [
         const Center(
-          child: BuddyImage(height: 150, worried: true, brand: true),
+          // BR-27: hidden when the user chose "None" (BuddyScope).
+          child: BuddyImage(height: 150, worried: true),
         ),
         const SizedBox(height: AppSpacing.s24),
         Semantics(
