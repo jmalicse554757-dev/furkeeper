@@ -358,7 +358,126 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Everything else (reports, adminLog, ...) stays denied.
+    // ---------- M9 reports, feedback, daily counters (BR-31–33) ----------
+
+    // "yyyy-mm-dd" of request.time in Manila (UTC+8, no daylight saving),
+    // so the daily limits reset at local midnight. The app builds the same
+    // key (lib/utils/manila_day.dart).
+    function pad2(n) {
+      return n < 10 ? '0' + string(n) : string(n);
+    }
+
+    function manilaDay() {
+      let t = request.time + duration.value(8, 'h');
+      return string(t.year()) + '-' + pad2(t.month()) + '-' + pad2(t.day());
+    }
+
+    function counterPath() {
+      return /databases/$(db)/documents/counters/$(request.auth.uid + '_' + manilaDay());
+    }
+
+    // BR-32: `field` on today's counter goes up by exactly 1 in this same
+    // batch (the counter rules cap it at 5).
+    function counterBumped(field) {
+      let before = exists(counterPath()) ? get(counterPath()).data.get(field, 0) : 0;
+      return getAfter(counterPath()).data.get(field, 0) == before + 1;
+    }
+
+    // UTF-16 text: min..max units.
+    function textBetween(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+
+    // BR-33: app version, Android version and phone model only.
+    function validDeviceInfo(d) {
+      return d is map
+        && d.keys().hasOnly(['appVersion', 'androidVersion', 'model'])
+        && d.keys().hasAll(['appVersion', 'androidVersion', 'model'])
+        && textBetween(d.appVersion, 1, 20)
+        && textBetween(d.androidVersion, 1, 20)
+        && textBetween(d.model, 1, 60);
+    }
+
+    // Codex C1 shape exactly. ref and screenshotPath are admin/Phase 1.5
+    // only; status changes and history entries come from the admin script.
+    match /reports/{reportId} {
+      // Queries must filter uid == own uid.
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+
+      // BR-02: the user doc (and so its consent) must exist.
+      allow create: if signedIn()
+        && exists(userPath(request.auth.uid))
+        && request.resource.data.keys().hasOnly(['uid', 'category', 'text', 'device', 'status', 'history', 'createdAt'])
+        && request.resource.data.keys().hasAll(['uid', 'category', 'text', 'device', 'status', 'history', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.category in ['crash', 'reminders', 'wrong_data', 'clinic_info', 'login', 'other']
+        && textBetween(request.resource.data.text, 1, 1000)
+        && request.resource.data.text.trim().size() >= 1
+        && validDeviceInfo(request.resource.data.device)
+        && request.resource.data.status == 'new'
+        && request.resource.data.history == []
+        && request.resource.data.createdAt == request.time
+        && counterBumped('reports');
+
+      allow update, delete: if false;
+    }
+
+    // Send feedback (27). Write-only from the app.
+    match /feedback/{feedbackId} {
+      allow read: if false;
+
+      allow create: if signedIn()
+        && exists(userPath(request.auth.uid))
+        && request.resource.data.keys().hasOnly(['uid', 'rating', 'likes', 'text', 'canEmail', 'createdAt'])
+        && request.resource.data.keys().hasAll(['uid', 'rating', 'likes', 'text', 'canEmail', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.likes is list
+        && request.resource.data.likes.size() <= 5
+        && request.resource.data.likes.toSet().size() == request.resource.data.likes.size()
+        && request.resource.data.likes.toSet().hasOnly(['reminders', 'vet_map', 'buddies', 'share_pdf', 'clean_design'])
+        && textBetween(request.resource.data.text, 0, 500)
+        && request.resource.data.canEmail is bool
+        && request.resource.data.createdAt == request.time
+        && counterBumped('feedback');
+
+      allow update, delete: if false;
+    }
+
+    // BR-32 daily limits: counters/{uid}_{yyyy-mm-dd} (Manila day), only
+    // today's, owner only. Each write adds exactly 1 to one field; reports
+    // and feedback stop at 5. (M10 adds exports, at most 1, BR-35.)
+    function validCounter(d) {
+      return d.keys().hasOnly(['reports', 'feedback'])
+        && (!('reports' in d) || (d.reports is int && d.reports >= 1 && d.reports <= 5))
+        && (!('feedback' in d) || (d.feedback is int && d.feedback >= 1 && d.feedback <= 5));
+    }
+
+    function plusOne(field, before) {
+      return request.resource.data.diff(before).affectedKeys().hasOnly([field])
+        && request.resource.data[field] == before.get(field, 0) + 1;
+    }
+
+    match /counters/{counterId} {
+      allow read: if signedIn()
+        && counterId.matches('^' + request.auth.uid + '_[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+
+      allow create: if signedIn()
+        && counterId == request.auth.uid + '_' + manilaDay()
+        && validCounter(request.resource.data)
+        && (plusOne('reports', {}) || plusOne('feedback', {}));
+
+      allow update: if signedIn()
+        && counterId == request.auth.uid + '_' + manilaDay()
+        && validCounter(request.resource.data)
+        && (plusOne('reports', resource.data) || plusOne('feedback', resource.data));
+
+      // Old days are cleaned up by the admin scripts (Admin SDK).
+      allow delete: if false;
+    }
+
+    // Everything else (adminLog, ...) stays denied.
     // Later weeks open each path with its own rules and tests.
     match /{document=**} {
       allow read, write: if false;

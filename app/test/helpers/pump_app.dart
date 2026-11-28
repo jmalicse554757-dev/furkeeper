@@ -22,6 +22,9 @@ import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository_fake.dart';
 import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
 import 'package:furkeeper/data/repositories/reminder/reminder_repository_fake.dart';
+import 'package:furkeeper/data/repositories/feedback/feedback_repository.dart';
+import 'package:furkeeper/data/repositories/report/report_repository.dart';
+import 'package:furkeeper/data/services/device_info_service.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
@@ -39,6 +42,8 @@ import 'fake_connectivity.dart';
 import 'fake_local_prefs.dart';
 import 'fake_location_service.dart';
 import 'fake_pet_photo_service.dart';
+import 'fake_report_repositories.dart';
+import 'fake_report_service.dart';
 import 'fake_session.dart';
 
 /// Pumps the whole app with fakes (no Firebase, no prefs plugin, no
@@ -66,6 +71,9 @@ Future<GoRouter> pumpApp(
   PendingWrites? pendingWrites,
   PetPhotoService? petPhotoService,
   PetDeleteQueue? petDeleteQueue,
+  ReportRepository? reportRepository,
+  FeedbackRepository? feedbackRepository,
+  DeviceInfoService? deviceInfoService,
   bool settle = true,
 }) async {
   final SignUpDraft draft = signUpDraft ?? SignUpDraft();
@@ -132,6 +140,16 @@ Future<GoRouter> pumpApp(
         ),
         Provider<PetPhotoService>.value(
           value: petPhotoService ?? FakePetPhotoService([]),
+        ),
+        // M9: Report a problem (12), My reports (26), Send feedback (27).
+        Provider<ReportRepository>.value(
+          value: reportRepository ?? FakeReportRepository(),
+        ),
+        Provider<FeedbackRepository>.value(
+          value: feedbackRepository ?? FakeFeedbackRepository(),
+        ),
+        Provider<DeviceInfoService>.value(
+          value: deviceInfoService ?? FakeDeviceInfoService(),
         ),
         Provider<UserRepository>.value(value: users),
         Provider<AuthRepository>.value(value: auth),
