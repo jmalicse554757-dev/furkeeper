@@ -66,13 +66,14 @@ void main() {
       expect(draft.hasDraft, isFalse);
     });
 
-    test('Google clears the draft; cancel shows no error', () async {
+    test('Google keeps the draft when cancelled; shows no error', () async {
       draft.set(name: 'Ana', email: 'ana@example.com', password: 'secret123');
       final SignUpViewModel vm = make();
 
       await vm.google.execute(); // no googleAccount = cancel
 
-      expect(draft.hasDraft, isFalse);
+      expect(draft.hasDraft, isTrue);
+      expect(draft.email, 'ana@example.com');
       expect(vm.googleError, isNull);
     });
 
