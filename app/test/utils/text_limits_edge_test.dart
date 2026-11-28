@@ -110,12 +110,14 @@ void main() {
       }
     });
 
-    test('a flag left with 3 units of room is dropped whole (3 units unused)',
-        () {
-      // 4 units need a 4-unit gap: 3 free units keep the flag out entirely.
-      expect(fitUtf16('${'a' * 7}🇵🇭', 10), 'a' * 7);
-      expect(fitUtf16('${'a' * 6}🇵🇭', 10), '${'a' * 6}🇵🇭');
-    });
+    test(
+      'a flag left with 3 units of room is dropped whole (3 units unused)',
+      () {
+        // 4 units need a 4-unit gap: 3 free units keep the flag out entirely.
+        expect(fitUtf16('${'a' * 7}🇵🇭', 10), 'a' * 7);
+        expect(fitUtf16('${'a' * 6}🇵🇭', 10), '${'a' * 6}🇵🇭');
+      },
+    );
 
     test('the cut never lands inside a surrogate pair', () {
       // 3 + 2 units: a 4-unit limit cannot hold the emoji.
@@ -166,8 +168,9 @@ void main() {
 
   group('Utf16LengthLimitingFormatter: cursor and selection', () {
     const int limit = 10;
-    const Utf16LengthLimitingFormatter formatter =
-        Utf16LengthLimitingFormatter(limit);
+    const Utf16LengthLimitingFormatter formatter = Utf16LengthLimitingFormatter(
+      limit,
+    );
 
     TextEditingValue value(String text, {int? cursor}) => TextEditingValue(
       text: text,
@@ -178,8 +181,11 @@ void main() {
       expect(result.text.length, lessThanOrEqualTo(limit), reason: reason);
       _expectNoSplit(result.text, limit, reason);
       expect(result.selection.isCollapsed, isTrue, reason: reason);
-      expect(result.selection.extentOffset, inInclusiveRange(0, result.text.length),
-          reason: reason);
+      expect(
+        result.selection.extentOffset,
+        inInclusiveRange(0, result.text.length),
+        reason: reason,
+      );
     }
 
     test('the character that reaches the limit exactly is let through', () {
@@ -192,16 +198,18 @@ void main() {
       expect(result, value('a' * limit));
     });
 
-    test('a 2-unit emoji with 1 unit of room is dropped and the cursor clamped',
-        () {
-      final TextEditingValue result = formatter.formatEditUpdate(
-        value('a' * 9),
-        value('${'a' * 9}😀'), // 11 units, cursor after the emoji.
-      );
-      expect(result.text, 'a' * 9);
-      expect(result.selection.extentOffset, 9);
-      expectSane(result, 'emoji with 1 unit of room');
-    });
+    test(
+      'a 2-unit emoji with 1 unit of room is dropped and the cursor clamped',
+      () {
+        final TextEditingValue result = formatter.formatEditUpdate(
+          value('a' * 9),
+          value('${'a' * 9}😀'), // 11 units, cursor after the emoji.
+        );
+        expect(result.text, 'a' * 9);
+        expect(result.selection.extentOffset, 9);
+        expectSane(result, 'emoji with 1 unit of room');
+      },
+    );
 
     test('a cursor past the cut is clamped to the text end', () {
       // The editing framework can report a cursor past the limit; it must
@@ -226,36 +234,109 @@ void main() {
       expectSane(result, 'mixed paste');
     });
 
-    test('pasting in the middle keeps the text on both sides of the cursor',
-        () {
-      // The user's own text, before and after the cursor, is always kept;
-      // only the pasted part is trimmed, at whole characters.
+    test(
+      'pasting in the middle keeps the text on both sides of the cursor',
+      () {
+        // The user's own text, before and after the cursor, is always kept;
+        // only the pasted part is trimmed, at whole characters.
+        final TextEditingValue result = formatter.formatEditUpdate(
+          value('abc', cursor: 1),
+          value('a${'🐶' * 6}bc'), // 1 + 12 + 2 = 15 units.
+        );
+        // 3 units are taken by 'a' and 'bc', so 7 are left for the paste:
+        // 3 emoji (6 units), with the cursor after the kept paste.
+        expect(result.text, 'a${'🐶' * 3}bc');
+        expect(result.text.length, 9);
+        expect(result.selection.extentOffset, 7);
+        expectSane(result, 'paste in the middle');
+      },
+    );
+
+    test('no usable old selection: falls back to the common start and end', () {
+      final TextEditingValue result = formatter.formatEditUpdate(
+        const TextEditingValue(text: 'abc'), // selection invalid (-1).
+        value('a${'x' * 20}bc'),
+      );
+      expect(result.text, 'a${'x' * 7}bc');
+      expect(result.selection.extentOffset, 8);
+      expectSane(result, 'fallback diff');
+    });
+
+    test('a long paste in the middle never drops the text after it', () {
+      // "a|bc" + a long paste: "bc" was lost before the fix.
       final TextEditingValue result = formatter.formatEditUpdate(
         value('abc', cursor: 1),
-        value('a${'🐶' * 6}bc'), // 1 + 12 + 2 = 15 units.
+        value('a${'x' * 20}bc', cursor: 21),
       );
-      // 3 units are taken by 'a' and 'bc', so 7 are left for the paste:
-      // 3 emoji (6 units), with the cursor after the kept paste.
-      expect(result.text, 'a${'🐶' * 3}bc');
-      expect(result.text.length, 9);
-      expect(result.selection.extentOffset, 7);
-      expectSane(result, 'paste in the middle');
-    }, skip: 'Known bug: paste in the middle drops trailing text; fix queued for '
-        'Claude Code (dev chat, Nov 28)');
-
-    test('replacing a selection stays inside the limit, cursor valid', () {
-      final TextEditingValue old = TextEditingValue(
-        text: 'aaaabbbbcc',
-        selection: const TextSelection(baseOffset: 4, extentOffset: 8),
-      );
-      final TextEditingValue result = formatter.formatEditUpdate(
-        old,
-        value('aaaa${'🇵🇭' * 2}cc'), // 4 + 8 + 2 = 14 units.
-      );
-      expect(result.text, 'aaaa🇵🇭'); // 4 + 4 = 8.
+      expect(result.text, 'a${'x' * 7}bc');
       expect(result.selection.extentOffset, 8);
-      expectSane(result, 'replace a selection');
+      expectSane(result, 'long ASCII paste in the middle');
     });
+
+    test('a paste at the start keeps all the old text after it', () {
+      final TextEditingValue result = formatter.formatEditUpdate(
+        value('hello', cursor: 0),
+        value('${'😀' * 5}hello', cursor: 10), // 10 + 5 = 15 units.
+      );
+      expect(result.text, '😀😀hello'); // 4 + 5 = 9: a 3rd emoji needs 11.
+      expect(result.selection.extentOffset, 4);
+      expectSane(result, 'paste at the start');
+    });
+
+    test(
+      'repeated letters next to the cursor: old text kept, cursor right',
+      () {
+        // Old "aab", cursor after the first a; the paste is more a's, so the
+        // old and new text look alike around the cursor.
+        final TextEditingValue result = formatter.formatEditUpdate(
+          value('aab', cursor: 1),
+          value('a${'a' * 20}ab', cursor: 21),
+        );
+        expect(result.text, '${'a' * 9}b');
+        expect(result.selection.extentOffset, 8);
+        expectSane(result, 'repeated letters');
+      },
+    );
+
+    test('old text already over the limit (set in code) is cut at the end', () {
+      final TextEditingValue result = formatter.formatEditUpdate(
+        value('a' * 12, cursor: 12),
+        value('${'a' * 12}b', cursor: 13),
+      );
+      // Full + typing: ignored, like Flutter's own limiter.
+      expect(result.text, 'a' * 12);
+      // Pasting over one selected letter: the kept old text alone is over
+      // the limit, so the end is cut (the only case that cuts old text).
+      final TextEditingValue replaced = formatter.formatEditUpdate(
+        TextEditingValue(
+          text: 'a' * 12,
+          selection: const TextSelection(baseOffset: 0, extentOffset: 1),
+        ),
+        value('xy${'a' * 11}', cursor: 2),
+      );
+      expect(replaced.text, 'xy${'a' * 8}');
+      expect(replaced.selection.extentOffset, 2);
+      expectSane(replaced, 'over-limit old text');
+    });
+
+    test(
+      'replacing a selection trims only the paste, old text after it kept',
+      () {
+        final TextEditingValue old = TextEditingValue(
+          text: 'aaaabbbbcc',
+          selection: const TextSelection(baseOffset: 4, extentOffset: 8),
+        );
+        final TextEditingValue result = formatter.formatEditUpdate(
+          old,
+          value('aaaa${'🇵🇭' * 2}cc', cursor: 12), // 4 + 8 + 2 = 14 units.
+        );
+        // 'bbbb' was selected, so it goes; 'aaaa' and 'cc' stay; 4 units of
+        // room hold one flag.
+        expect(result.text, 'aaaa🇵🇭cc'); // 4 + 4 + 2 = 10.
+        expect(result.selection.extentOffset, 8);
+        expectSane(result, 'replace a selection');
+      },
+    );
 
     test('a replacement that fits is left as typed', () {
       final TextEditingValue old = TextEditingValue(
