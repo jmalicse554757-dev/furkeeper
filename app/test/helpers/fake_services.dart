@@ -188,7 +188,9 @@ class RecordedWrite {
     this.userUpdate,
   });
 
-  final String kind; // 'create', 'acceptPolicy' or 'update'
+  /// 'create', 'acceptPolicy', 'update', 'consentChange', 'requestDeletion'
+  /// or 'cancelDeletion'.
+  final String kind;
   final String uid;
   final String version;
   final Map<String, Object?> consent;
@@ -304,8 +306,15 @@ class FakeUserFirestoreService implements UserFirestoreService {
     _emitServer(uid);
   }
 
+  /// Fields removed by the last [updateUser] (M10).
+  Set<String> lastRemoved = const {};
+
   @override
-  Future<void> updateUser(String uid, Map<String, Object?> fields) async {
+  Future<void> updateUser(
+    String uid,
+    Map<String, Object?> fields, {
+    Set<String> remove = const {},
+  }) async {
     writes.add(
       RecordedWrite(
         kind: 'update',
@@ -315,9 +324,19 @@ class FakeUserFirestoreService implements UserFirestoreService {
         userUpdate: fields,
       ),
     );
+    lastRemoved = remove;
     _maybeFail();
     await _maybeHang();
     final Map<String, Object?> user = {...?users[uid]};
+    _apply(user, fields);
+    for (final String key in remove) {
+      user.remove(key);
+    }
+    users[uid] = user;
+    _emitServer(uid);
+  }
+
+  static void _apply(Map<String, Object?> user, Map<String, Object?> fields) {
     fields.forEach((String path, Object? value) {
       final List<String> parts = path.split('.');
       if (parts.length == 2) {
@@ -330,7 +349,72 @@ class FakeUserFirestoreService implements UserFirestoreService {
         user[path] = value;
       }
     });
+  }
+
+  /// M10 (BR-34): `users/{uid}/consentChanges`, oldest first.
+  final Map<String, List<Map<String, Object?>>> consentChanges = {};
+
+  @override
+  Future<void> setOptionalConsent({
+    required String uid,
+    required String key,
+    required bool value,
+  }) async {
+    writes.add(
+      RecordedWrite(
+        kind: 'consentChange',
+        uid: uid,
+        version: '',
+        consent: {'key': key, 'value': value},
+        userUpdate: {'settings.$key': value},
+      ),
+    );
+    _maybeFail();
+    await _maybeHang();
+    final Map<String, Object?> user = {...?users[uid]};
+    _apply(user, {'settings.$key': value});
+    users[uid] = user;
+    consentChanges.putIfAbsent(uid, () => []).add({
+      'key': key,
+      'value': value,
+      'at': DateTime.now(),
+    });
+    _emitServer(uid);
+  }
+
+  /// M10: true makes [setDeletionRequested] (request) fail as offline, like
+  /// a Firestore transaction with no connection.
+  bool offlineTransactions = false;
+
+  @override
+  Future<void> setDeletionRequested(
+    String uid, {
+    required bool requested,
+  }) async {
+    writes.add(
+      RecordedWrite(
+        kind: requested ? 'requestDeletion' : 'cancelDeletion',
+        uid: uid,
+        version: '',
+        consent: const {},
+      ),
+    );
+    if (requested && offlineTransactions) {
+      throw const ServiceException(ServiceSource.firestore, 'unavailable');
+    }
+    _maybeFail();
+    await _maybeHang();
+    final Map<String, Object?> user = {...?users[uid]};
+    if (requested) {
+      user['deletionRequestedAt'] = DateTime.now();
+    } else {
+      user.remove('deletionRequestedAt');
+    }
     users[uid] = user;
     _emitServer(uid);
   }
+
+  @override
+  Future<DateTime?> consentAcceptedAt(String uid, String version) async =>
+      consents[uid]?[version]?['acceptedAt'] as DateTime?;
 }

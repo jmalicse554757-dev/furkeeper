@@ -13,7 +13,9 @@ import 'package:furkeeper/data/services/user_firestore_service.dart';
 import 'package:furkeeper/utils/streams.dart';
 import 'package:furkeeper/utils/buddy_mood.dart';
 import 'package:furkeeper/utils/deadline.dart';
+import 'package:furkeeper/utils/profile_fields.dart';
 import 'package:furkeeper/utils/result.dart';
+import 'package:furkeeper/utils/text_limits.dart';
 
 class UserRepositoryFirestore implements UserRepository {
   UserRepositoryFirestore({
@@ -143,9 +145,23 @@ class UserRepositoryFirestore implements UserRepository {
     });
   }
 
-  /// How long [setBuddy] waits for the server before trusting the queue
-  /// (5 s; tests may change it).
+  /// How long [setBuddy] and the other settings/profile writes wait for the
+  /// server before trusting the queue (5 s; tests may change it).
   final Duration buddyWait;
+
+  /// A small write that's fine to queue offline: waits [buddyWait] for the
+  /// server, then trusts the queue (the cache already shows it).
+  Future<Result<void>> _queued(Future<void> write) async {
+    try {
+      await write.timeout(buddyWait);
+      return const Result.ok(null);
+    } on TimeoutException {
+      write.ignore();
+      return const Result.ok(null);
+    } on ServiceException catch (error) {
+      return Result.error(authExceptionFor(error));
+    }
+  }
 
   @override
   Future<Result<void>> setBuddy({
@@ -155,18 +171,116 @@ class UserRepositoryFirestore implements UserRepository {
     if (buddy != BuddyChoice.mochi && buddy != BuddyChoice.none) {
       return const Result.error(AuthException(AuthError.unknown));
     }
-    final Future<void> write = _service.updateUser(uid, {
-      '${UserFields.settings}.buddy': buddy,
-    });
-    try {
-      await write.timeout(buddyWait);
-      return const Result.ok(null);
-    } on TimeoutException {
-      // Offline: Firestore keeps it queued and the cache already shows it.
-      write.ignore();
-      return const Result.ok(null);
-    } on ServiceException catch (error) {
-      return Result.error(authExceptionFor(error));
-    }
+    // Offline: Firestore keeps it queued and the cache already shows it.
+    return _queued(
+      _service.updateUser(uid, {'${UserFields.settings}.buddy': buddy}),
+    );
   }
+
+  @override
+  Future<Result<void>> updateProfile({
+    required String uid,
+    required String name,
+    String? phone,
+    String? city,
+  }) {
+    final String fittedName = fitUtf16(
+      name.trim(),
+      maxProfileNameLength,
+    ).trim();
+    final String? fittedPhone = normalizedPhone(phone);
+    if (fittedName.isEmpty ||
+        (fittedPhone != null && !phonePattern.hasMatch(fittedPhone))) {
+      return Future.value(
+        const Result.error(AuthException(AuthError.invalidProfile)),
+      );
+    }
+    final String? fittedCity = normalizedCity(city);
+    return _queued(
+      _service.updateUser(
+        uid,
+        {
+          UserFields.name: fittedName,
+          UserFields.phone: ?fittedPhone,
+          UserFields.city: ?fittedCity,
+        },
+        remove: {
+          if (fittedPhone == null) UserFields.phone,
+          if (fittedCity == null) UserFields.city,
+        },
+      ),
+    );
+  }
+
+  @override
+  Future<Result<void>> setReminderTimes({
+    required String uid,
+    String? remindAt,
+    String? quietFrom,
+    String? quietTo,
+  }) {
+    final Map<String, String> times = {
+      SettingsFields.remindAt: ?remindAt,
+      SettingsFields.quietFrom: ?quietFrom,
+      SettingsFields.quietTo: ?quietTo,
+    };
+    if (times.values.any((String t) => !settingsTimePattern.hasMatch(t))) {
+      return Future.value(
+        const Result.error(AuthException(AuthError.invalidProfile)),
+      );
+    }
+    if (times.isEmpty) return Future.value(const Result.ok(null));
+    return _queued(
+      _service.updateUser(uid, {
+        for (final MapEntry<String, String> e in times.entries)
+          '${UserFields.settings}.${e.key}': e.value,
+      }),
+    );
+  }
+
+  @override
+  Future<Result<void>> setOptionalConsent({
+    required String uid,
+    required OptionalConsent consent,
+    required bool value,
+  }) => _queued(
+    _service.setOptionalConsent(uid: uid, key: consent.wire, value: value),
+  );
+
+  @override
+  Future<Result<void>> requestDeletion(String uid) => timedAccountAction(
+    'requestDeletion',
+    actionLimit,
+    (Deadline deadline) async {
+      try {
+        await deadline.run(_service.setDeletionRequested(uid, requested: true));
+        return const Result.ok(null);
+      } on ServiceException catch (error) {
+        return Result.error(
+          AuthException(switch (error.code) {
+            'unavailable' => AuthError.needsOnline,
+            // Rules: the sign-in is older than 5 minutes.
+            'permission-denied' => AuthError.needsRecentLogin,
+            _ => AuthError.unknown,
+          }),
+        );
+      }
+    },
+  );
+
+  @override
+  Future<Result<void>> cancelDeletion(String uid) =>
+      _queued(_service.setDeletionRequested(uid, requested: false));
+
+  @override
+  Future<Result<void>> syncEmail({
+    required String uid,
+    required String email,
+  }) => _queued(_service.updateUser(uid, {UserFields.email: email}));
+
+  @override
+  Future<DateTime?> consentAcceptedAt({
+    required String uid,
+    required String version,
+  }) => _service.consentAcceptedAt(uid, version);
 }

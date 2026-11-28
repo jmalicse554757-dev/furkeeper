@@ -103,5 +103,32 @@ UserProfile profileFromMap(Map<String, Object?> data) {
       final num n => n.toInt(),
       _ => 0,
     },
+    phone: _optionalText(data[UserFields.phone]),
+    city: _optionalText(data[UserFields.city]),
+    deletionRequestedAt: switch (data[UserFields.deletionRequestedAt]) {
+      final DateTime at => at,
+      _ => null,
+    },
   );
+}
+
+String? _optionalText(Object? value) =>
+    value is String && value.isNotEmpty ? value : null;
+
+/// BR-34 optional consents with a switch on Privacy and your data (28).
+/// Required consents have no switch (only Delete account removes them).
+enum OptionalConsent {
+  crash(SettingsFields.crash),
+  tips(SettingsFields.tips);
+
+  const OptionalConsent(this.wire);
+
+  /// The settings key and the consentChanges `key` value.
+  final String wire;
+}
+
+abstract final class ConsentChangeFields {
+  static const String key = 'key';
+  static const String value = 'value';
+  static const String at = 'at'; // added by the service
 }
