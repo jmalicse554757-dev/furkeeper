@@ -72,13 +72,20 @@ service cloud.firestore {
     // Checks the whole doc as it will be after the write.
     // No role, admin, verified or other fields from the client, ever (15.5).
     function validUser(uid, d) {
-      return d.keys().hasOnly(['name', 'email', 'createdAt', 'policyVersion', 'settings', 'petCount', 'lastPetId'])
+      return d.keys().hasOnly(['name', 'email', 'createdAt', 'policyVersion', 'settings', 'petCount', 'lastPetId',
+                               'phone', 'city', 'deletionRequestedAt'])
         && d.keys().hasAll(['name', 'email', 'createdAt', 'policyVersion'])
         && d.name is string && d.name.size() >= 1 && d.name.size() <= 50
         && d.email is string
         && d.createdAt is timestamp
         && d.policyVersion is string
         && (!('settings' in d) || validSettings(d.settings))
+        // M10 Edit profile (MP 11): phone hidden on PDFs by default (BR-25);
+        // city comes from the app's bundled places list (not checked here).
+        && (!('phone' in d) || (d.phone is string && d.phone.matches('^[0-9+() -]{1,20}$')))
+        && (!('city' in d) || (d.city is string && d.city.size() >= 1 && d.city.size() <= 60))
+        // BR-36: set only by the delete-request update kind below.
+        && (!('deletionRequestedAt' in d) || d.deletionRequestedAt is timestamp)
         // BR-07: pet counter; changed only by petCountChangeOk.
         && (!('petCount' in d) || (d.petCount is int && d.petCount >= 0 && d.petCount <= 20))
         && (!('lastPetId' in d) || isPetId(d.lastPetId))
@@ -98,27 +105,51 @@ service cloud.firestore {
         || (after == before - 1 && after >= 0 && exists(pet) && !existsAfter(pet));
     }
 
+    // 15.4 #4: signed in (or re-logged in) within the last 5 minutes.
+    // auth_time is in seconds; compare in milliseconds (no int division).
+    function recentSignIn() {
+      return signedIn()
+        && request.auth.token.auth_time is int
+        && request.time.toMillis() - request.auth.token.auth_time * 1000 <= 300000;
+    }
+
+    // BR-36 delete request: set to the server time after a recent sign-in,
+    // or cleared (field removed) when the user signs in during the grace period.
+    function deletionChangeOk() {
+      return ('deletionRequestedAt' in request.resource.data)
+        ? request.resource.data.deletionRequestedAt == request.time && recentSignIn()
+        : true;
+    }
+
     match /users/{uid} {
       allow read: if isOwner(uid);
 
       // BR-02: user doc only together with its consent.
-      // A new user has no pets, so no petCount or lastPetId (missing = 0).
+      // A new user has no pets, so no petCount or lastPetId (missing = 0),
+      // and no delete request.
       allow create: if isOwner(uid)
         && validUser(uid, request.resource.data)
-        && !request.resource.data.keys().hasAny(['petCount', 'lastPetId'])
+        && !request.resource.data.keys().hasAny(['petCount', 'lastPetId', 'deletionRequestedAt'])
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.createdAt == request.time;
 
-      // Two kinds of update, never mixed; email and createdAt are always locked.
-      // 1. Profile: name, policyVersion, settings.
+      // Four kinds of update, never mixed; createdAt is always locked.
+      // 1. Profile: name, policyVersion, settings, phone, city.
       //    BR-05: a new policyVersion needs its consent doc (checked in validUser).
       // 2. Pet counter: petCount + lastPetId, bound to a pet create/delete (BR-07).
+      // 3. Delete request (BR-36): deletionRequestedAt only, set or cleared.
+      // 4. Email: only to the sign-in token's email (after verifyBeforeUpdateEmail).
       allow update: if isOwner(uid)
         && validUser(uid, request.resource.data)
         && (
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'policyVersion', 'settings'])
+          request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['name', 'policyVersion', 'settings', 'phone', 'city'])
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['petCount', 'lastPetId'])
               && petCountChangeOk(uid))
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deletionRequestedAt'])
+              && deletionChangeOk())
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email'])
+              && request.resource.data.email == request.auth.token.email)
         );
 
       // BR-36: deletion = 30-day grace + admin script, never from the client.
@@ -143,8 +174,30 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
+      // ---------- users/{uid}/consentChanges/{changeId} ----------
+      // BR-34: append-only log of the optional switches (Privacy and your
+      // data, 28). Written in the same batch as the settings change, and
+      // must match the setting as it is after that batch.
+      match /consentChanges/{changeId} {
+        allow read: if isOwner(uid);
+
+        allow create: if isOwner(uid)
+          && exists(userPath(uid))
+          && request.resource.data.keys().hasOnly(['key', 'value', 'at'])
+          && request.resource.data.keys().hasAll(['key', 'value', 'at'])
+          && request.resource.data.key in ['crash', 'tips']
+          && request.resource.data.value is bool
+          && request.resource.data.at == request.time
+          && getAfter(userPath(uid)).data.get('settings', {}).get(request.resource.data.key, null)
+              == request.resource.data.value;
+
+        allow update, delete: if false;
+      }
+
       // ---------- users/{uid}/devices/{deviceId} ----------
-      // BR-06: one doc per signed-in device; revoked = signed out by a newer device.
+      // BR-06: one doc per signed-in device; revoked = signed out by a newer
+      // device or by "Sign out of all devices". Phase 1 is enforced by the
+      // app; Phase 1.5 adds token revocation in a Function.
       function validDevice(d) {
         return d.keys().hasOnly(['model', 'appVersion', 'signedInAt', 'lastSeenAt', 'revoked'])
           && d.keys().hasAll(['model', 'appVersion', 'signedInAt', 'lastSeenAt', 'revoked'])
@@ -155,17 +208,39 @@ service cloud.firestore {
           && d.revoked is bool;
       }
 
+      // A fresh sign-in on that phone: both times are now, not revoked.
+      function freshSignIn(d) {
+        return d.signedInAt == request.time
+          && d.lastSeenAt == request.time
+          && d.revoked == false;
+      }
+
       match /devices/{deviceId} {
         allow read, delete: if isOwner(uid);
 
         // BR-02: device model is personal data (16.1), so no device doc
         // until the user doc (and so its consent) exists.
+        // Ids are 20 random letters/digits made on the phone.
         allow create: if isOwner(uid)
+          && deviceId.matches('^[A-Za-z0-9]{20}$')
           && exists(/databases/$(db)/documents/users/$(uid))
-          && validDevice(request.resource.data);
+          && validDevice(request.resource.data)
+          && freshSignIn(request.resource.data);
 
+        // Three kinds, never mixed:
+        // 1. This phone checks in: lastSeenAt (now) + model/appVersion.
+        // 2. Revoke (this or another device): revoked true only.
+        // 3. A new sign-in on that phone (un-revokes it).
         allow update: if isOwner(uid)
-          && validDevice(request.resource.data);
+          && validDevice(request.resource.data)
+          && (
+            (request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['lastSeenAt', 'model', 'appVersion'])
+              && request.resource.data.lastSeenAt == request.time)
+            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revoked'])
+              && request.resource.data.revoked == true)
+            || freshSignIn(request.resource.data)
+          );
       }
 
       // ---------- users/{uid}/pets/{petId} ----------
@@ -445,13 +520,24 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // BR-32 daily limits: counters/{uid}_{yyyy-mm-dd} (Manila day), only
-    // today's, owner only. Each write adds exactly 1 to one field; reports
-    // and feedback stop at 5. (M10 adds exports, at most 1, BR-35.)
+    // BR-32 / BR-35 daily limits: counters/{uid}_{yyyy-mm-dd} (Manila day),
+    // only today's, owner only. Each write adds exactly 1 to one field;
+    // reports and feedback stop at 5, exports at 1.
     function validCounter(d) {
-      return d.keys().hasOnly(['reports', 'feedback'])
+      return d.keys().hasOnly(['reports', 'feedback', 'exports'])
         && (!('reports' in d) || (d.reports is int && d.reports >= 1 && d.reports <= 5))
-        && (!('feedback' in d) || (d.feedback is int && d.feedback >= 1 && d.feedback <= 5));
+        && (!('feedback' in d) || (d.feedback is int && d.feedback >= 1 && d.feedback <= 5))
+        // BR-35: Download my data once a day.
+        && (!('exports' in d) || d.exports == 1);
+    }
+
+    // BR-35 + BR-04 + 15.4 #4: an export needs a verified email and a sign-in
+    // in the last 5 minutes (the file itself is built on the phone).
+    function exportOk(before) {
+      return plusOne('exports', before)
+        && emailVerified()
+        && recentSignIn()
+        && exists(userPath(request.auth.uid));
     }
 
     function plusOne(field, before) {
@@ -466,12 +552,13 @@ service cloud.firestore {
       allow create: if signedIn()
         && counterId == request.auth.uid + '_' + manilaDay()
         && validCounter(request.resource.data)
-        && (plusOne('reports', {}) || plusOne('feedback', {}));
+        && (plusOne('reports', {}) || plusOne('feedback', {}) || exportOk({}));
 
       allow update: if signedIn()
         && counterId == request.auth.uid + '_' + manilaDay()
         && validCounter(request.resource.data)
-        && (plusOne('reports', resource.data) || plusOne('feedback', resource.data));
+        && (plusOne('reports', resource.data) || plusOne('feedback', resource.data)
+            || exportOk(resource.data));
 
       // Old days are cleaned up by the admin scripts (Admin SDK).
       allow delete: if false;

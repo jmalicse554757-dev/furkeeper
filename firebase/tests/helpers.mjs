@@ -43,6 +43,17 @@ export function dbAs(env, user, extraClaims = {}) {
     .firestore();
 }
 
+/** Token claims for a sign-in `secondsAgo` seconds ago (15.4 #4 re-login checks). */
+export function signedInAgo(secondsAgo) {
+  return { auth_time: Math.floor(Date.now() / 1000) - secondsAgo };
+}
+
+/** Signed in just now (well inside the 5-minute window). */
+export const RECENT = signedInAgo(5);
+
+/** Signed in 10 minutes ago (outside the 5-minute window). */
+export const STALE = signedInAgo(600);
+
 export function dbSignedOut(env) {
   return env.unauthenticatedContext().firestore();
 }
