@@ -192,4 +192,70 @@ void main() {
     expect(both.hasPassword, isTrue);
     expect(password.googleOnly, isFalse);
   });
+
+  group('beforeSignIn (15.7: clear the cache a sign-out asked for)', () {
+    late List<String> order;
+
+    AuthRepositoryFirebase withHook({bool throws = false}) =>
+        AuthRepositoryFirebase(
+          auth: authService,
+          google: google,
+          users: UserRepositoryFake(),
+          beforeSignIn: () async {
+            order.add('beforeSignIn');
+            if (throws) throw StateError('cache busy');
+          },
+        );
+
+    setUp(() async {
+      order = [];
+      await authService.signOut();
+    });
+
+    test('runs before Log in', () async {
+      final AuthRepositoryFirebase repo = withHook();
+      await repo.signInWithEmail(
+        email: 'ana@example.com',
+        password: 'secret123',
+      );
+      expect(order, ['beforeSignIn']);
+      expect(authService.calls.last, 'signIn');
+    });
+
+    test('runs before Google sign-in, after the picker', () async {
+      authService.googleUsers['tok'] = const AppUser(uid: 'g1');
+      google.nextIdToken = 'tok';
+      final AuthRepositoryFirebase repo = withHook();
+      await repo.signInWithGoogle();
+      expect(order, ['beforeSignIn']);
+      // Picker closed: no clean-up needed, nothing runs.
+      google.nextIdToken = null;
+      order.clear();
+      await repo.signInWithGoogle();
+      expect(order, isEmpty);
+    });
+
+    test('runs before Sign up', () async {
+      final AuthRepositoryFirebase repo = withHook();
+      await repo.signUpWithEmail(
+        name: 'Bea',
+        email: 'bea@example.com',
+        password: 'secret123',
+        terms: true,
+        dataProcessing: true,
+      );
+      expect(order.first, 'beforeSignIn');
+    });
+
+    test('a failing hook never blocks the sign-in', () async {
+      final AuthRepositoryFirebase repo = withHook(throws: true);
+      expect(
+        await repo.signInWithEmail(
+          email: 'ana@example.com',
+          password: 'secret123',
+        ),
+        isA<Ok<void>>(),
+      );
+    });
+  });
 }

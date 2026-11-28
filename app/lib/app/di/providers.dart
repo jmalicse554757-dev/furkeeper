@@ -49,6 +49,7 @@ import 'package:furkeeper/data/services/device_firestore_service.dart';
 import 'package:furkeeper/data/services/device_info_service.dart';
 import 'package:furkeeper/data/services/export_firestore_service.dart';
 import 'package:furkeeper/data/services/file_share_service.dart';
+import 'package:furkeeper/data/services/firestore_cache_cleaner.dart';
 import 'package:furkeeper/data/services/user_firestore_service.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
@@ -146,6 +147,11 @@ List<SingleChildWidget> appProviders({
       auth: context.read<AuthService>(),
       google: context.read<GoogleSignInService>(),
       users: context.read<UserRepository>(),
+      // 15.7: clear the cache a sign-out asked for, before signing in.
+      beforeSignIn: () => clearFirestoreCacheBeforeSignIn(
+        prefs: context.read<LocalPrefsService>(),
+        terminateAndClear: terminateAndClearFirestore,
+      ),
     ),
   ),
   // M11: changes waiting to sync and sync errors (BR-38); before the

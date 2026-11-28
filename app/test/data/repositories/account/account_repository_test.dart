@@ -225,6 +225,53 @@ void main() {
       expect(prefs.values[clearFirestoreCacheKey], isTrue);
     });
 
+    test('before the next sign-in: terminate + clear, flag removed', () async {
+      final List<String> steps = [];
+      prefs.values[clearFirestoreCacheKey] = true;
+      await clearFirestoreCacheBeforeSignIn(
+        prefs: prefs,
+        terminateAndClear: () async => steps.add('terminate+clear'),
+      );
+      expect(steps, ['terminate+clear']);
+      expect(prefs.values.containsKey(clearFirestoreCacheKey), isFalse);
+      // Cleared already: the next start does nothing.
+      int startClears = 0;
+      await clearFirestoreCacheIfAsked(
+        prefs: prefs,
+        clearPersistence: () async => startClears++,
+      );
+      expect(startClears, 0);
+    });
+
+    test(
+      'a failed clear before sign-in leaves it for the next start',
+      () async {
+        prefs.values[clearFirestoreCacheKey] = true;
+        await clearFirestoreCacheBeforeSignIn(
+          prefs: prefs,
+          terminateAndClear: () async => throw StateError('still running'),
+        );
+        int startClears = 0;
+        await clearFirestoreCacheIfAsked(
+          prefs: prefs,
+          clearPersistence: () async => startClears++,
+        );
+        expect(startClears, 1);
+        expect(prefs.values.containsKey(clearFirestoreCacheKey), isFalse);
+      },
+    );
+
+    test('sign out, then sign in: cleared before the sign-in', () async {
+      await repo.signOut();
+      expect(prefs.values[clearFirestoreCacheKey], isTrue);
+      int clears = 0;
+      await clearFirestoreCacheBeforeSignIn(
+        prefs: prefs,
+        terminateAndClear: () async => clears++,
+      );
+      expect(clears, 1);
+    });
+
     test('not asked: nothing is cleared', () async {
       int clears = 0;
       await clearFirestoreCacheIfAsked(

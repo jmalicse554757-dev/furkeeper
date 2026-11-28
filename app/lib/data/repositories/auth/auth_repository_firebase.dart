@@ -20,7 +20,20 @@ class AuthRepositoryFirebase implements AuthRepository {
     required this._users,
     this.actionLimit = accountActionLimit,
     DateTime Function()? now,
+    this._beforeSignIn,
   }) : _now = now ?? DateTime.now;
+
+  /// M10 (15.7): runs right before Log in, Sign up and Google sign-in, to
+  /// clear the Firestore cache a sign-out asked for. Never throws.
+  final Future<void> Function()? _beforeSignIn;
+
+  Future<void> _prepareSignIn() async {
+    try {
+      await _beforeSignIn?.call();
+    } on Object {
+      // The cleaner keeps its flag; the sign-in goes on.
+    }
+  }
 
   final DateTime Function() _now;
 
@@ -68,6 +81,7 @@ class AuthRepositoryFirebase implements AuthRepository {
     if (!terms || !dataProcessing) {
       return const Result.error(AuthException(AuthError.missingConsent));
     }
+    await _prepareSignIn();
     // One budget for all steps. On timeout no later step starts; a step
     // that the server still finishes is picked up by the retry path
     // (currentUser set → completeProfile) or by Log in.
@@ -160,14 +174,17 @@ class AuthRepositoryFirebase implements AuthRepository {
   Future<Result<void>> signInWithEmail({
     required String email,
     required String password,
-  }) => _timed(
-    'signInWithEmail',
-    (Deadline deadline) => _run(
-      () => deadline.run(
-        _auth.signInWithEmailAndPassword(email.trim(), password),
+  }) async {
+    await _prepareSignIn();
+    return _timed(
+      'signInWithEmail',
+      (Deadline deadline) => _run(
+        () => deadline.run(
+          _auth.signInWithEmailAndPassword(email.trim(), password),
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Future<Result<void>> signInWithGoogle() async {
@@ -178,6 +195,7 @@ class AuthRepositoryFirebase implements AuthRepository {
     } on ServiceException catch (error) {
       return Result.error(authExceptionFor(error));
     }
+    await _prepareSignIn();
     return _timed(
       'signInWithGoogle',
       (Deadline deadline) =>
