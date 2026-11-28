@@ -86,6 +86,24 @@ void main() {
       );
     });
 
+    test('exactly 40 years ago is fine; one day older is refused', () {
+      expect(PetValidators.birthday(DateTime(1986, 11, 16), now), isNull);
+      expect(
+        PetValidators.birthday(DateTime(1986, 11, 15), now),
+        "Birthday can't be more than 40 years ago.",
+      );
+    });
+
+    test('leap day: Feb 29 40 years back is fine, Feb 28 is not', () {
+      final DateTime leapDay = DateTime(2028, 2, 29, 9);
+
+      expect(PetValidators.birthday(DateTime(1988, 2, 29), leapDay), isNull);
+      expect(
+        PetValidators.birthday(DateTime(1988, 2, 28), leapDay),
+        "Birthday can't be more than 40 years ago.",
+      );
+    });
+
     test('"today" picked at 7 AM in the Philippines is saved at local '
         'midnight, so it is not after the server time', () {
       // 7 AM on Nov 16 in UTC+8 is still Nov 15 in UTC: UTC midnight of
