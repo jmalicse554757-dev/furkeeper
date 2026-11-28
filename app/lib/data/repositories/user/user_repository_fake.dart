@@ -84,6 +84,8 @@ class UserRepositoryFake implements UserRepository {
     if (current == null) {
       return const Result.error(AuthException(AuthError.profileNotLoaded));
     }
+    // Same rule as the Firestore repository: never write it backwards.
+    if (policyAccepted(current.policyVersion)) return const Result.ok(null);
     final Result<void>? failure = _failure();
     if (failure != null) return failure;
 

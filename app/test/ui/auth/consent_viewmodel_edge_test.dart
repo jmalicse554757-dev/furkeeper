@@ -50,10 +50,7 @@ void main() {
     });
 
     test('a Google user with no profile is case b', () async {
-      auth.googleAccount = const AppUser(
-        uid: 'g1',
-        email: 'maria@example.com',
-      );
+      auth.googleAccount = const AppUser(uid: 'g1', email: 'maria@example.com');
       await auth.signInWithGoogle();
       final FakeSession session = FakeSession(
         status: SessionStatus.needsConsent,
@@ -73,9 +70,7 @@ void main() {
     });
 
     test('the case is fixed when the VM is made (session moves on)', () {
-      final FakeSession session = FakeSession(
-        status: SessionStatus.signedOut,
-      );
+      final FakeSession session = FakeSession(status: SessionStatus.signedOut);
       final ConsentViewModel vm = make(session);
       draft.set(name: 'Ana', email: 'ana@example.com', password: 'secret123');
 
@@ -95,10 +90,7 @@ void main() {
 
   group('case b (new profile)', () {
     test('Google name comes from the account, not the draft', () async {
-      auth.googleAccount = const AppUser(
-        uid: 'g1',
-        email: 'maria@example.com',
-      );
+      auth.googleAccount = const AppUser(uid: 'g1', email: 'maria@example.com');
       await auth.signInWithGoogle();
 
       final ConsentViewModel vm =
@@ -175,32 +167,38 @@ void main() {
       );
     });
 
-    test('a stored version newer than the app is overwritten (goes back)', () async {
-      users = UserRepositoryFake(
-        profiles: {
-          'u1': const UserProfile(
-            name: 'Ana',
-            email: 'ana@example.com',
-            policyVersion: '2099-01-01',
-          ),
-        },
-      );
-      auth = AuthRepositoryFake(
-        users: users,
-        signedIn: const AppUser(uid: 'u1', email: 'ana@example.com'),
-      );
+    test(
+      'a stored version newer than the app is kept (never goes back)',
+      () async {
+        users = UserRepositoryFake(
+          profiles: {
+            'u1': const UserProfile(
+              name: 'Ana',
+              email: 'ana@example.com',
+              policyVersion: '2099-01-01',
+            ),
+          },
+        );
+        auth = AuthRepositoryFake(
+          users: users,
+          signedIn: const AppUser(uid: 'u1', email: 'ana@example.com'),
+        );
 
-      final ConsentViewModel vm =
-          make(
-              FakeSession(status: SessionStatus.needsConsent, hasProfile: true),
-            )
-            ..setTerms(true)
-            ..setDataProcessing(true);
-      await vm.submit.execute();
+        final ConsentViewModel vm =
+            make(
+                FakeSession(
+                  status: SessionStatus.needsConsent,
+                  hasProfile: true,
+                ),
+              )
+              ..setTerms(true)
+              ..setDataProcessing(true);
+        await vm.submit.execute();
 
-      // The code writes the app's version, even when the stored one is newer.
-      expect(users.profileOf('u1')!.policyVersion, currentPolicyVersion);
-    }, skip: 'Known bug F17: newer stored policyVersion counts as needsConsent and is rewritten backwards; fix queued');
+        // F17 fix: the newer accepted version stays.
+        expect(users.profileOf('u1')!.policyVersion, '2099-01-01');
+      },
+    );
 
     test('no signed-in user → unknown error, nothing written', () async {
       auth = AuthRepositoryFake(users: users);

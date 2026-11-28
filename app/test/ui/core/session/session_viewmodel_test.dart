@@ -49,6 +49,31 @@ void main() {
     expect(session.status, SessionStatus.needsConsent);
   });
 
+  test('newer policyVersion (accepted in a newer app) → ready (F17)', () async {
+    final TestBackend backend = TestBackend();
+    backend.firestore.users['u1'] = _profile(version: '2099-01-01');
+    backend.authService.signInDirectly(_ana);
+    final SessionViewModel session = backend.session();
+    await pumpEventQueue();
+    expect(session.status, SessionStatus.ready);
+  });
+
+  test('acceptPolicy never writes an older version over a newer one', () async {
+    final TestBackend backend = TestBackend();
+    backend.firestore.users['u1'] = _profile(version: '2099-01-01');
+    backend.authService.signInDirectly(_ana);
+    final SessionViewModel session = backend.session();
+    await pumpEventQueue();
+    expect(session.status, SessionStatus.ready);
+    await backend.users.acceptPolicy(
+      uid: 'u1',
+      terms: true,
+      dataProcessing: true,
+    );
+    expect(backend.firestore.writes, isEmpty);
+    expect(backend.firestore.users['u1']!['policyVersion'], '2099-01-01');
+  });
+
   group('cache then server (includeMetadataChanges)', () {
     late TestBackend backend;
     late SessionViewModel session;

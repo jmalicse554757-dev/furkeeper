@@ -36,3 +36,13 @@ String resolvePolicyVersion({required String override, required bool debug}) {
   }
   return override;
 }
+
+/// BR-05: [stored] (the user's accepted version) counts as accepted when it
+/// is the app's version or newer. Versions start with the release date
+/// (`yyyy-mm-dd`, optional suffix), so text order is date order. A newer
+/// stored version (accepted in a newer app) must never be asked again or
+/// written back to the older one (Freebuff F17). Empty = never accepted.
+bool policyAccepted(String stored, [String? app]) {
+  final String current = app ?? currentPolicyVersion;
+  return stored.isNotEmpty && stored.compareTo(current) >= 0;
+}
