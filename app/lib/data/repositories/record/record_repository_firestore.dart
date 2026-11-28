@@ -8,12 +8,14 @@ import 'package:furkeeper/data/models/pet.dart';
 import 'package:furkeeper/data/models/pet_record.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/offline_write.dart';
+import 'package:furkeeper/data/repositories/sync/pending_writes.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/record/record_firestore_mapping.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/data/services/record_firestore_service.dart';
 import 'package:furkeeper/data/services/service_exception.dart';
+import 'package:furkeeper/utils/streams.dart';
 import 'package:furkeeper/utils/result.dart';
 
 class RecordRepositoryFirestore implements RecordRepository {
@@ -22,8 +24,16 @@ class RecordRepositoryFirestore implements RecordRepository {
     required this._photos,
     required this._auth,
     this.pendingAfter = const Duration(seconds: 3),
+    this._pending,
+    this._wake,
     void Function(String message)? log,
   }) : _log = log ?? _debugLog;
+
+  /// M11: "waiting to sync" and sync errors (null in some tests).
+  final PendingWrites? _pending;
+
+  /// M11: fires when the phone is back online (failed streams retry).
+  final Stream<void>? _wake;
 
   static void _debugLog(String message) => debugPrint(message);
 
@@ -70,9 +80,12 @@ class RecordRepositoryFirestore implements RecordRepository {
       }
       controller.add(const RecordsLoading());
       for (final String petId in ids) {
-        subs[petId] = _service
-            .watchRecords(next, petId)
-            .listen(
+        // M11: back after an error (backoff, or at once when online again).
+        subs[petId] =
+            resubscribing(
+              () => _service.watchRecords(next, petId),
+              wake: _wake,
+            ).listen(
               (RecordsSnapshot snapshot) {
                 if (uid != next || failed) return;
                 latest[petId] = snapshot;
@@ -138,8 +151,11 @@ class RecordRepositoryFirestore implements RecordRepository {
     Future<void> commit,
     Future<bool> Function() pendingLocally, {
     Future<void> Function()? onFailure,
+    required String display,
   }) => offlineFirstWrite(
     label: 'Record $action',
+    pendingWrites: _pending,
+    display: display,
     commit: commit,
     pendingLocally: pendingLocally,
     value: (bool pending) =>
@@ -198,6 +214,7 @@ class RecordRepositoryFirestore implements RecordRepository {
       return const Result.error(PetException(PetError.photoFailed));
     }
     return _write(
+      display: '${pet.name} · ${draft.title.trim()} record',
       'add',
       recordId,
       _service.addRecord(
@@ -258,6 +275,7 @@ class RecordRepositoryFirestore implements RecordRepository {
       return _applyPhotos(pet, RecordWrite(recordId: record.id), photos);
     }
     final Result<RecordWrite> result = await _write(
+      display: '${pet.name} · ${record.title} changes',
       'update',
       record.id,
       _service.updateRecord(
@@ -287,6 +305,7 @@ class RecordRepositoryFirestore implements RecordRepository {
     // Reminders: ReminderRepository re-plans when the record leaves the
     // stream (BR-19).
     final Result<RecordWrite> result = await _write(
+      display: '${pet.name} · delete ${record.title}',
       'delete',
       record.id,
       _service.deleteRecord(uid: uid!, petId: pet.id, recordId: record.id),
@@ -313,6 +332,7 @@ class RecordRepositoryFirestore implements RecordRepository {
     final Result<RecordWrite>? blocked = _blocked(uid, pet);
     if (blocked != null) return blocked;
     return _write(
+      display: '${pet.name} · undo ${record.title} done',
       'undoMarkDone',
       record.id,
       _service.undoMarkDone(
@@ -341,6 +361,7 @@ class RecordRepositoryFirestore implements RecordRepository {
     if (record.isDone) return Result.ok(RecordWrite(recordId: record.id));
     final String nextId = _service.newRecordId(uid!, pet.id);
     return _write(
+      display: '${pet.name} · ${record.title} done',
       'markDone',
       nextId,
       _service.markDone(

@@ -13,6 +13,7 @@ import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
+import 'package:furkeeper/ui/offline/offline_banner.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 
 /// Shared startup. Each flavor has its own entry file, such as main_dev.dart,
@@ -107,7 +108,8 @@ class _FurKeeperAppState extends State<FurKeeperApp>
       // M8: the Buddy choice ("None" hides Mochi, BR-27) for every screen.
       builder: (context, child) => buddyScopeFor(
         context.read<SessionViewModel>(),
-        child ?? const SizedBox.shrink(),
+        // M11: offline / waiting to sync / sync errors above every screen.
+        OfflineFrame(child: child ?? const SizedBox.shrink()),
       ),
     );
   }

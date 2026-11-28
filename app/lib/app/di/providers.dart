@@ -6,6 +6,9 @@ import 'package:provider/single_child_widget.dart';
 
 import 'package:furkeeper/data/repositories/buddy/buddy_tips_repository.dart';
 import 'package:furkeeper/data/repositories/guide/guide_repository.dart';
+import 'package:furkeeper/data/repositories/sync/connection_status.dart';
+import 'package:furkeeper/data/repositories/sync/pending_writes.dart';
+import 'package:furkeeper/data/services/connectivity_service.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_firebase.dart';
 import 'package:furkeeper/data/repositories/clinic/clinic_repository.dart';
@@ -74,6 +77,7 @@ List<SingleChildWidget> appProviders({
     create: (_) => FirestoreClinicService(FirebaseFirestore.instance),
   ),
   Provider<LocationService>(create: (_) => GeolocatorLocationService()),
+  Provider<ConnectivityService>(create: (_) => PlusConnectivityService()),
   // M12: published guides only (read-only).
   Provider<GuideFirestoreService>(
     create: (_) => FirestoreGuideService(FirebaseFirestore.instance),
@@ -90,9 +94,15 @@ List<SingleChildWidget> appProviders({
     create: (context) =>
         OnboardingRepositoryLocal(prefs: context.read<LocalPrefsService>()),
   ),
-  Provider<UserRepository>(
+  ChangeNotifierProvider<ConnectionStatus>(
     create: (context) =>
-        UserRepositoryFirestore(service: context.read<UserFirestoreService>()),
+        ConnectionStatus(service: context.read<ConnectivityService>()),
+  ),
+  Provider<UserRepository>(
+    create: (context) => UserRepositoryFirestore(
+      service: context.read<UserFirestoreService>(),
+      wake: context.read<ConnectionStatus>().backOnline,
+    ),
   ),
   Provider<AuthRepository>(
     create: (context) => AuthRepositoryFirebase(
@@ -101,12 +111,20 @@ List<SingleChildWidget> appProviders({
       users: context.read<UserRepository>(),
     ),
   ),
+  // M11: changes waiting to sync and sync errors (BR-38); before the
+  // repositories that feed it.
+  ChangeNotifierProvider<PendingWrites>(
+    create: (context) =>
+        PendingWrites(users: context.read<AuthRepository>().watchUser()),
+  ),
   Provider<PetRepository>(
     create: (context) => PetRepositoryFirestore(
       service: context.read<PetFirestoreService>(),
       photos: context.read<PetPhotoService>(),
       auth: context.read<AuthRepository>(),
       recordPhotos: context.read<RecordPhotoService>(),
+      pending: context.read<PendingWrites>(),
+      wake: context.read<ConnectionStatus>().backOnline,
     ),
   ),
   Provider<RecordRepository>(
@@ -114,6 +132,8 @@ List<SingleChildWidget> appProviders({
       service: context.read<RecordFirestoreService>(),
       photos: context.read<RecordPhotoService>(),
       auth: context.read<AuthRepository>(),
+      pending: context.read<PendingWrites>(),
+      wake: context.read<ConnectionStatus>().backOnline,
     ),
   ),
 

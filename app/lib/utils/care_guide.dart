@@ -203,8 +203,7 @@ abstract final class CareGuide {
     final String vaccine = after(r[1].title);
     return (
       headline: headline,
-      text:
-          '${food[0].toUpperCase()}${food.substring(1)}. Vaccines: $vaccine.',
+      text: '${food[0].toUpperCase()}${food.substring(1)}. Vaccines: $vaccine.',
     );
   }
 

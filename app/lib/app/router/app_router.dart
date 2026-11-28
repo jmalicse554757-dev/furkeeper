@@ -17,6 +17,7 @@ import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/buddy/buddy_tips_repository.dart';
 import 'package:furkeeper/data/repositories/guide/guide_repository.dart';
+import 'package:furkeeper/data/repositories/sync/connection_status.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/ui/auth/consent_screen.dart';
 import 'package:furkeeper/ui/auth/consent_viewmodel.dart';
@@ -223,8 +224,11 @@ GoRouter createAppRouter({
         path: AppPaths.splash,
         name: AppRouteNames.splash,
         builder: (_, _) => ChangeNotifierProvider(
-          create: (_) =>
-              SplashViewModel(session: session, minDisplay: splashMinDisplay),
+          create: (context) => SplashViewModel(
+            session: session,
+            minDisplay: splashMinDisplay,
+            connection: context.read<ConnectionStatus>(),
+          ),
           child: const SplashScreen(),
         ),
       ),
