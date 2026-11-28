@@ -1,12 +1,19 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import 'package:furkeeper/data/models/report.dart';
 import 'package:furkeeper/data/models/user_feedback.dart';
+import 'package:furkeeper/data/repositories/feedback/feedback_repository.dart';
 import 'package:furkeeper/data/repositories/report/report_error.dart';
 import 'package:furkeeper/data/repositories/report/report_repository.dart';
+import 'package:furkeeper/data/services/device_info_service.dart';
 import 'package:furkeeper/utils/result.dart';
 
 import '../../../helpers/fake_report_repositories.dart';
+import '../../../helpers/fake_report_service.dart';
+import '../../../helpers/pump_app.dart';
 
 ReportError? _errorOf(Result<SentWrite> r) => switch (r) {
   Error(error: ReportException(:final error)) => error,
@@ -66,5 +73,33 @@ void main() {
       _errorOf(await repo.send(const UserFeedback(rating: 5))),
       ReportError.feedbackLimit,
     );
+  });
+
+  testWidgets('pumpApp provides the report fakes by default (C8)', (
+    tester,
+  ) async {
+    final GoRouter router = await pumpApp(tester);
+    final BuildContext context =
+        router.routerDelegate.navigatorKey.currentContext!;
+    expect(context.read<ReportRepository>(), isA<FakeReportRepository>());
+    expect(context.read<FeedbackRepository>(), isA<FakeFeedbackRepository>());
+    expect(context.read<DeviceInfoService>(), isA<FakeDeviceInfoService>());
+  });
+
+  testWidgets('pumpApp uses the report fakes it is given', (tester) async {
+    final FakeReportRepository reports = FakeReportRepository();
+    final FakeFeedbackRepository feedback = FakeFeedbackRepository();
+    final FakeDeviceInfoService device = FakeDeviceInfoService();
+    final GoRouter router = await pumpApp(
+      tester,
+      reportRepository: reports,
+      feedbackRepository: feedback,
+      deviceInfoService: device,
+    );
+    final BuildContext context =
+        router.routerDelegate.navigatorKey.currentContext!;
+    expect(context.read<ReportRepository>(), same(reports));
+    expect(context.read<FeedbackRepository>(), same(feedback));
+    expect(context.read<DeviceInfoService>(), same(device));
   });
 }
