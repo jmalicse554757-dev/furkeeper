@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
+import 'package:furkeeper/data/repositories/account/account_repository.dart';
 import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
 
 import 'package:furkeeper/app/router/app_routes.dart';
@@ -198,7 +198,7 @@ class ScreenGalleryScreen extends StatelessWidget {
               ),
               leading: const Icon(Icons.logout),
               title: const Text(debugSignOutLabel),
-              onTap: () => context.read<AuthRepository>().signOut(),
+              onTap: () => context.read<AccountRepository>().signOut(),
             );
           }
           if (index == 1 || index == 2) {

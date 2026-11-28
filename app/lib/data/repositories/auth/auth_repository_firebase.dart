@@ -243,8 +243,9 @@ class AuthRepositoryFirebase implements AuthRepository {
 
   @override
   Future<Result<void>> signOut() async {
-    // TODO(week8): also clear the Firestore cache, notifications and
-    // scheduled reminders on sign-out (Master Plan 15.7).
+    // Plain Google + Firebase sign-out. The app signs out through
+    // AccountRepository.signOut, which also does the 15.7 clean-up (device,
+    // prefs, shared files, Firestore cache); reminders cancel themselves.
     try {
       await _google.signOut();
     } on ServiceException {
