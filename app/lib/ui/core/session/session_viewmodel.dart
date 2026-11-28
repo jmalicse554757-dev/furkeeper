@@ -110,7 +110,7 @@ class SessionViewModel extends ChangeNotifier implements SessionState {
       ProfileLoading() => SessionStatus.loading,
       ProfileMissing() => SessionStatus.needsConsent,
       ProfilePresent(:final profile) =>
-        profile.policyVersion == currentPolicyVersion
+        policyAccepted(profile.policyVersion)
             ? SessionStatus.ready
             : SessionStatus.needsConsent, // BR-05
     };

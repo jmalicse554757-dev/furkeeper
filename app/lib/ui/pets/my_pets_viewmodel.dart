@@ -87,7 +87,7 @@ class MyPetsViewModel extends ChangeNotifier {
   /// BR-07: Add is refused at 20 (passed-away pets count too).
   bool get canAdd => pets.length < maxPets;
 
-  static const String limitMessage = 'You can add up to 20 pets.';
+  static const String limitMessage = 'You can have up to 20 pets, including pets in the memorial.';
 
   void _listen() {
     _sub?.cancel();

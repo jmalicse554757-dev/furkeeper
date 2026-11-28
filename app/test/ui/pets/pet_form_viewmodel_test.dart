@@ -242,7 +242,7 @@ void main() {
 
       s.repo.failNext = PetError.limitReached;
       await s.vm.save.execute();
-      expect(s.vm.saveError, 'You can add up to 20 pets.');
+      expect(s.vm.saveError, 'You can have up to 20 pets, including pets in the memorial.');
 
       s.repo.failNext = PetError.timeout;
       await s.vm.save.execute();

@@ -280,7 +280,7 @@ void main() {
 
       await _tap(tester, find.text('Save pet'));
 
-      expect(find.text('You can add up to 20 pets.'), findsOneWidget);
+      expect(find.text('You can have up to 20 pets, including pets in the memorial.'), findsOneWidget);
       expect(find.text('Add a pet'), findsOneWidget);
     });
   });

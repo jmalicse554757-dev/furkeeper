@@ -112,9 +112,9 @@ class UserRepositoryFirestore implements UserRepository {
     if (current == null) {
       return const Result.error(AuthException(AuthError.profileNotLoaded));
     }
-    // Already on this version: its consent doc exists and can't be
-    // written again (Rules: create only).
-    if (current.policyVersion == currentPolicyVersion) {
+    // Already on this version (its consent doc exists and can't be written
+    // again, Rules: create only) or a newer one: never write it backwards.
+    if (policyAccepted(current.policyVersion)) {
       return const Result.ok(null);
     }
 

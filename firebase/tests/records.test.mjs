@@ -12,6 +12,10 @@ import {
 
 const t = useTestEnv();
 
+// A client time that can never equal request.time (Timestamp.now() can land in
+// the same millisecond on the local emulator and pass by chance).
+const CLIENT_TIME = Timestamp.fromMillis(Date.now() - 60_000);
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DOG = '🐶';
 const RECORD_PATH = `users/alice/pets/${PET_1}/records/r1`;
@@ -123,7 +127,7 @@ describe('records: create (BR-11, BR-12)', () => {
 
   it('createdAt/updatedAt must be the server time', async () => {
     const db = await seeded();
-    await assertFails(create(db, recordData({ createdAt: Timestamp.now() })));
+    await assertFails(create(db, recordData({ createdAt: CLIENT_TIME })));
   });
 
   it('another user, signed out, or no pet denied', async () => {
