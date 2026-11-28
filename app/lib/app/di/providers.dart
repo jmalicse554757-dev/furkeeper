@@ -83,6 +83,9 @@ List<SingleChildWidget> appProviders({
   Provider<PetPhotoService>(
     create: (context) => context.read<LocalPetPhotoService>(),
   ),
+  Provider<ProfilePhotoService>(
+    create: (context) => context.read<LocalPetPhotoService>(),
+  ),
   Provider<RecordPhotoService>(
     create: (context) => context.read<LocalPetPhotoService>(),
   ),
