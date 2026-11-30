@@ -6,7 +6,9 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:furkeeper/app/config/google_web_client_check.dart';
 import 'package:furkeeper/app/config/policy.dart';
 import 'package:furkeeper/app/di/providers.dart';
+import 'package:furkeeper/data/services/firestore_cache_cleaner.dart';
 import 'package:furkeeper/data/services/google_sign_in_service.dart';
+import 'package:furkeeper/data/services/local_prefs_service.dart';
 import 'package:furkeeper/firebase_options_dev.dart';
 import 'package:furkeeper/main.dart';
 
@@ -19,6 +21,13 @@ Future<void> main() async {
   }
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // 15.7: a sign-out asked for the Firestore cache to be cleared; do it
+  // now, before anything reads Firestore.
+  await clearFirestoreCacheIfAsked(
+    prefs: LocalPrefsService(),
+    clearPersistence: clearFirestorePersistence,
+  );
 
   // Not enforced until Phase 1.5. Never put the debug token in code or logs;
   // it stays on the device and is registered by hand in the Firebase console.

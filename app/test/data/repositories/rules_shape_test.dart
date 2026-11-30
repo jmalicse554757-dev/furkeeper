@@ -50,12 +50,16 @@ void main() {
       settings: const UserSettings(),
     );
     // The service adds createdAt as a server timestamp; the pet repository
-    // adds petCount + lastPetId later (BR-07).
+    // adds petCount + lastPetId later (BR-07); Edit profile adds phone +
+    // city and Delete account adds deletionRequestedAt (M10).
     expect({
       ...user.keys,
       UserFields.createdAt,
       UserFields.petCount,
       UserFields.lastPetId,
+      UserFields.phone,
+      UserFields.city,
+      UserFields.deletionRequestedAt,
     }, _hasOnlyAfter('function validUser', 'd.keys()'));
   });
 
@@ -68,10 +72,12 @@ void main() {
     );
     expect(user.keys, isNot(contains(UserFields.petCount)));
     expect(user.keys, isNot(contains(UserFields.lastPetId)));
+    expect(user.keys, isNot(contains(UserFields.deletionRequestedAt)));
     expect(
       _rules,
       contains(
-        "!request.resource.data.keys().hasAny(['petCount', 'lastPetId'])",
+        "!request.resource.data.keys().hasAny(['petCount', 'lastPetId', "
+        "'deletionRequestedAt'])",
       ),
     );
   });

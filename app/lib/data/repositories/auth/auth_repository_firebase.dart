@@ -10,6 +10,7 @@ import 'package:furkeeper/data/services/google_sign_in_service.dart';
 import 'package:furkeeper/data/services/service_exception.dart';
 import 'package:furkeeper/utils/deadline.dart';
 import 'package:furkeeper/utils/result.dart';
+import 'package:furkeeper/utils/validators.dart';
 
 /// Never logs emails, names, passwords or tokens (Master Plan 15.7).
 class AuthRepositoryFirebase implements AuthRepository {
@@ -18,7 +19,27 @@ class AuthRepositoryFirebase implements AuthRepository {
     required this._google,
     required this._users,
     this.actionLimit = accountActionLimit,
-  });
+    DateTime Function()? now,
+    this._beforeSignIn,
+  }) : _now = now ?? DateTime.now;
+
+  /// M10 (15.7): runs right before Log in, Sign up and Google sign-in, to
+  /// clear the Firestore cache a sign-out asked for. Never throws.
+  final Future<void> Function()? _beforeSignIn;
+
+  Future<void> _prepareSignIn() async {
+    try {
+      await _beforeSignIn?.call();
+    } on Object {
+      // The cleaner keeps its flag; the sign-in goes on.
+    }
+  }
+
+  final DateTime Function() _now;
+
+  /// The app's re-login window: 30 s under the Rules' 5 minutes, so a
+  /// sensitive write sent at the edge isn't refused (15.4 #4).
+  static const Duration recentSignInWindow = Duration(minutes: 4, seconds: 30);
 
   final AuthService _auth;
   final GoogleSignInService _google;
@@ -60,6 +81,7 @@ class AuthRepositoryFirebase implements AuthRepository {
     if (!terms || !dataProcessing) {
       return const Result.error(AuthException(AuthError.missingConsent));
     }
+    await _prepareSignIn();
     // One budget for all steps. On timeout no later step starts; a step
     // that the server still finishes is picked up by the retry path
     // (currentUser set → completeProfile) or by Log in.
@@ -152,14 +174,17 @@ class AuthRepositoryFirebase implements AuthRepository {
   Future<Result<void>> signInWithEmail({
     required String email,
     required String password,
-  }) => _timed(
-    'signInWithEmail',
-    (Deadline deadline) => _run(
-      () => deadline.run(
-        _auth.signInWithEmailAndPassword(email.trim(), password),
+  }) async {
+    await _prepareSignIn();
+    return _timed(
+      'signInWithEmail',
+      (Deadline deadline) => _run(
+        () => deadline.run(
+          _auth.signInWithEmailAndPassword(email.trim(), password),
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Future<Result<void>> signInWithGoogle() async {
@@ -170,6 +195,7 @@ class AuthRepositoryFirebase implements AuthRepository {
     } on ServiceException catch (error) {
       return Result.error(authExceptionFor(error));
     }
+    await _prepareSignIn();
     return _timed(
       'signInWithGoogle',
       (Deadline deadline) =>
@@ -217,8 +243,9 @@ class AuthRepositoryFirebase implements AuthRepository {
 
   @override
   Future<Result<void>> signOut() async {
-    // TODO(week8): also clear the Firestore cache, notifications and
-    // scheduled reminders on sign-out (Master Plan 15.7).
+    // Plain Google + Firebase sign-out. The app signs out through
+    // AccountRepository.signOut, which also does the 15.7 clean-up (device,
+    // prefs, shared files, Firestore cache); reminders cancel themselves.
     try {
       await _google.signOut();
     } on ServiceException {
@@ -226,4 +253,75 @@ class AuthRepositoryFirebase implements AuthRepository {
     }
     return _run(_auth.signOut);
   }
+
+  @override
+  Future<bool> signedInRecently() async {
+    try {
+      final DateTime? at = await _auth.authTime();
+      if (at == null) return false;
+      final Duration age = _now().difference(at);
+      // A clock a little ahead of the server still counts as recent.
+      return age <= recentSignInWindow && age >= const Duration(minutes: -1);
+    } on ServiceException {
+      return false;
+    }
+  }
+
+  @override
+  Future<Result<void>> reauthenticate({String? password}) async {
+    if (password != null) {
+      return _timed(
+        'reauthenticateWithPassword',
+        (Deadline deadline) => _run(
+          () => deadline.run(_auth.reauthenticateWithPassword(password)),
+        ),
+      );
+    }
+    // The Google picker isn't timed (the user may take a while).
+    final String idToken;
+    try {
+      idToken = await _google.authenticate();
+    } on ServiceException catch (error) {
+      return Result.error(authExceptionFor(error));
+    }
+    return _timed(
+      'reauthenticateWithGoogle',
+      (Deadline deadline) => _run(
+        () => deadline.run(_auth.reauthenticateWithGoogleIdToken(idToken)),
+      ),
+    );
+  }
+
+  @override
+  Future<Result<void>> changePassword(String newPassword) async {
+    if (!Validators.meetsPasswordPolicy(newPassword)) {
+      return const Result.error(AuthException(AuthError.weakPassword));
+    }
+    return _timed(
+      'changePassword',
+      (Deadline deadline) =>
+          _run(() => deadline.run(_auth.updatePassword(newPassword))),
+    );
+  }
+
+  @override
+  Future<Result<void>> changeEmail(String newEmail) async {
+    final String email = newEmail.trim();
+    final String? current = _auth.currentUser?.email;
+    if (!Validators.looksLikeEmail(email) ||
+        (current != null && current.toLowerCase() == email.toLowerCase())) {
+      return const Result.error(AuthException(AuthError.invalidProfile));
+    }
+    return _timed(
+      'changeEmail',
+      (Deadline deadline) =>
+          _run(() => deadline.run(_auth.verifyBeforeUpdateEmail(email))),
+    );
+  }
+
+  @override
+  Future<Result<void>> refreshToken() => _timed(
+    'refreshToken',
+    (Deadline deadline) => _run(() => deadline.run(_auth.refreshToken())),
+  );
 }

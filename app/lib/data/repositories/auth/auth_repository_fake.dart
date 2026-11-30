@@ -36,6 +36,15 @@ class AuthRepositoryFake implements AuthRepository {
   /// How many times each method was called.
   final Map<String, int> calls = {};
 
+  /// M10: what [signedInRecently] says (re-login tests set it false).
+  bool recentSignIn = true;
+
+  /// M10: the password [reauthenticate] accepts (null = any).
+  String? reauthPassword;
+
+  /// M10: emails sent a change link by [changeEmail].
+  final List<String> emailChangeLinks = [];
+
   /// Counts the call, waits for [gate], then returns [failNext] if set.
   Future<Result<void>?> _enter(String method) async {
     calls.update(method, (n) => n + 1, ifAbsent: () => 1);
@@ -173,5 +182,53 @@ class AuthRepositoryFake implements AuthRepository {
     if (stop != null) return stop;
     _set(null);
     return const Result.ok(null);
+  }
+
+  @override
+  Future<bool> signedInRecently() async {
+    calls.update('signedInRecently', (n) => n + 1, ifAbsent: () => 1);
+    return _current != null && recentSignIn;
+  }
+
+  @override
+  Future<Result<void>> reauthenticate({String? password}) async {
+    final Result<void>? stop = await _enter('reauthenticate');
+    if (stop != null) return stop;
+    if (password == null && googleAccount == null) {
+      return const Result.error(AuthException(AuthError.cancelled));
+    }
+    final String? expected = reauthPassword;
+    if (password != null && expected != null && password != expected) {
+      return const Result.error(AuthException(AuthError.wrongCredentials));
+    }
+    recentSignIn = true;
+    return const Result.ok(null);
+  }
+
+  @override
+  Future<Result<void>> changePassword(String newPassword) async {
+    final Result<void>? stop = await _enter('changePassword');
+    if (stop != null) return stop;
+    if (!recentSignIn) {
+      return const Result.error(AuthException(AuthError.needsRecentLogin));
+    }
+    return const Result.ok(null);
+  }
+
+  @override
+  Future<Result<void>> changeEmail(String newEmail) async {
+    final Result<void>? stop = await _enter('changeEmail');
+    if (stop != null) return stop;
+    if (!recentSignIn) {
+      return const Result.error(AuthException(AuthError.needsRecentLogin));
+    }
+    emailChangeLinks.add(newEmail.trim());
+    return const Result.ok(null);
+  }
+
+  @override
+  Future<Result<void>> refreshToken() async {
+    final Result<void>? stop = await _enter('refreshToken');
+    return stop ?? const Result.ok(null);
   }
 }

@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 
 import 'package:furkeeper/app/router/app_router.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
+import 'package:furkeeper/data/repositories/account/account_repository.dart';
+import 'package:furkeeper/data/repositories/account/account_repository_fake.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
 import 'package:furkeeper/data/repositories/clinic/clinic_repository.dart';
@@ -22,12 +24,19 @@ import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository_fake.dart';
 import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
 import 'package:furkeeper/data/repositories/reminder/reminder_repository_fake.dart';
+import 'package:furkeeper/data/repositories/device/device_repository.dart';
+import 'package:furkeeper/data/repositories/device/device_repository_fake.dart';
+import 'package:furkeeper/data/repositories/export/data_export_repository.dart';
+import 'package:furkeeper/data/repositories/export/data_export_repository_fake.dart';
 import 'package:furkeeper/data/repositories/feedback/feedback_repository.dart';
 import 'package:furkeeper/data/repositories/report/report_repository.dart';
 import 'package:furkeeper/data/services/device_info_service.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
+import 'package:furkeeper/ui/core/session/account_notices.dart';
+import 'package:furkeeper/ui/share/share_pdf_renderer.dart';
+import 'package:furkeeper/data/services/file_share_service.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/data/repositories/buddy/buddy_tips_repository.dart';
@@ -42,6 +51,9 @@ import 'fake_connectivity.dart';
 import 'fake_local_prefs.dart';
 import 'fake_location_service.dart';
 import 'fake_pet_photo_service.dart';
+import 'fake_export_service.dart';
+import 'fake_profile_photo_service.dart';
+import 'fake_share_pdf_renderer.dart';
 import 'fake_report_repositories.dart';
 import 'fake_report_service.dart';
 import 'fake_session.dart';
@@ -74,6 +86,13 @@ Future<GoRouter> pumpApp(
   ReportRepository? reportRepository,
   FeedbackRepository? feedbackRepository,
   DeviceInfoService? deviceInfoService,
+  DeviceRepository? deviceRepository,
+  DataExportRepository? dataExportRepository,
+  AccountRepository? accountRepository,
+  AccountNotices? accountNotices,
+  ProfilePhotoService? profilePhotoService,
+  SharePdfRenderer? sharePdfRenderer,
+  FileShareService? fileShareService,
   bool settle = true,
 }) async {
   final SignUpDraft draft = signUpDraft ?? SignUpDraft();
@@ -150,6 +169,28 @@ Future<GoRouter> pumpApp(
         ),
         Provider<DeviceInfoService>.value(
           value: deviceInfoService ?? FakeDeviceInfoService(),
+        ),
+        // M10 (BR-06).
+        Provider<DeviceRepository>.value(
+          value: deviceRepository ?? DeviceRepositoryFake(),
+        ),
+        Provider<DataExportRepository>.value(
+          value: dataExportRepository ?? DataExportRepositoryFake(),
+        ),
+        Provider<AccountRepository>.value(
+          value: accountRepository ?? AccountRepositoryFake(auth),
+        ),
+        ChangeNotifierProvider<AccountNotices>.value(
+          value: accountNotices ?? AccountNotices(),
+        ),
+        Provider<ProfilePhotoService>.value(
+          value: profilePhotoService ?? FakeProfilePhotoService(),
+        ),
+        Provider<SharePdfRenderer>.value(
+          value: sharePdfRenderer ?? FakeSharePdfRenderer(),
+        ),
+        Provider<FileShareService>.value(
+          value: fileShareService ?? FakeFileShareService(),
         ),
         Provider<UserRepository>.value(value: users),
         Provider<AuthRepository>.value(value: auth),

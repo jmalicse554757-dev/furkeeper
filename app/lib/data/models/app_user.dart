@@ -13,5 +13,18 @@ abstract class AppUser with _$AppUser {
     String? email,
     String? displayName,
     @Default(false) bool emailVerified,
+
+    /// Sign-in methods: "password", "google.com" (M10: Google-only accounts
+    /// can't change the email or password in the app).
+    @Default(<String>[]) List<String> providerIds,
   }) = _AppUser;
+}
+
+/// Ways the user can sign in, read from [AppUser.providerIds].
+extension AppUserProviders on AppUser {
+  bool get hasPassword => providerIds.contains('password');
+
+  /// Google only (no password): email "Managed by Google", no Change
+  /// password row, re-login goes through Google.
+  bool get googleOnly => !hasPassword && providerIds.contains('google.com');
 }

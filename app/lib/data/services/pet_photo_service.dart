@@ -96,6 +96,26 @@ abstract interface class RecordPhotoService {
 
 /// Opens the gallery or camera; returns the picked file's path, or null
 /// when cancelled.
+/// M10 Edit profile (30): which profile picture.
+enum ProfilePhotoKind { profile, cover }
+
+/// M10: profile and cover photos, on the phone only like pet photos
+/// (users/{uid} stores no path, logged Nov 28). Picking uses
+/// [PetPhotoService.pick] (same ≤ 1024 px, EXIF-free JPG pipeline).
+abstract interface class ProfilePhotoService {
+  /// Keeps [photo] as the [kind] photo of [uid] (replaces the old one).
+  Future<void> saveProfilePhoto(
+    String uid,
+    ProfilePhotoKind kind,
+    PreparedPhoto photo,
+  );
+
+  /// The saved file, or null when there is none.
+  Future<File?> profilePhotoFor(String uid, ProfilePhotoKind kind);
+
+  Future<void> deleteProfilePhoto(String uid, ProfilePhotoKind kind);
+}
+
 abstract interface class PhotoPickerPort {
   Future<String?> pick(PhotoSource source);
 }
@@ -154,7 +174,8 @@ int targetMinSide(int width, int height) {
   return (shortest * maxPhotoSide / longest).floor().clamp(1, maxPhotoSide);
 }
 
-class LocalPetPhotoService implements PetPhotoService, RecordPhotoService {
+class LocalPetPhotoService
+    implements PetPhotoService, RecordPhotoService, ProfilePhotoService {
   LocalPetPhotoService({
     required this._picker,
     required this._compressor,
@@ -306,6 +327,40 @@ class LocalPetPhotoService implements PetPhotoService, RecordPhotoService {
     final File file = _photoFile(await _photosDir(), petId);
     return await file.exists() ? file : null;
   }
+
+  // ---------- Profile and cover photos (M10) ----------
+
+  Future<Directory> _profileDir() async {
+    final Directory dir = Directory(
+      '${(await _documentsDir()).path}${Platform.pathSeparator}profile',
+    );
+    return dir.create(recursive: true);
+  }
+
+  File _profileFile(Directory dir, String uid, ProfilePhotoKind kind) => File(
+    '${dir.path}${Platform.pathSeparator}$uid'
+    '${kind == ProfilePhotoKind.cover ? '_cover' : ''}.jpg',
+  );
+
+  @override
+  Future<void> saveProfilePhoto(
+    String uid,
+    ProfilePhotoKind kind,
+    PreparedPhoto photo,
+  ) async {
+    final Directory dir = await _profileDir();
+    await File(photo.path).copy(_profileFile(dir, uid, kind).path);
+  }
+
+  @override
+  Future<File?> profilePhotoFor(String uid, ProfilePhotoKind kind) async {
+    final File file = _profileFile(await _profileDir(), uid, kind);
+    return await file.exists() ? file : null;
+  }
+
+  @override
+  Future<void> deleteProfilePhoto(String uid, ProfilePhotoKind kind) async =>
+      _deleteQuietly(_profileFile(await _profileDir(), uid, kind).path);
 
   // ---------- Record photos ----------
 
