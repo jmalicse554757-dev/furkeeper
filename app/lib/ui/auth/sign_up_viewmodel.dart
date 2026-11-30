@@ -59,11 +59,14 @@ class SignUpViewModel extends ChangeNotifier {
   void leave() => _draft.clear();
 
   Future<Result<void>> _google() async {
-    // Never mix a half-typed email sign-up with a Google account (Q4).
-    _draft.clear();
     _googleError = null;
     final Result<void> result = await _authRepository.signInWithGoogle();
-    if (result case Error(:final error)) {
+    if (result case Ok()) {
+      // Only a completed sign-in drops the half-typed email sign-up: it must
+      // never be mixed with a Google account (Q4). A cancelled or failed
+      // sheet keeps what the user typed, still memory-only.
+      _draft.clear();
+    } else if (result case Error(:final error)) {
       _googleError = error is AuthException ? error.error.message : null;
     }
     notifyListeners();
