@@ -126,7 +126,10 @@ String printableText(String text) {
       (c >= 0x2018 && c <= 0x201D) ||
       c == 0x2022 ||
       c == 0x2026;
-  final String kept = String.fromCharCodes(text.runes.where(printable));
+  // A line break or a tab separates words; without this they are dropped
+  // and the words on either side join ("Kaido\nCruz" -> "KaidoCruz").
+  final String spaced = text.replaceAll(RegExp(r'[\n\r\t]'), ' ');
+  final String kept = String.fromCharCodes(spaced.runes.where(printable));
   return kept.replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
