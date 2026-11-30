@@ -41,7 +41,7 @@ enum AccountNotice {
   };
 }
 
-/// The waiting notice if it may be shown in [status] now, else null.
+/// The first waiting notice if it may be shown in [status] now, else null.
 AccountNotice? noticeToShow(AccountNotices notices, SessionStatus status) {
   final AccountNotice? notice = notices.pending;
   if (notice == null) return null;
@@ -51,33 +51,35 @@ AccountNotice? noticeToShow(AccountNotices notices, SessionStatus status) {
   return ok ? notice : null;
 }
 
-/// App-wide holder for the next [AccountNotice] (provided at the app
-/// root). A screen that can show it listens and calls [take].
+/// App-wide queue of [AccountNotice]s (provided at the app root). A screen
+/// that can show one listens and calls [take]. Notices are shown in the
+/// order they arrived, one after another; none is lost by a newer one.
 class AccountNotices extends ChangeNotifier {
-  AccountNotice? _pending;
+  final List<AccountNotice> _waiting = <AccountNotice>[];
 
-  /// The notice waiting to be shown, if any.
-  AccountNotice? get pending => _pending;
+  /// The first notice waiting to be shown, if any.
+  AccountNotice? get pending => _waiting.isEmpty ? null : _waiting.first;
 
+  /// Adds [notice] to the end of the queue. The same notice twice counts
+  /// once.
   void show(AccountNotice notice) {
-    _pending = notice;
+    if (_waiting.contains(notice)) return;
+    _waiting.add(notice);
     notifyListeners();
   }
 
-  /// Returns the waiting notice and clears it (shown once).
+  /// Returns the first waiting notice and drops it (shown once).
   AccountNotice? take() {
-    final AccountNotice? notice = _pending;
-    if (notice == null) return null;
-    _pending = null;
+    if (_waiting.isEmpty) return null;
+    final AccountNotice notice = _waiting.removeAt(0);
     notifyListeners();
     return notice;
   }
 
-  /// Drops [notice] if it is the one waiting (an action that set it early
+  /// Drops [notice] if it is still waiting (an action that set it early
   /// failed).
   void withdraw(AccountNotice notice) {
-    if (_pending != notice) return;
-    _pending = null;
+    if (!_waiting.remove(notice)) return;
     notifyListeners();
   }
 }
