@@ -175,8 +175,14 @@ void main() {
         noticeToShow(n, SessionStatus.signedOut),
         AccountNotice.deletionScheduled,
       );
+      // The ready notice waits behind the one already in the queue.
       n.show(AccountNotice.deletionCancelled);
-      expect(noticeToShow(n, SessionStatus.signedOut), isNull);
+      expect(
+        noticeToShow(n, SessionStatus.signedOut),
+        AccountNotice.deletionScheduled,
+      );
+      expect(noticeToShow(n, SessionStatus.ready), isNull);
+      expect(n.take(), AccountNotice.deletionScheduled);
       expect(
         noticeToShow(n, SessionStatus.ready),
         AccountNotice.deletionCancelled,
