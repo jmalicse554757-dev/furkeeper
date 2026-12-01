@@ -41,8 +41,8 @@ class AppTab {
 }
 
 /// The bottom tab bar (prototype v2, pages 6–8): outline icons with 11 px
-/// labels under them; the active tab is Teal #0D9488 700, the others
-/// secondary gray 600. White bar, 1 px #F3F4F6 top line, 78 px, no
+/// labels under them; the active icon is Teal #0D9488 and its label Teal 700
+/// #0F766E (4.5:1 on white, F27), the others secondary gray 600. White bar, 1 px #F3F4F6 top line, 78 px, no
 /// Material indicator pill.
 class AppTabBar extends StatelessWidget {
   const AppTabBar({
@@ -103,7 +103,9 @@ class _TabItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color color = active ? AppColors.teal : AppColors.gray;
+    final Color iconColor = active ? AppColors.teal : AppColors.gray;
+    // Teal 700 keeps the 11 px label at WCAG AA on white (F27).
+    final Color labelColor = active ? AppColors.teal700 : AppColors.gray;
     return Semantics(
       button: true,
       selected: active,
@@ -118,7 +120,7 @@ class _TabItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(tab.icon, size: 26, color: color),
+            Icon(tab.icon, size: 26, color: iconColor),
             const SizedBox(height: 4),
             Text(
               tab.label,
@@ -126,7 +128,7 @@ class _TabItem extends StatelessWidget {
                 fontSize: 11,
                 height: 1.2,
                 fontWeight: active ? FontWeight.w700 : FontWeight.w600,
-                color: color,
+                color: labelColor,
               ),
             ),
           ],
