@@ -47,7 +47,7 @@ void main() {
   ) async {
     await _pump(tester, current: 1);
 
-    expect(_label(tester, 'Pets').color, AppColors.teal);
+    expect(_label(tester, 'Pets').color, AppColors.teal700);
     expect(_label(tester, 'Pets').fontWeight, FontWeight.w700);
     expect(_label(tester, 'Pets').fontSize, 11);
     expect(

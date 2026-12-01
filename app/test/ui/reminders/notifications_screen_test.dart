@@ -113,6 +113,10 @@ void main() {
     await _open(tester, notifications: notifications);
     await tester.tap(find.bySemanticsLabel('Updates'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Your report FK-0042 is in review'),
+      200,
+    );
     expect(find.text('Your report FK-0042 is in review'), findsOneWidget);
     expect(find.text('Heartworm prevention is overdue'), findsNothing);
 
@@ -129,6 +133,10 @@ void main() {
     final NotificationRepositoryFake notifications =
         NotificationRepositoryFake();
     await _open(tester, notifications: notifications);
+    await tester.scrollUntilVisible(
+      find.text('Heartworm prevention is overdue'),
+      200,
+    );
     await tester.tap(find.text('Heartworm prevention is overdue').first);
     await tester.pumpAndSettle();
     expect(find.byType(RecordDetailsScreen), findsOneWidget);

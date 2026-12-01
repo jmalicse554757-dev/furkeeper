@@ -55,7 +55,7 @@ class AuthScaffold extends StatelessWidget {
   }
 }
 
-/// 44 px round Back button (#F3F4F6, chevron).
+/// 44 px round Back button (#F3F4F6, chevron) with a 48 px tap area.
 class RoundBackButton extends StatelessWidget {
   const RoundBackButton({
     super.key,
@@ -73,15 +73,20 @@ class RoundBackButton extends StatelessWidget {
       label: label,
       onTap: onPressed,
       excludeSemantics: true,
-      child: Material(
-        color: AppColors.buttonGray,
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          child: const SizedBox.square(
-            dimension: AppSpacing.minTouchTarget,
-            child: Icon(Icons.chevron_left_rounded, color: AppColors.ink),
+      child: SizedBox.square(
+        dimension: AppSpacing.a11yTouchTarget,
+        child: Center(
+          child: Material(
+            color: AppColors.buttonGray,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onPressed,
+              child: const SizedBox.square(
+                dimension: AppSpacing.minTouchTarget,
+                child: Icon(Icons.chevron_left_rounded, color: AppColors.ink),
+              ),
+            ),
           ),
         ),
       ),

@@ -8,7 +8,7 @@ import 'package:furkeeper/app/theme/app_text_styles.dart';
 
 // Home header buttons (prototype v2 page 6).
 
-/// A 40 px round header button with a 44 px tap area.
+/// A 40 px round header button with a 48 px tap area.
 class HeaderCircleButton extends StatelessWidget {
   const HeaderCircleButton({
     super.key,
@@ -38,9 +38,9 @@ class HeaderCircleButton extends StatelessWidget {
       excludeSemantics: true,
       child: InkResponse(
         onTap: onTap,
-        radius: 22,
+        radius: AppSpacing.a11yTouchTarget / 2,
         child: SizedBox.square(
-          dimension: AppSpacing.minTouchTarget,
+          dimension: AppSpacing.a11yTouchTarget,
           child: Center(
             child: Container(
               width: 40,
@@ -101,7 +101,7 @@ class SosPill extends StatelessWidget {
         onTap: open,
         borderRadius: BorderRadius.circular(height / 2),
         child: SizedBox(
-          height: AppSpacing.minTouchTarget,
+          height: AppSpacing.a11yTouchTarget,
           child: Center(
             child: Container(
               height: height,

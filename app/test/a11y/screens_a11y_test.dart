@@ -26,19 +26,10 @@ import '../helpers/pump_app.dart';
 /// with fakes and checked against Flutter's three guidelines:
 /// tap target size, labelled tap targets and text contrast.
 ///
-/// A failing case stays here as a skip with the guideline and the widget that
-/// failed, so the list of known problems lives in the test run output.
-///
-/// Findings on 2026-12-01 (all 25 screens): three shared causes.
-/// 1. Tap targets — the SOS pill is 81.8x44, and the round header buttons
-///    (Pet care guide, Notifications) and the round Back button are 44x44.
-///    Android asks for 48x48.
-/// 2. Contrast — the selected bottom-nav label ("Home", 11 px, white on the
-///    teal tab) is a 3.74 ratio; WCAG AA asks for 4.5.
-/// 3. Same two causes show on every pushed screen, because the shell's SOS
-///    pill and bottom nav stay in the tree behind the page.
-/// Fixing the shared widgets (SOS pill height, round buttons, nav label
-/// colour) should clear most of these; the cases then run for real.
+/// Findings on 2026-12-01 (all 25 screens) were three shared causes, fixed in
+/// F27: the SOS pill and the round header/Back buttons were 44 dp tall, and
+/// the selected bottom-nav label was white-ish teal at 3.74:1.
+/// A case that fails from here on is a regression, not a known problem.
 
 final Pet _bantay = Pet(
   id: 'Pet1aaaaaaaaaaaaaaaa',
@@ -142,43 +133,17 @@ Future<GoRouter> _pump(
   return router;
 }
 
-/// Runs the three guidelines. Each one is checked on its own, so a screen
-/// reports every guideline it breaks; a screen that breaks any of them is
-/// kept as a skip with the finding (F26: report only, no lib change).
+/// Runs the three guidelines. F27 made the shared widgets meet them, so a
+/// failure here is a real regression: the test fails instead of skipping.
 Future<void> _checkA11y(WidgetTester tester, {required String screen}) async {
   final SemanticsHandle handle = tester.ensureSemantics();
-
-  final List<String> findings = [];
-  final Map<String, AccessibilityGuideline> guidelines = {
-    'tap targets': androidTapTargetGuideline,
-    'labels': labeledTapTargetGuideline,
-    'contrast': textContrastGuideline,
-  };
   try {
-    for (final MapEntry<String, AccessibilityGuideline> entry
-        in guidelines.entries) {
-      final Evaluation result = await entry.value.evaluate(tester);
-      if (!result.passed) {
-        findings.add('${entry.key}: ${_summary(result.reason ?? 'fails')}');
-      }
-    }
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
   } finally {
     handle.dispose();
   }
-
-  if (findings.isNotEmpty) {
-    markTestSkipped('Known a11y F26: $screen — ${findings.join(' | ')}');
-  }
-}
-
-/// "label: SOS, find a vet" style summary of a guideline failure.
-String _summary(String message) {
-  final String flat = message
-      .split(String.fromCharCode(10))
-      .map((String l) => l.trim())
-      .where((String l) => l.isNotEmpty)
-      .join('  ');
-  return flat.length > 140 ? '${flat.substring(0, 140)}…' : flat;
 }
 
 void main() {
