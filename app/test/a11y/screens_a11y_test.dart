@@ -31,6 +31,11 @@ import '../helpers/pump_app.dart';
 /// the selected bottom-nav label was white-ish teal at 3.74:1.
 /// A case that fails from here on is a regression, not a known problem.
 
+/// Dates are relative to today (X4): a fixed next-due date flips the pet card
+/// from "due" to "overdue" the day after it passes.
+final DateTime _now = DateTime.now();
+final DateTime _today = DateTime(_now.year, _now.month, _now.day);
+
 final Pet _bantay = Pet(
   id: 'Pet1aaaaaaaaaaaaaaaa',
   name: 'Bantay',
@@ -46,8 +51,8 @@ final PetRecord _deworming = PetRecord(
   petId: _bantay.id,
   type: RecordType.deworming,
   title: 'Deworming',
-  dateGiven: DateTime(2026, 9, 1),
-  nextDue: DateTime(2026, 12, 1),
+  dateGiven: _today.subtract(const Duration(days: 93)),
+  nextDue: _today.add(const Duration(days: 3)),
   product: 'Drontal',
 );
 

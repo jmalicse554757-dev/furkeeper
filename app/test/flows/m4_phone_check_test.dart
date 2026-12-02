@@ -17,6 +17,10 @@ import '../helpers/pump_app.dart';
 /// F25: the M4 steps of docs/handoff/Final_phone_check.md, run through the
 /// real router with fakes. Each test is named after its checklist step.
 
+/// Dates are relative to today (X4): a fixed calendar date flips from "due"
+/// to "overdue" the day after it passes and turns the suite red on its own.
+final DateTime _today = DateUtils.dateOnly(DateTime.now());
+
 final Pet _bantay = Pet(
   id: 'Pet1aaaaaaaaaaaaaaaa',
   name: 'Bantay',
@@ -42,8 +46,8 @@ final PetRecord _rabies = PetRecord(
   petId: _bantay.id,
   type: RecordType.vaccine,
   title: 'Anti-rabies',
-  dateGiven: DateTime(2025, 10, 1),
-  nextDue: DateTime(2026, 10, 1),
+  dateGiven: _today.subtract(const Duration(days: 400)),
+  nextDue: _today.subtract(const Duration(days: 35)),
   product: 'Nobivac',
 );
 
@@ -52,8 +56,8 @@ final PetRecord _deworming = PetRecord(
   petId: _bantay.id,
   type: RecordType.deworming,
   title: 'Deworming',
-  dateGiven: DateTime(2026, 9, 1),
-  nextDue: DateTime(2026, 12, 1),
+  dateGiven: _today.subtract(const Duration(days: 93)),
+  nextDue: _today.add(const Duration(days: 3)),
   product: 'Drontal',
 );
 
