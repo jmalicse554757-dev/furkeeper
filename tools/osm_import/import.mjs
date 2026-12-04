@@ -4,6 +4,10 @@
 //
 //   npm run osm-import -- --project furkeeper-dev            (dry run: prints the plan)
 //   npm run osm-import -- --project furkeeper-dev --apply    (writes)
+//   npm run osm-import -- --project furkeeper-dev --area davao   (Davao City + nearby only)
+//
+// Overpass is asked with retries: 3 tries per server (waits 10 s, 30 s), then
+// the next server in OVERPASS_SERVERS.
 //
 // Verified clinics (source "admin") are never overwritten. Each batch of up to
 // 499 clinics is written together with one adminLog entry listing them
@@ -15,17 +19,89 @@ import {
 } from '../lib/admin.mjs';
 import { encodeGeohash, inPhilippines } from '../lib/geohash.mjs';
 
-export const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
+/** Tried in this order; each gets OVERPASS_TRIES tries before the next one. */
+export const OVERPASS_SERVERS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+];
+export const OVERPASS_URL = OVERPASS_SERVERS[0];
+export const OVERPASS_TRIES = 3;
+/** Wait before try 2 and try 3 on the same server (ms). */
+export const OVERPASS_WAITS_MS = [10_000, 30_000];
+/** HTTP answers worth trying again: busy, bad gateway, unavailable, gateway timeout. */
+export const RETRY_STATUSES = new Set([429, 502, 503, 504]);
 
-/** vet/veterinary tags, pet shops, and places named "vet"/"veterinary". */
-export const OVERPASS_QUERY = `[out:json][timeout:300];
-area["ISO3166-1"="PH"][admin_level=2]->.ph;
-(
-  nwr["amenity"="veterinary"](area.ph);
-  nwr["shop"="pet"](area.ph);
-  nwr["name"~"(^|[^a-z])(vet|veterinary|veterinarian)([^a-z]|$)",i](area.ph);
-);
-out center tags;`;
+/**
+ * Areas for --area. ph = the whole country (heavy; the public servers can
+ * refuse it). davao = a box around Davao City + nearby, [south, west, north,
+ * east]. serverTimeout goes into the query; clientTimeoutMs is how long this
+ * script waits for an answer (a bit longer, so Overpass can report its own
+ * timeout first).
+ */
+export const AREAS = {
+  ph: { label: 'the Philippines', serverTimeout: 300, clientTimeoutMs: 330_000 },
+  davao: {
+    label: 'Davao City + nearby',
+    bbox: [6.9, 125.2, 7.45, 125.75],
+    serverTimeout: 120,
+    clientTimeoutMs: 150_000,
+  },
+};
+export const DEFAULT_AREA = 'ph';
+
+const NAME_REGEX = '(^|[^a-z])(vet|veterinary|veterinarian)([^a-z]|$)';
+
+/** vet/veterinary tags, pet shops, and places named "vet"/"veterinary" in [areaKey]. */
+export function overpassQuery(areaKey = DEFAULT_AREA) {
+  const area = AREAS[areaKey];
+  if (!area) throw new Error(`Unknown area: ${areaKey}. Use one of: ${Object.keys(AREAS).join(', ')}.`);
+  const head = `[out:json][timeout:${area.serverTimeout}];`;
+  const filters = [
+    'nwr["amenity"="veterinary"]',
+    'nwr["shop"="pet"]',
+    `nwr["name"~"${NAME_REGEX}",i]`,
+  ];
+  if (area.bbox) {
+    const box = `(${area.bbox.join(',')})`;
+    return [head, '(', ...filters.map((f) => `  ${f}${box};`), ');', 'out center tags;'].join('\n');
+  }
+  return [
+    head,
+    'area["ISO3166-1"="PH"][admin_level=2]->.ph;',
+    '(',
+    ...filters.map((f) => `  ${f}(area.ph);`),
+    ');',
+    'out center tags;',
+  ].join('\n');
+}
+
+/** The whole-Philippines query (kept for older imports). */
+export const OVERPASS_QUERY = overpassQuery('ph');
+
+/**
+ * --area <ph|davao> is taken out here; the rest goes to the shared parseArgs
+ * (so other tools still refuse --area).
+ */
+export function osmArgs(argv) {
+  const rest = [];
+  let area = null;
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--area') {
+      const value = argv[i + 1];
+      if (!value || value.startsWith('--')) {
+        throw new Error(`Pass an area after --area: ${Object.keys(AREAS).join(', ')}.`);
+      }
+      if (area !== null) throw new Error('Pass --area at most once.');
+      if (!AREAS[value]) throw new Error(`Unknown area: ${value}. Use one of: ${Object.keys(AREAS).join(', ')}.`);
+      area = value;
+      i++;
+    } else {
+      rest.push(argv[i]);
+    }
+  }
+  return { ...parseArgs(rest), area: area ?? DEFAULT_AREA };
+}
 
 const TYPE_LETTER = { node: 'n', way: 'w', relation: 'r' };
 
@@ -67,18 +143,80 @@ export function osmElementToClinic(el) {
   return { id: `osm_${letter}${el.id}`, data };
 }
 
-async function fetchOverpass() {
-  const res = await fetch(OVERPASS_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-      // Overpass asks for an identifying user agent.
-      'User-Agent': 'FurKeeper-admin-osm-import/1.0 (school project)',
-    },
-    body: `data=${encodeURIComponent(OVERPASS_QUERY)}`,
-  });
-  if (!res.ok) throw new Error(`Overpass answered ${res.status}. Try again later.`);
-  return (await res.json()).elements ?? [];
+const realSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** A failure worth trying again (busy server, timeout, network). */
+class RetryableError extends Error {}
+
+function serverName(url) {
+  return new URL(url).host;
+}
+
+/** One try against one server → elements, or throws (RetryableError when worth retrying). */
+async function askOnce(url, query, fetchFn, clientTimeoutMs) {
+  let res;
+  try {
+    res = await fetchFn(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        // Overpass asks for an identifying user agent.
+        'User-Agent': 'FurKeeper-admin-osm-import/1.0 (school project)',
+      },
+      body: `data=${encodeURIComponent(query)}`,
+      signal: AbortSignal.timeout(clientTimeoutMs),
+    });
+  } catch (e) {
+    // Our own timeout (TimeoutError/AbortError) or a network error.
+    const why = e?.name === 'TimeoutError' || e?.name === 'AbortError'
+      ? `no answer in ${Math.round(clientTimeoutMs / 1000)} s`
+      : `network error (${e?.message ?? e})`;
+    throw new RetryableError(why);
+  }
+  if (RETRY_STATUSES.has(res.status)) throw new RetryableError(`answered ${res.status}`);
+  if (!res.ok) throw new Error(`Overpass (${serverName(url)}) answered ${res.status}. Check the query.`);
+  let body;
+  try {
+    body = await res.json();
+  } catch (e) {
+    throw new RetryableError(`unreadable answer (${e?.message ?? e})`);
+  }
+  // Overpass reports its own timeout / memory limit as a 200 with a remark.
+  if (typeof body?.remark === 'string' && /runtime error/i.test(body.remark)) {
+    throw new RetryableError(`runtime error: ${body.remark.slice(0, 120)}`);
+  }
+  return body?.elements ?? [];
+}
+
+/**
+ * Asks Overpass with retries: up to OVERPASS_TRIES per server, waiting
+ * OVERPASS_WAITS_MS between tries, then the next server. Returns
+ * {elements, server}. fetchFn/sleep/log are swappable for tests.
+ */
+export async function fetchOverpass(query, {
+  fetchFn = fetch,
+  sleep = realSleep,
+  log = console.log,
+  servers = OVERPASS_SERVERS,
+  clientTimeoutMs = AREAS[DEFAULT_AREA].clientTimeoutMs,
+} = {}) {
+  const failures = [];
+  for (const url of servers) {
+    const name = serverName(url);
+    for (let attempt = 1; attempt <= OVERPASS_TRIES; attempt++) {
+      if (attempt > 1) await sleep(OVERPASS_WAITS_MS[attempt - 2]);
+      try {
+        const elements = await askOnce(url, query, fetchFn, clientTimeoutMs);
+        log(`Overpass answered from ${name}.`);
+        return { elements, server: name };
+      } catch (e) {
+        if (!(e instanceof RetryableError)) throw e;
+        log(`${name} try ${attempt}/${OVERPASS_TRIES}: ${e.message}`);
+        failures.push(`${name}: ${e.message}`);
+      }
+    }
+  }
+  throw new Error(`All Overpass servers failed (${failures.join('; ')}). Try again later.`);
 }
 
 /** Clinics per batch: 499 + 1 adminLog entry = 500 (Firestore's limit). */
@@ -136,11 +274,14 @@ export function buildOsmBatches(db, writes, by, keptVerified) {
 }
 
 async function main() {
-  const args = parseArgs(process.argv.slice(2));
+  const args = osmArgs(process.argv.slice(2));
   console.log(modeLine(args));
   const by = await adminIdentity(); // checks the login first
-  console.log('Asking Overpass for vets and pet shops in the Philippines…');
-  const elements = await fetchOverpass();
+  const area = AREAS[args.area];
+  console.log(`Asking Overpass for vets and pet shops in ${area.label}…`);
+  const { elements } = await fetchOverpass(overpassQuery(args.area), {
+    clientTimeoutMs: area.clientTimeoutMs,
+  });
   const found = new Map();
   for (const el of elements) {
     const c = osmElementToClinic(el);

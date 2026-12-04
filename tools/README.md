@@ -44,7 +44,21 @@ npm run osm-import -- --project furkeeper-dev --apply
 The first command is the dry run: "Would write N clinics (A new, B updated) + M adminLog entries",
 then the first 20 lines (add `--list` to see all). Check the numbers, then run the second one.
 Each batch of up to 499 clinics is written with one `adminLog` entry that lists them.
-If Overpass is busy (error 429/504), wait 10 minutes and run it again.
+
+**Davao only (use this for the demo).** The whole-Philippines query is heavy and the public
+Overpass servers often refuse it (error 502). `--area davao` asks only for a box around Davao City
++ nearby (6.90,125.20 → 7.45,125.75), with the same filters and checks:
+```
+npm run osm-import -- --project furkeeper-dev --area davao
+npm run osm-import -- --project furkeeper-dev --area davao --apply
+```
+Without `--area` it is the whole Philippines (`--area ph`). A Davao run never deletes clinics
+elsewhere; it only adds or updates the ones it finds.
+
+**If Overpass is busy.** Each server gets 3 tries (waits 10 s, then 30 s) on 429/502/503/504,
+timeouts and network errors, then the next one: overpass-api.de → overpass.kumi.systems →
+overpass.private.coffee. The output says which server answered. If all 3 fail, wait 10 minutes and
+run it again.
 
 ## 2. Verified clinics — `load_verified_clinics/load.mjs`
 From the Clinic outreach tracker: **File → Download → Comma-separated values (.csv)**. Save it
