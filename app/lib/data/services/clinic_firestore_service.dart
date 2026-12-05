@@ -5,11 +5,19 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:furkeeper/data/services/pet_firestore_service.dart';
 import 'package:furkeeper/data/services/service_exception.dart';
 
+/// The most clinic docs one geohash-cell query reads (Master Plan 15.6 #4:
+/// no query reads more than 50 documents at once; A1 audit F5, was 200).
+/// A nearby search asks the 9 cells around the user, so at most 9 × 50.
+/// A cell with more than 50 clinics returns the first 50 by geohash; fine
+/// for the Davao data (64 clinics in all), revisit with paging for denser
+/// cities.
+const int clinicsPerQuery = 50;
+
 /// Firestore access for `clinics` (M6). Admin scripts write clinics; the
 /// app reads them and adds one flag per user (BR-24). No logic here.
 abstract interface class ClinicFirestoreService {
-  /// Clinics whose `geo.geohash` starts with [prefix]. GeoPoints come back
-  /// as {'lat', 'lng'} maps.
+  /// Clinics whose `geo.geohash` starts with [prefix], at most
+  /// [clinicsPerQuery]. GeoPoints come back as {'lat', 'lng'} maps.
   Future<List<PetDoc>> byGeohashPrefix(String prefix);
 
   Future<PetDoc?> get(String clinicId);
@@ -63,7 +71,7 @@ class FirestoreClinicService implements ClinicFirestoreService {
           .orderBy('geo.geohash')
           .startAt([prefix])
           .endAt(['$prefix'])
-          .limit(200)
+          .limit(clinicsPerQuery)
           .get();
       return [for (final d in snap.docs) _doc(d)];
     } on FirebaseException catch (e) {
