@@ -31,6 +31,11 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- F2: Crashlytics sends nothing until the app turns it on for a user whose
+             settings.crash consent is on (CrashReportingRepository). -->
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
         <!-- flutter_local_notifications: show scheduled reminders and restore them after a
              reboot or app update (M5, BR-17). -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />

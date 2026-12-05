@@ -1,0 +1,111 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:furkeeper/data/models/app_user.dart';
+import 'package:furkeeper/data/models/user_profile.dart';
+import 'package:furkeeper/data/models/user_settings.dart';
+import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
+import 'package:furkeeper/data/repositories/crash/crash_reporting_repository.dart';
+import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
+import 'package:furkeeper/data/services/crash_reporting_service.dart';
+
+const AppUser _alice = AppUser(uid: 'alice', email: 'alice@example.com');
+
+UserProfile _profile({required bool crash}) => UserProfile(
+  name: 'Alice',
+  email: 'alice@example.com',
+  policyVersion: 'v1.0',
+  settings: UserSettings(crash: crash),
+);
+
+class _FakeCrashService implements CrashReportingService {
+  final List<bool> enabledCalls = [];
+  final List<Object> sent = [];
+
+  @override
+  Future<void> setEnabled(bool enabled) async => enabledCalls.add(enabled);
+
+  @override
+  Future<void> recordFlutterError(FlutterErrorDetails details) async =>
+      sent.add(details.exception);
+
+  @override
+  Future<void> recordError(Object error, StackTrace stack) async =>
+      sent.add(error);
+}
+
+Future<void> _settle() async {
+  for (int i = 0; i < 5; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
+class _Setup {
+  _Setup({required bool crash, AppUser? user = _alice}) {
+    users = UserRepositoryFake(profiles: {'alice': _profile(crash: crash)});
+    auth = AuthRepositoryFake(users: users, signedIn: user);
+    repo = CrashReportingRepository(auth: auth, users: users, service: service);
+  }
+
+  late final UserRepositoryFake users;
+  late final AuthRepositoryFake auth;
+  final _FakeCrashService service = _FakeCrashService();
+  late final CrashReportingRepository repo;
+
+  Future<void> start() async {
+    repo.start(installErrorHandlers: false);
+    await _settle();
+  }
+}
+
+void main() {
+  test('crash consent off (the sign-up default): off, nothing sent', () async {
+    final _Setup s = _Setup(crash: false);
+    await s.start();
+    expect(s.repo.enabled, isFalse);
+    expect(s.service.enabledCalls, [false]);
+    s.repo.recordError(StateError('boom'), StackTrace.empty);
+    expect(s.service.sent, isEmpty);
+    s.repo.dispose();
+  });
+
+  test('crash consent on: on, errors are sent', () async {
+    final _Setup s = _Setup(crash: true);
+    await s.start();
+    expect(s.repo.enabled, isTrue);
+    expect(s.service.enabledCalls, [true]);
+    final StateError error = StateError('boom');
+    s.repo.recordError(error, StackTrace.empty);
+    s.repo.recordFlutterError(FlutterErrorDetails(exception: error));
+    expect(s.service.sent, [error, error]);
+    s.repo.dispose();
+  });
+
+  test('switching crash off on Privacy & data turns sending off', () async {
+    final _Setup s = _Setup(crash: true);
+    await s.start();
+    s.users.setProfile('alice', _profile(crash: false));
+    await _settle();
+    expect(s.repo.enabled, isFalse);
+    expect(s.service.enabledCalls, [true, false]);
+    s.repo.recordError(StateError('boom'), StackTrace.empty);
+    expect(s.service.sent, isEmpty);
+    s.repo.dispose();
+  });
+
+  test('sign-out turns it off; signed out at start stays off', () async {
+    final _Setup s = _Setup(crash: true);
+    await s.start();
+    await s.auth.signOut();
+    await _settle();
+    expect(s.repo.enabled, isFalse);
+    expect(s.service.enabledCalls, [true, false]);
+    s.repo.dispose();
+
+    final _Setup out = _Setup(crash: true, user: null);
+    await out.start();
+    expect(out.repo.enabled, isFalse);
+    expect(out.service.enabledCalls, [false]);
+    out.repo.dispose();
+  });
+}
