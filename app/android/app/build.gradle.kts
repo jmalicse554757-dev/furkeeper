@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
@@ -6,6 +8,20 @@ plugins {
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Release signing comes from app/android/key.properties (gitignored, made by
+// Joshua; see README "Release build"). No paths or passwords live in this file.
+// - missing file → release is debug-signed (CI and local test builds)
+// - file with an empty or missing key → build error naming that key only
+val keystorePropertiesFile: File = rootProject.file("key.properties")
+val hasReleaseKey: Boolean = keystorePropertiesFile.exists()
+val keystoreProperties = Properties().apply {
+    if (hasReleaseKey) keystorePropertiesFile.inputStream().use { load(it) }
+}
+
+fun releaseKey(name: String): String =
+    keystoreProperties.getProperty(name)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: throw GradleException("key.properties has no value for \"$name\". See README \"Release build\".")
 
 android {
     namespace = "com.joshuamalicse.furkeeper"
@@ -47,11 +63,29 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            create("release") {
+                val store = file(releaseKey("storeFile"))
+                if (!store.isFile) {
+                    throw GradleException("key.properties \"storeFile\" points to a file that does not exist.")
+                }
+                storeFile = store
+                storePassword = releaseKey("storePassword")
+                keyAlias = releaseKey("keyAlias")
+                keyPassword = releaseKey("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseKey) {
+                signingConfigs.getByName("release")
+            } else {
+                logger.warn("FurKeeper: no android/key.properties, so release builds are debug-signed (test only).")
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }
