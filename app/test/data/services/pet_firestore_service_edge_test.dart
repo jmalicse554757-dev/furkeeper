@@ -18,11 +18,13 @@ class _Db extends Fake implements FirebaseFirestore {
   }
 }
 
+// ignore: subtype_of_sealed_class
 class _Collection extends Fake
     implements CollectionReference<Map<String, Object?>> {
   _Collection(this.db, this.path);
 
   final _Db db;
+  @override
   final String path;
 
   @override
@@ -30,6 +32,7 @@ class _Collection extends Fake
       _Document(db, '$path/${id ?? 'generated'}');
 }
 
+// ignore: subtype_of_sealed_class
 class _Document extends Fake
     implements DocumentReference<Map<String, Object?>> {
   _Document(this.db, this.path);
@@ -100,6 +103,7 @@ class _Metadata extends Fake implements SnapshotMetadata {
   final bool hasPendingWrites;
 }
 
+// ignore: subtype_of_sealed_class
 class _Snapshot extends Fake implements DocumentSnapshot<Map<String, Object?>> {
   _Snapshot(this.id, this.metadata, this.exists);
 

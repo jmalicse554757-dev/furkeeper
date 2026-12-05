@@ -6,7 +6,7 @@ class _Db extends Fake implements FirebaseFirestore {
   final List<_Batch> batches = [];
   final List<_Write> directWrites = [];
   final List<_Tx> transactions = [];
-  int attempts = 0;
+  int maxAttempts = 0;
   int generatedId = 0;
 
   @override
@@ -27,18 +27,20 @@ class _Db extends Fake implements FirebaseFirestore {
     int maxAttempts = 5,
   }) async {
     // The fake completes immediately; the service uses the default timeout.
-    attempts = maxAttempts;
+    this.maxAttempts = maxAttempts;
     final _Tx tx = _Tx();
     transactions.add(tx);
     return action(tx);
   }
 }
 
+// ignore: subtype_of_sealed_class
 class _Collection extends Fake
     implements CollectionReference<Map<String, Object?>> {
   _Collection(this.db, this.path);
 
   final _Db db;
+  @override
   final String path;
 
   @override
@@ -46,6 +48,7 @@ class _Collection extends Fake
       _Document(db, '$path/${id ?? 'auto-${++db.generatedId}'}');
 }
 
+// ignore: subtype_of_sealed_class
 class _Document extends Fake
     implements DocumentReference<Map<String, Object?>> {
   _Document(this.db, this.path);
@@ -128,6 +131,7 @@ class _Metadata extends Fake implements SnapshotMetadata {
   final bool hasPendingWrites;
 }
 
+// ignore: subtype_of_sealed_class
 class _Snapshot<T> extends Fake implements DocumentSnapshot<T> {
   _Snapshot(this.id, this.exists, this.metadata);
 
@@ -225,7 +229,7 @@ void main() {
       final FirestoreUserService service = FirestoreUserService(db);
 
       await service.setDeletionRequested('ana', requested: true);
-      expect(db.attempts, 1);
+      expect(db.maxAttempts, 1);
       expect(db.transactions.single.readPaths, ['users/ana']);
       expect(db.transactions.single.writes.single.path, 'users/ana');
       expect(db.transactions.single.writes.single.data, {
