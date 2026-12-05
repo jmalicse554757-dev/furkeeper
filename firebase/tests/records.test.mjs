@@ -233,11 +233,30 @@ describe('records: read and delete', () => {
     await assertSucceeds(deleteDoc(doc(db, RECORD_PATH)));
   });
 
-  it('a pet in memory: records can still be deleted (delete pet)', async () => {
-    await seedUser(t.env, ALICE);
-    await seedPet(t.env, ALICE, PET_1, { passedAway: true, passedAwayAt: Timestamp.now() });
+  it('BR-10 (A1 F7): one record of a pet in memory cannot be deleted alone', async () => {
+    const db = await seeded({ passedAway: true });
     await seedRecord(t.env, ALICE, PET_1, 'r1');
-    await assertSucceeds(deleteDoc(doc(dbAs(t.env, ALICE), RECORD_PATH)));
+    await assertFails(deleteDoc(doc(db, RECORD_PATH)));
+  });
+
+  it('BR-10 + BR-09: a pet in memory is deleted with its records in one batch', async () => {
+    const db = await seeded({ passedAway: true });
+    await seedRecord(t.env, ALICE, PET_1, 'r1');
+    await seedRecord(t.env, ALICE, PET_1, 'r2');
+    await assertSucceeds(deletePetBatch(db, ALICE, PET_1, { recordIds: ['r1', 'r2'] }));
+  });
+
+  // Accepted edge (A1 F7): deletePet sends records in chunks of 450 and only
+  // the last chunk has the pet. A pet in memory with more than 450 records
+  // gets its early chunks denied. See the comment in the Rules.
+  it('BR-10: an early delete-pet chunk (records only, pet still there) is denied for a pet in memory', async () => {
+    const db = await seeded({ passedAway: true });
+    await seedRecord(t.env, ALICE, PET_1, 'r1');
+    await seedRecord(t.env, ALICE, PET_1, 'r2');
+    const chunk = writeBatch(db);
+    chunk.delete(doc(db, RECORD_PATH));
+    chunk.delete(doc(db, `users/alice/pets/${PET_1}/records/r2`));
+    await assertFails(chunk.commit());
   });
 
   it('delete pet batch: records + pet + counter -1 ok (BR-09)', async () => {

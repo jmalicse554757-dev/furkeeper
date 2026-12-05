@@ -383,8 +383,14 @@ service cloud.firestore {
             && request.resource.data.createdAt == resource.data.createdAt
             && request.resource.data.updatedAt == request.time;
 
-          // Delete pet (BR-09) and "Delete this record" both need it.
-          allow delete: if isOwner(uid);
+          // "Delete this record" (living pet) and Delete pet (BR-09) need it.
+          // BR-10 (A1 F7): a pet in memory is read-only, so its records go
+          // only in the same batch that deletes the pet. Accepted edge: the
+          // app deletes records in chunks of 450 with the pet in the last
+          // one, so a pet in memory with more than 450 records has its early
+          // chunks denied (un-mark it first). Tested in tests/records.test.mjs.
+          allow delete: if isOwner(uid)
+            && (petIsLiving() || !existsAfter(petPath(uid, petId)));
         }
       }
 
