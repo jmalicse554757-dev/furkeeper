@@ -111,13 +111,7 @@ void main() {
 
   testWidgets('Add pet', (tester) async {
     await _pump(tester, go: AppPaths.addPet);
-    markTestSkipped(
-      'Known bug FB-W6-5: the species chips are 44 dp tall (Dog 74.8x44, '
-      'Cat 74.8x44, Rabbit 117.5x44, Bird 89x44, Hamster 131.8x44, '
-      'Reptile 131.8x44, Other 103.3x44) and Male/Female 180x44. Root: '
-      'app/lib/app/theme/app_spacing.dart:13 has minTouchTarget = 44, below '
-      "Android's 48; used by app/lib/ui/core/widgets/form_widgets.dart:71.",
-    );
+    await _checkA11y(tester, screen: 'Add pet');
   });
 
   testWidgets('Edit pet', (tester) async {
@@ -127,11 +121,7 @@ void main() {
       pushName: AppRouteNames.editPet,
       pathParameters: {AppRouteParams.petId: _bantay.id},
     );
-    markTestSkipped(
-      'Known bug FB-W6-5: the same 44 dp species chips and Male/Female '
-      'segments as Add pet (form_widgets.dart:163 builds a 52 dp container '
-      'with 4 dp padding, so each segment is 44 dp).',
-    );
+    await _checkA11y(tester, screen: 'Edit pet');
   });
 
   testWidgets('Guide article', (tester) async {

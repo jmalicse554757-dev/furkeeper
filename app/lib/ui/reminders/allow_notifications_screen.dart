@@ -115,7 +115,7 @@ class AllowNotificationsScreen extends StatelessWidget {
                       style: TextButton.styleFrom(
                         foregroundColor: AppColors.gray,
                         minimumSize: const Size.fromHeight(
-                          AppSpacing.minTouchTarget + 4,
+                          AppSpacing.buttonHeight,
                         ),
                         textStyle: AppTextStyles.body.copyWith(
                           fontSize: 17,

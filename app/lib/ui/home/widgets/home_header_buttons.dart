@@ -38,9 +38,9 @@ class HeaderCircleButton extends StatelessWidget {
       excludeSemantics: true,
       child: InkResponse(
         onTap: onTap,
-        radius: AppSpacing.a11yTouchTarget / 2,
+        radius: AppSpacing.minTouchTarget / 2,
         child: SizedBox.square(
-          dimension: AppSpacing.a11yTouchTarget,
+          dimension: AppSpacing.minTouchTarget,
           child: Center(
             child: Container(
               width: 40,
@@ -101,7 +101,7 @@ class SosPill extends StatelessWidget {
         onTap: open,
         borderRadius: BorderRadius.circular(height / 2),
         child: SizedBox(
-          height: AppSpacing.a11yTouchTarget,
+          height: AppSpacing.minTouchTarget,
           child: Center(
             child: Container(
               height: height,

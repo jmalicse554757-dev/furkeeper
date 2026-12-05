@@ -475,7 +475,7 @@ class _RoundButton extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: SizedBox.square(
-            dimension: AppSpacing.minTouchTarget,
+            dimension: AppSpacing.roundButton,
             child: Icon(icon, color: AppColors.ink),
           ),
         ),
@@ -545,7 +545,7 @@ class _Avatar extends StatelessWidget {
                 child: InkWell(
                   onTap: onTap,
                   child: const SizedBox.square(
-                    dimension: AppSpacing.minTouchTarget,
+                    dimension: AppSpacing.roundButton,
                     child: Icon(
                       Icons.photo_camera_outlined,
                       size: 20,
