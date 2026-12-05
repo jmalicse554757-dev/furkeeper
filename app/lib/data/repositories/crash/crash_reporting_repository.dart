@@ -67,6 +67,13 @@ class CrashReportingRepository {
       if (uid == null) _set(false);
       return;
     }
+    final String? previousUid = _uid;
+    if (previousUid != null && uid != null && previousUid != uid) {
+      // A new account's consent is unknown until its profile arrives. Stop
+      // collection before listening so the previous user's choice cannot
+      // authorize reports for the new user.
+      _set(false);
+    }
     _uid = uid;
     _profileSub?.cancel();
     _profileSub = null;

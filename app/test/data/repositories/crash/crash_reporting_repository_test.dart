@@ -6,6 +6,7 @@ import 'package:furkeeper/data/models/user_profile.dart';
 import 'package:furkeeper/data/models/user_settings.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
 import 'package:furkeeper/data/repositories/crash/crash_reporting_repository.dart';
+import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
 import 'package:furkeeper/data/services/crash_reporting_service.dart';
 
@@ -41,10 +42,20 @@ Future<void> _settle() async {
 }
 
 class _Setup {
-  _Setup({required bool crash, AppUser? user = _alice}) {
-    users = UserRepositoryFake(profiles: {'alice': _profile(crash: crash)});
-    auth = AuthRepositoryFake(users: users, signedIn: user);
-    repo = CrashReportingRepository(auth: auth, users: users, service: service);
+  _Setup({
+    required bool crash,
+    AppUser? user = _alice,
+    UserRepositoryFake? users,
+  }) {
+    this.users =
+        users ??
+        UserRepositoryFake(profiles: {'alice': _profile(crash: crash)});
+    auth = AuthRepositoryFake(users: this.users, signedIn: user);
+    repo = CrashReportingRepository(
+      auth: auth,
+      users: this.users,
+      service: service,
+    );
   }
 
   late final UserRepositoryFake users;
@@ -56,6 +67,15 @@ class _Setup {
     repo.start(installErrorHandlers: false);
     await _settle();
   }
+}
+
+class _UnknownBobUsers extends UserRepositoryFake {
+  _UnknownBobUsers() : super(profiles: {'alice': _profile(crash: true)});
+
+  @override
+  Stream<ProfileState> watchProfile(String uid) => uid == 'bob'
+      ? const Stream<ProfileState>.empty()
+      : super.watchProfile(uid);
 }
 
 void main() {
@@ -108,4 +128,26 @@ void main() {
     expect(out.service.enabledCalls, [false]);
     out.repo.dispose();
   });
+
+  test(
+    'switching from consenting Alice to unknown Bob turns it off at once',
+    () async {
+      final _Setup s = _Setup(crash: true, users: _UnknownBobUsers());
+      await s.start();
+      expect(s.repo.enabled, isTrue);
+
+      s.auth.googleAccount = const AppUser(
+        uid: 'bob',
+        email: 'bob@example.com',
+      );
+      await s.auth.signInWithGoogle();
+      await _settle();
+      expect(s.repo.enabled, isFalse);
+      expect(s.service.enabledCalls, [true, false]);
+
+      s.repo.recordError(StateError('must not send'), StackTrace.empty);
+      expect(s.service.sent, isEmpty);
+      s.repo.dispose();
+    },
+  );
 }
