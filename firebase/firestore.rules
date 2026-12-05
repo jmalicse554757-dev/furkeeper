@@ -383,8 +383,17 @@ service cloud.firestore {
             && request.resource.data.createdAt == resource.data.createdAt
             && request.resource.data.updatedAt == request.time;
 
-          // Delete pet (BR-09) and "Delete this record" both need it.
-          allow delete: if isOwner(uid);
+          // "Delete this record" (living pet) and Delete pet (BR-09) need it.
+          // BR-10 (A1 F7): a pet in memory is read-only, so its records go
+          // only in the same batch that deletes the pet. Accepted edge: the
+          // app deletes records in chunks of 450 with the pet in the last
+          // one, so a pet in memory with more than 450 records has its early
+          // chunks denied (un-mark it first). A record whose pet is already
+          // gone (an orphan, e.g. from that edge) stays deletable for cleanup
+          // (RA 10173): BR-10 only protects a pet in memory while it exists.
+          // Tested in tests/records.test.mjs.
+          allow delete: if isOwner(uid)
+            && (petIsLiving() || !existsAfter(petPath(uid, petId)));
         }
       }
 
@@ -526,6 +535,12 @@ service cloud.firestore {
     // BR-32 / BR-35 daily limits: counters/{uid}_{yyyy-mm-dd} (Manila day),
     // only today's, owner only. Each write adds exactly 1 to one field;
     // reports and feedback stop at 5, exports at 1.
+    // A1 F6 (accepted): a bump here is not tied to a report/feedback doc
+    // (their ids are random, and an export writes no doc), so an owner can
+    // fill their own counter without sending anything. That only blocks
+    // themselves for the day; other users' counters are never writable.
+    // Bind it (e.g. deterministic ids + existsAfter) if the counter ever
+    // becomes a trust signal. Pinned in tests/reports.test.mjs.
     function validCounter(d) {
       return d.keys().hasOnly(['reports', 'feedback', 'exports'])
         && (!('reports' in d) || (d.reports is int && d.reports >= 1 && d.reports <= 5))

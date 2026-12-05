@@ -35,6 +35,13 @@ describe('users: create (BR-02)', () => {
     await assertSucceeds(signUpBatch(dbAs(t.env, ALICE), ALICE));
   });
 
+  // Pin (A1 F4): email sign-up writes this batch BEFORE the verification
+  // email is sent, so create must not need email_verified. BR-04 gates only
+  // PDF sharing and Download my data (see exports.test.mjs).
+  it('allows an unverified email account to create its user doc (BR-04 is PDF + export only)', async () => {
+    await assertSucceeds(signUpBatch(dbAs(t.env, ALICE, { email_verified: false }), ALICE));
+  });
+
   it('allows a user doc without settings', async () => {
     const db = dbAs(t.env, ALICE);
     const batch = writeBatch(db);

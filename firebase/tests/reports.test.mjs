@@ -330,4 +330,21 @@ describe('counters/{uid}_{day} on their own', () => {
     const old = doc(db, `counters/${counterId(ALICE, '2020-01-01')}`);
     await assertFails(setDoc(old, { reports: 1 }));
   });
+
+  // Pin (A1 F6, accepted): a bump isn't tied to a report or feedback doc
+  // (random ids, and exports write no doc), so an owner can fill their own
+  // counter. That only blocks themselves; other users are unaffected (C13
+  // covers writing someone else's counter). See the comment in the Rules.
+  it('owner can fill their own counter with no report: only they are blocked', async () => {
+    await seedUser(t.env, ALICE);
+    await seedUser(t.env, BOB);
+    const alice = dbAs(t.env, ALICE);
+    const ref = doc(alice, `counters/${counterId(ALICE)}`);
+    await assertSucceeds(setDoc(ref, { reports: 1 }));
+    for (let n = 2; n <= 5; n++) {
+      await assertSucceeds(updateDoc(ref, { reports: n }));
+    }
+    await assertFails(sendReport(alice, ALICE, 'a6'));
+    await assertSucceeds(sendReport(dbAs(t.env, BOB), BOB, 'b1'));
+  });
 });
