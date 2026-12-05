@@ -202,7 +202,15 @@ describe('records: update', () => {
 
   it('createdAt locked; updatedAt must be the server time', async () => {
     const db = await seeded();
-    await setDoc(doc(db, RECORD_PATH), recordData());
+    // Seeded with a fixed earlier time: a record created with
+    // serverTimestamp() could have updatedAt == request.time when the
+    // update lands in the same millisecond, and pass by chance (flaky).
+    await t.env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(
+        doc(ctx.firestore(), RECORD_PATH),
+        recordData({ createdAt: CLIENT_TIME, updatedAt: CLIENT_TIME }),
+      );
+    });
     await assertFails(updateDoc(doc(db, RECORD_PATH), { createdAt: serverTimestamp(), updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(db, RECORD_PATH), { title: 'New' }));
   });
