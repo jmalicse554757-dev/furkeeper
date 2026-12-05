@@ -388,7 +388,10 @@ service cloud.firestore {
           // only in the same batch that deletes the pet. Accepted edge: the
           // app deletes records in chunks of 450 with the pet in the last
           // one, so a pet in memory with more than 450 records has its early
-          // chunks denied (un-mark it first). Tested in tests/records.test.mjs.
+          // chunks denied (un-mark it first). A record whose pet is already
+          // gone (an orphan, e.g. from that edge) stays deletable for cleanup
+          // (RA 10173): BR-10 only protects a pet in memory while it exists.
+          // Tested in tests/records.test.mjs.
           allow delete: if isOwner(uid)
             && (petIsLiving() || !existsAfter(petPath(uid, petId)));
         }

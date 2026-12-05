@@ -259,6 +259,18 @@ describe('records: read and delete', () => {
     await assertFails(chunk.commit());
   });
 
+  // Pin (A1 F7, Codex review): BR-10 protects a pet in memory while it
+  // exists; a record left after its pet is gone must stay deletable for
+  // cleanup (RA 10173).
+  it('owner can delete an orphan record after the pet is deleted', async () => {
+    await seedUser(t.env, ALICE);
+    await seedRecord(t.env, ALICE, PET_1, 'r1');
+    const db = dbAs(t.env, ALICE);
+    await assertSucceeds(deleteDoc(doc(db, RECORD_PATH)));
+    await seedRecord(t.env, ALICE, PET_1, 'r1');
+    await assertFails(deleteDoc(doc(dbAs(t.env, BOB), RECORD_PATH)));
+  });
+
   it('delete pet batch: records + pet + counter -1 ok (BR-09)', async () => {
     await seeded();
     await seedRecord(t.env, ALICE, PET_1, 'r1');
