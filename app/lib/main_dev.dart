@@ -6,9 +6,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:furkeeper/app/config/google_web_client_check.dart';
 import 'package:furkeeper/app/config/policy.dart';
 import 'package:furkeeper/app/di/providers.dart';
-import 'package:furkeeper/data/services/firestore_cache_cleaner.dart';
 import 'package:furkeeper/data/services/google_sign_in_service.dart';
-import 'package:furkeeper/data/services/local_prefs_service.dart';
 import 'package:furkeeper/firebase_options_dev.dart';
 import 'package:furkeeper/main.dart';
 
@@ -20,13 +18,10 @@ Future<void> main() async {
     debugPrint('Policy version override is on (debug build).');
   }
 
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-
-  // 15.7: a sign-out asked for the Firestore cache to be cleared; do it
-  // now, before anything reads Firestore.
-  await clearFirestoreCacheIfAsked(
-    prefs: LocalPrefsService(),
-    clearPersistence: clearFirestorePersistence,
+  // Firebase + the 15.7 cache clear a sign-out asked for (shared, F10).
+  await startFirebase(
+    initializeApp: () =>
+        Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform),
   );
 
   // Not enforced until Phase 1.5. Never put the debug token in code or logs;
