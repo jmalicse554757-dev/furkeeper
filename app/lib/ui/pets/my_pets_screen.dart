@@ -152,7 +152,7 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
-        // "+ Add" pill: Teal 700, ~40 px (44 px tap area).
+        // "+ Add" pill: Teal 700, ~40 px (48 px tap area, padded).
         FilledButton.icon(
           onPressed: onAdd,
           style: FilledButton.styleFrom(

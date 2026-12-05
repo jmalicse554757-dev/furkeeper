@@ -66,7 +66,7 @@ class _Pill extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(19),
-        // 44 px tap area around the 38 px pill.
+        // 48 px tap area around the 38 px pill.
         child: SizedBox(
           height: AppSpacing.minTouchTarget,
           child: Center(
@@ -159,16 +159,18 @@ class SegmentedToggle<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // X6: the 4 px inset sits inside each segment's tap area (outer edges
+    // only), so every segment is tappable over the full 52 px height while
+    // the drawn toggle is unchanged.
     return Container(
       height: AppSpacing.buttonHeight,
-      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: AppColors.cardGray,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
-          for (final T option in options)
+          for (final (int i, T option) in options.indexed)
             Expanded(
               child: Semantics(
                 button: true,
@@ -180,7 +182,15 @@ class SegmentedToggle<T> extends StatelessWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => onChanged(option == selected ? null : option),
-                  child: _segment(option),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      i == 0 ? 4 : 0,
+                      4,
+                      i == options.length - 1 ? 4 : 0,
+                      4,
+                    ),
+                    child: _segment(option),
+                  ),
                 ),
               ),
             ),
@@ -203,7 +213,7 @@ class SegmentStyle {
   final Color selectedForeground;
 }
 
-/// A small on/off chip ("Not sure"): 30 px visual, 44 px tap area.
+/// A small on/off chip ("Not sure"): 30 px visual, 48 px tap area.
 class ToggleChip extends StatelessWidget {
   const ToggleChip({
     super.key,

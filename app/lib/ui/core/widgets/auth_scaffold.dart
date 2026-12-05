@@ -74,7 +74,7 @@ class RoundBackButton extends StatelessWidget {
       onTap: onPressed,
       excludeSemantics: true,
       child: SizedBox.square(
-        dimension: AppSpacing.a11yTouchTarget,
+        dimension: AppSpacing.minTouchTarget,
         child: Center(
           child: Material(
             color: AppColors.buttonGray,
@@ -83,7 +83,7 @@ class RoundBackButton extends StatelessWidget {
             child: InkWell(
               onTap: onPressed,
               child: const SizedBox.square(
-                dimension: AppSpacing.minTouchTarget,
+                dimension: AppSpacing.roundButton,
                 child: Icon(Icons.chevron_left_rounded, color: AppColors.ink),
               ),
             ),
@@ -149,7 +149,7 @@ class PromptLink extends StatelessWidget {
   }
 }
 
-/// A bold Teal 700 text link with a 44 px touch target.
+/// A bold Teal 700 text link with a 48 px touch target.
 class TextLink extends StatelessWidget {
   const TextLink({super.key, required this.label, required this.onPressed});
 

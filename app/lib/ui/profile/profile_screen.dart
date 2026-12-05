@@ -347,7 +347,7 @@ class _TopBar extends StatelessWidget {
                 child: InkWell(
                   onTap: () => context.pushNamed(AppRouteNames.notifications),
                   child: const SizedBox.square(
-                    dimension: AppSpacing.minTouchTarget,
+                    dimension: AppSpacing.roundButton,
                     child: Icon(
                       Icons.notifications_none_rounded,
                       color: AppColors.white,

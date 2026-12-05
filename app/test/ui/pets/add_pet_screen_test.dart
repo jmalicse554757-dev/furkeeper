@@ -212,6 +212,53 @@ void main() {
     });
   });
 
+  // X6: the 48 dp chips and Sex segments must still fit a small phone and
+  // big text: the chips wrap, nothing overflows (a RenderFlex overflow
+  // throws in tests).
+  group('small phone and big text (X6)', () {
+    Future<void> openAt(WidgetTester tester, {double textScale = 1}) async {
+      tester.view
+        ..physicalSize = const Size(360, 640)
+        ..devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _App().open(tester);
+    }
+
+    Future<void> expectFits(WidgetTester tester) async {
+      expect(tester.takeException(), isNull);
+      // The 7 species chips wrap onto more than one line.
+      expect(
+        tester.getTopLeft(find.text('Other')).dy,
+        greaterThan(tester.getTopLeft(find.text('Dog')).dy),
+      );
+      // Scroll down through the whole form to Save.
+      await tester.ensureVisible(find.text('Save pet'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      for (final String sex in ['Male', 'Female']) {
+        final Finder segment = find.ancestor(
+          of: find.text(sex),
+          matching: find.byType(GestureDetector),
+        );
+        expect(tester.getSize(segment.first).height, greaterThanOrEqualTo(48));
+      }
+    }
+
+    testWidgets('360×640: no overflow, chips wrap, Sex segments ≥ 48', (
+      tester,
+    ) async {
+      await openAt(tester);
+      await expectFits(tester);
+    });
+
+    testWidgets('text scale 1.3: no overflow, chips wrap', (tester) async {
+      await openAt(tester, textScale: 1.3);
+      await expectFits(tester);
+    });
+  });
+
   group('save', () {
     testWidgets('first-time: Save pet → Home', (tester) async {
       final _App app = _App();
