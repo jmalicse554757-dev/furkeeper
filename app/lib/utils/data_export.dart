@@ -21,6 +21,26 @@ const String exportPhotoNote =
     'Photos stay on your phone and are not in this file. They are listed '
     'by file name only.';
 
+/// X8: a report in the file has only what My reports shows the user. Not
+/// the device info, uid or anything the admin script adds.
+Map<String, Object?> _reportFields(
+  ExportDoc r,
+  Object? Function(Object?) plain,
+) {
+  final Object? history = r.data['history'];
+  return {
+    'ref': r.data['ref'],
+    'text': r.data['text'],
+    'status': r.data['status'],
+    'createdAt': plain(r.data['createdAt']),
+    'history': [
+      if (history is List)
+        for (final Object? h in history)
+          if (h is Map) {'status': h['status'], 'at': plain(h['at'])},
+    ],
+  };
+}
+
 /// Fields that are app bookkeeping, not the user's data.
 const Set<String> _internalUserFields = {'lastPetId'};
 
@@ -112,6 +132,13 @@ String buildDataExport({
         ...data.notifications,
       ]..sort((a, b) => byDate(a, b, 'createdAt')))
         plain(n.data),
+    ],
+    // X8: the user's own problem reports, My reports fields only.
+    'reports': [
+      for (final ExportDoc r in [
+        ...data.reports,
+      ]..sort((a, b) => byDate(a, b, 'createdAt')))
+        _reportFields(r, plain),
     ],
   };
   return const JsonEncoder.withIndent('  ').convert(file);

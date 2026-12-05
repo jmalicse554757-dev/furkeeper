@@ -88,6 +88,34 @@ void main() {
         'createdAt': DateTime.utc(2026, 11, 25),
       }),
     ],
+    reports: [
+      ExportDoc('rep1', {
+        'uid': 'ana-uid',
+        'category': 'reminders',
+        'text': 'The 8:00 reminder did not ring.',
+        'device': {
+          'model': 'Pixel 8',
+          'appVersion': '1.0.0',
+          'androidVersion': '14',
+        },
+        'status': 'fixed',
+        'ref': 'FK-0001',
+        'createdAt': DateTime.utc(2026, 11, 24),
+        'history': [
+          {
+            'status': 'in_review',
+            'at': DateTime.utc(2026, 11, 25),
+            'by': 'admin-uid',
+          },
+          {
+            'status': 'fixed',
+            'at': DateTime.utc(2026, 11, 26),
+            'by': 'admin-uid',
+          },
+        ],
+        'adminNote': 'internal',
+      }),
+    ],
   );
 
   test('top-level shape, format version and the photo note', () {
@@ -105,6 +133,7 @@ void main() {
       'devices',
       'pets',
       'notifications',
+      'reports',
     ]);
     expect(file['format'], exportFormatVersion);
     expect(file['exportedAt'], '2026-11-28T02:30:00.000Z');
@@ -198,6 +227,27 @@ void main() {
     ]);
   });
 
+  test(
+    'reports (X8): only what My reports shows; no device, uid or admin fields',
+    () {
+      final Map<String, Object?> file = _decode(
+        buildDataExport(exportedAt: at, data: snapshot()),
+      );
+      expect(file['reports'], [
+        {
+          'ref': 'FK-0001',
+          'text': 'The 8:00 reminder did not ring.',
+          'status': 'fixed',
+          'createdAt': '2026-11-24T00:00:00.000Z',
+          'history': [
+            {'status': 'in_review', 'at': '2026-11-25T00:00:00.000Z'},
+            {'status': 'fixed', 'at': '2026-11-26T00:00:00.000Z'},
+          ],
+        },
+      ]);
+    },
+  );
+
   test('an empty account still makes a valid file', () {
     final Map<String, Object?> file = _decode(
       buildDataExport(
@@ -209,6 +259,7 @@ void main() {
           devices: [],
           pets: [],
           notifications: [],
+          reports: [],
         ),
       ),
     );

@@ -28,6 +28,7 @@ class ExportSnapshot {
     required this.devices,
     required this.pets,
     required this.notifications,
+    required this.reports,
   });
 
   final Map<String, Object?> user;
@@ -38,6 +39,10 @@ class ExportSnapshot {
 
   /// `users/{uid}/notifications` (in-app Updates; X8, Codex C15).
   final List<ExportDoc> notifications;
+
+  /// The user's own `reports` (uid == theirs; X8, BR-35). Feedback is
+  /// write-only and never read back, so it is not in the file.
+  final List<ExportDoc> reports;
 }
 
 /// Firestore reads for Download my data (BR-35) and its daily counter. No
@@ -86,9 +91,7 @@ class FirestoreExportService implements ExportFirestoreService {
     }
   }
 
-  Future<List<ExportDoc>> _list(
-    CollectionReference<Map<String, Object?>> c,
-  ) async {
+  Future<List<ExportDoc>> _list(Query<Map<String, Object?>> c) async {
     final QuerySnapshot<Map<String, Object?>> snap = await c.get(_server);
     return [for (final d in snap.docs) _doc(d)];
   }
@@ -136,6 +139,10 @@ class FirestoreExportService implements ExportFirestoreService {
           ),
       ],
       notifications: await _list(_user(uid).collection('notifications')),
+      // Rules: a user reads only reports with their own uid.
+      reports: await _list(
+        _db.collection('reports').where('uid', isEqualTo: uid),
+      ),
     );
   });
 }

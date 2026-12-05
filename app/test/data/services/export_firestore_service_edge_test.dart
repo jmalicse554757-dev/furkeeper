@@ -5,6 +5,7 @@ import 'package:furkeeper/data/services/export_firestore_service.dart';
 class _FakeFirestore extends Fake implements FirebaseFirestore {
   final List<String> collectionReads = [];
   final List<String> documentReads = [];
+  final List<String> queries = [];
 
   @override
   CollectionReference<Map<String, Object?>> collection(String path) =>
@@ -23,6 +24,22 @@ class _FakeCollection extends Fake
   @override
   DocumentReference<Map<String, Object?>> doc([String? id]) =>
       _FakeDocument(db, '$path/${id ?? 'generated'}');
+
+  @override
+  Query<Map<String, Object?>> where(
+    Object field, {
+    Object? isEqualTo,
+    Object? isNotEqualTo,
+    Object? isLessThan,
+    Object? isLessThanOrEqualTo,
+    Object? isGreaterThan,
+    Object? isGreaterThanOrEqualTo,
+    Object? arrayContains,
+    Iterable<Object?>? arrayContainsAny,
+    Iterable<Object?>? whereIn,
+    Iterable<Object?>? whereNotIn,
+    bool? isNull,
+  }) => _FakeQuery(this, '$field', isEqualTo);
 
   @override
   Future<QuerySnapshot<Map<String, Object?>>> get([GetOptions? options]) async {
@@ -50,9 +67,37 @@ class _FakeCollection extends Fake
           'users/alice/notifications' => [
             _FakeSnapshot('note-1', {'kind': 'update', 'read': false}),
           ],
+          // Top-level: both users' reports are in the store.
+          'reports' => [
+            _FakeSnapshot('rep-a', {'uid': 'alice', 'text': 'Mine'}),
+            _FakeSnapshot('rep-b', {'uid': 'bob', 'text': 'Not mine'}),
+          ],
           _ => <QueryDocumentSnapshot<Map<String, Object?>>>[],
         };
     return _FakeQuerySnapshot(docs);
+  }
+}
+
+// ignore: subtype_of_sealed_class
+/// `collection.where(field, isEqualTo: value)`: filters the collection's
+/// docs like the server would.
+class _FakeQuery extends Fake implements Query<Map<String, Object?>> {
+  _FakeQuery(this.collection, this.field, this.value);
+
+  final _FakeCollection collection;
+  final String field;
+  final Object? value;
+
+  @override
+  Future<QuerySnapshot<Map<String, Object?>>> get([GetOptions? options]) async {
+    final QuerySnapshot<Map<String, Object?>> all = await collection.get(
+      options,
+    );
+    collection.db.queries.add('${collection.path} where $field == $value');
+    return _FakeQuerySnapshot([
+      for (final d in all.docs)
+        if (d.data()[field] == value) d,
+    ]);
   }
 }
 
@@ -126,8 +171,11 @@ void main() {
           'users/alice/notifications',
         ]),
       );
-      expect(db.collectionReads, hasLength(6));
-      expect(db.collectionReads, everyElement(startsWith('users/alice/')));
+      expect(db.collectionReads, hasLength(7));
+      expect(
+        db.collectionReads.where((p) => p != 'reports'),
+        everyElement(startsWith('users/alice/')),
+      );
       expect(result.user, {'name': 'Alice'});
       expect(result.consents.single.id, 'v1');
       expect(result.consentChanges.single.id, 'change-1');
@@ -151,6 +199,21 @@ void main() {
       final _FakeFirestore db = _FakeFirestore();
       await FirestoreExportService(db).read('alice');
       expect(db.collectionReads, contains('users/alice/notifications'));
+    },
+  );
+
+  test(
+    "X8: the export holds only this user's reports and notifications",
+    () async {
+      final _FakeFirestore db = _FakeFirestore();
+      final ExportSnapshot result = await FirestoreExportService(db)
+          .read('alice');
+
+      expect(db.queries, ['reports where uid == alice']);
+      expect(result.reports.map((r) => r.id), ['rep-a']);
+      expect(result.reports.single.data['text'], 'Mine');
+      expect(db.collectionReads, contains('users/alice/notifications'));
+      expect(db.collectionReads, isNot(contains('users/bob/notifications')));
     },
   );
 }
