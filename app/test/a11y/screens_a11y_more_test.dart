@@ -141,11 +141,7 @@ void main() {
       pushName: AppRouteNames.guideArticle,
       pathParameters: {AppRouteParams.articleId: 'cat-vaccines'},
     );
-    markTestSkipped(
-      'Known bug FB-W6-5: the source link "wsava.org" is 752x32, under the '
-      '48 dp height. app/lib/ui/guide/guide_article_screen.dart:177-178 '
-      'renders each sourceUrls entry as a bare InkWell around one Text line.',
-    );
+    await _checkA11y(tester, screen: 'Guide article');
   });
 
   testWidgets('Allow location', (tester) async {
