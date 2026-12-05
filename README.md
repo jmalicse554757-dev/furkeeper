@@ -81,7 +81,7 @@ storeFile=C:/FurKeeperKeys/furkeeper-upload.jks
 
 Use forward slashes in `storeFile`.
 
-- No `key.properties`: release builds are signed with the debug key. CI works this way, and Gradle prints a warning.
+- No `key.properties`: release builds are signed with the debug key. CI works this way. Gradle logs a warning, but `flutter build` only shows it with `-v`, so check the signer (step 4).
 - A `key.properties` with an empty or missing value, or a `storeFile` that doesn't exist: the build stops and names the key. It never prints a value.
 
 ### 3. Let Google sign-in accept the new key
