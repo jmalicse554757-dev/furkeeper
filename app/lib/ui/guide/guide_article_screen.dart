@@ -177,13 +177,19 @@ class GuideArticleScreen extends StatelessWidget {
     for (final String url in g.sourceUrls)
       InkWell(
         onTap: () => _open(url),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Text(
-            Uri.tryParse(url)?.host ?? url,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.teal700,
-              decoration: TextDecoration.underline,
+        // X7: a source line is 20-24 dp of text, so give the link a 48 dp
+        // tall tap area (Android's minimum) instead of the 6 dp padding it
+        // used to have, which measured 752x32.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              Uri.tryParse(url)?.host ?? url,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.teal700,
+                decoration: TextDecoration.underline,
+              ),
             ),
           ),
         ),
