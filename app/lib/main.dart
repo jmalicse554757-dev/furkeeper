@@ -10,12 +10,30 @@ import 'package:furkeeper/app/router/app_router.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/theme/app_theme.dart';
 import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
+import 'package:furkeeper/data/services/firestore_cache_cleaner.dart';
+import 'package:furkeeper/data/services/local_prefs_service.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/core/session/account_notices.dart';
 import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/ui/offline/offline_banner.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
+
+/// Shared Firebase start for every flavor entry (F10, Master Plan 15.7):
+/// Firebase first, then the Firestore cache a sign-out asked to clear,
+/// before anything reads Firestore. Every entry (main_dev.dart, a later
+/// prod entry) calls this instead of Firebase.initializeApp.
+Future<void> startFirebase({
+  required Future<void> Function() initializeApp,
+  LocalPrefsService? prefs,
+  Future<void> Function() clearPersistence = clearFirestorePersistence,
+}) async {
+  await initializeApp();
+  await clearFirestoreCacheIfAsked(
+    prefs: prefs ?? LocalPrefsService(),
+    clearPersistence: clearPersistence,
+  );
+}
 
 /// Shared startup. Each flavor has its own entry file, such as main_dev.dart,
 /// that does its setup and then calls this with its providers.
