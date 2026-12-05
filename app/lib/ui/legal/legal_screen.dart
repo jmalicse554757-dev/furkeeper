@@ -59,7 +59,10 @@ class LegalScreen extends StatelessWidget {
             // A local asset: it's there almost at once, so no spinner.
             if (text == null) return const SizedBox.shrink();
             return Text(
-              text.replaceAll('{policyVersion}', currentPolicyVersion).trim(),
+              text
+                  .replaceAll('{policyVersion}', currentPolicyVersion)
+                  .replaceAll('{privacyEmail}', privacyOfficerEmail)
+                  .trim(),
               style: AppTextStyles.body,
             );
           },

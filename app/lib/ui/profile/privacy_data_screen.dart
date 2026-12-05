@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:furkeeper/app/config/policy.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_radius.dart';
@@ -36,11 +37,16 @@ class PrivacyDataScreen extends StatelessWidget {
 
   static const String downloadRow = 'Download a copy';
   static const String downloadNote =
-      'All your pets, records, photos and reminders in one file you can keep.';
+      'All your pets, records, reminders, notifications and problem reports '
+      'in one file you can keep.';
   static const String prepareLabel = 'Prepare my file';
   static const String preparingLabel = 'Preparing your file…';
   static const String photosNote =
       'Photos stay on your phone and are not in the file.';
+  // X8: feedback is write-only, so it isn't in the file (BR-35).
+  static const String feedbackNote =
+      "Feedback you sent isn't in this file. To get a copy, email "
+      '$privacyOfficerEmail.';
   static const String verifyFirst = 'Verify your email to prepare your file.';
   static const String readyNote = 'Your file is ready. Pick where to keep it.';
 
@@ -177,6 +183,11 @@ class _PrivacyDataBody extends StatelessWidget {
               const SizedBox(height: AppSpacing.s8),
               Text(
                 PrivacyDataScreen.photosNote,
+                style: AppTextStyles.caption.copyWith(color: AppColors.gray),
+              ),
+              const SizedBox(height: AppSpacing.s8),
+              Text(
+                PrivacyDataScreen.feedbackNote,
                 style: AppTextStyles.caption.copyWith(color: AppColors.gray),
               ),
               if (viewModel.downloaded) ...[
