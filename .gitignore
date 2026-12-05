@@ -18,6 +18,10 @@ captures/
 *.apk
 *.aab
 
+# Release symbols from --split-debug-info (app/debug-info/<version>/).
+# Needed to read obfuscated crash stacks: back them up, never commit them.
+debug-info/
+
 # IDE / OS
 .idea/
 .vscode/
