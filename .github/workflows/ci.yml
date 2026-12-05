@@ -45,9 +45,13 @@ jobs:
         run: flutter test
 
       # This APK has the App Check debug provider, so it is only a build check.
-      # Never upload or share it.
+      # Never upload or share it. Same flags as a real release (F3), so the
+      # string checks below run on the obfuscated libapp.so. CI has no
+      # key.properties, so Gradle signs it with the debug key.
       - name: Build release APK
-        run: flutter build apk --release --flavor dev -t lib/main_dev.dart
+        run: >-
+          flutter build apk --release --flavor dev -t lib/main_dev.dart
+          --obfuscate --split-debug-info="$RUNNER_TEMP/debug-info"
 
       - name: Check the dev gallery and debug sign-out are not in the release build
         run: |
