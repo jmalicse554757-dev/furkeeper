@@ -84,6 +84,12 @@ jobs:
       - name: Check the guide drafts are not in the release build
         run: python3 ../.github/scripts/check_no_draft_guides.py "$RUNNER_TEMP"/apk/lib/*/libapp.so
 
+      # F1: no Android backup or device transfer (RA 10173).
+      - name: Check backup and device transfer are off in the release manifest
+        run: |
+          AAPT2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
+          python3 ../.github/scripts/check_no_backup.py "$AAPT2" build/app/outputs/flutter-apk/app-dev-release.apk
+
   rules:
     name: Security Rules tests
     runs-on: ubuntu-latest
