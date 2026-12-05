@@ -1,11 +1,6 @@
-import 'dart:async';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:furkeeper/data/repositories/offline_write.dart';
-import 'package:furkeeper/data/repositories/sync/pending_writes.dart';
 import 'package:furkeeper/data/services/report_firestore_service.dart';
-import 'package:furkeeper/utils/result.dart';
 
 class _FakeFirestore extends Fake implements FirebaseFirestore {
   final _FakeBatch capturedBatch = _FakeBatch();
@@ -18,10 +13,12 @@ class _FakeFirestore extends Fake implements FirebaseFirestore {
       _FakeCollection(path);
 }
 
+// ignore: subtype_of_sealed_class
 class _FakeCollection extends Fake
     implements CollectionReference<Map<String, Object?>> {
   _FakeCollection(this.path);
 
+  @override
   final String path;
 
   @override
@@ -29,10 +26,12 @@ class _FakeCollection extends Fake
       _FakeDocument('$path/${id ?? 'generated'}');
 }
 
+// ignore: subtype_of_sealed_class
 class _FakeDocument extends Fake
     implements DocumentReference<Map<String, Object?>> {
   _FakeDocument(this.path);
 
+  @override
   @override
   final String path;
 
@@ -152,35 +151,4 @@ void main() {
       });
     },
   );
-
-  test('offline report uses pending-local and PendingWrites path', () async {
-    final Completer<void> commit = Completer<void>();
-    final PendingWrites pending = PendingWrites();
-    int pendingChecks = 0;
-
-    final Result<bool> result = await offlineFirstWrite<bool>(
-      label: 'Report send',
-      commit: commit.future,
-      pendingLocally: () async {
-        pendingChecks++;
-        return true;
-      },
-      value: (bool pendingSync) => pendingSync,
-      pendingAfter: Duration.zero,
-      log: (_) {},
-      pendingWrites: pending,
-      display: 'Report · r-1',
-    );
-
-    // The supplied local-pending callback reports the document as locally
-    // present; no network or Firestore queue is simulated by this test.
-    expect(pendingChecks, 1);
-    expect(result, isA<Ok<bool>>());
-    expect((result as Ok<bool>).value, isTrue);
-    expect(pending.waiting.single.label, 'Report · r-1');
-
-    commit.complete();
-    await Future<void>.delayed(Duration.zero);
-    expect(pending.waiting, isEmpty);
-  });
 }

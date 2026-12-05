@@ -11,11 +11,13 @@ class _FakeFirestore extends Fake implements FirebaseFirestore {
       _FakeCollection(this, path);
 }
 
+// ignore: subtype_of_sealed_class
 class _FakeCollection extends Fake
     implements CollectionReference<Map<String, Object?>> {
   _FakeCollection(this.db, this.path);
 
   final _FakeFirestore db;
+  @override
   final String path;
 
   @override
@@ -51,6 +53,7 @@ class _FakeCollection extends Fake
   }
 }
 
+// ignore: subtype_of_sealed_class
 class _FakeDocument extends Fake
     implements DocumentReference<Map<String, Object?>> {
   _FakeDocument(this.db, this.path);
@@ -75,6 +78,7 @@ class _FakeDocument extends Fake
   }
 }
 
+// ignore: subtype_of_sealed_class
 class _FakeSnapshot extends Fake
     implements QueryDocumentSnapshot<Map<String, Object?>> {
   _FakeSnapshot(this.id, this.value);
