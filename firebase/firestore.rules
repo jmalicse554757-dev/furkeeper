@@ -526,6 +526,12 @@ service cloud.firestore {
     // BR-32 / BR-35 daily limits: counters/{uid}_{yyyy-mm-dd} (Manila day),
     // only today's, owner only. Each write adds exactly 1 to one field;
     // reports and feedback stop at 5, exports at 1.
+    // A1 F6 (accepted): a bump here is not tied to a report/feedback doc
+    // (their ids are random, and an export writes no doc), so an owner can
+    // fill their own counter without sending anything. That only blocks
+    // themselves for the day; other users' counters are never writable.
+    // Bind it (e.g. deterministic ids + existsAfter) if the counter ever
+    // becomes a trust signal. Pinned in tests/reports.test.mjs.
     function validCounter(d) {
       return d.keys().hasOnly(['reports', 'feedback', 'exports'])
         && (!('reports' in d) || (d.reports is int && d.reports >= 1 && d.reports <= 5))
