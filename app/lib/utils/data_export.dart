@@ -106,6 +106,13 @@ String buildDataExport({
           ],
         },
     ],
+    // X8 (Codex C15): the in-app Updates, fields as stored.
+    'notifications': [
+      for (final ExportDoc n in [
+        ...data.notifications,
+      ]..sort((a, b) => byDate(a, b, 'createdAt')))
+        plain(n.data),
+    ],
   };
   return const JsonEncoder.withIndent('  ').convert(file);
 }

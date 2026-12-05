@@ -47,6 +47,9 @@ class _FakeCollection extends Fake
           'users/alice/devices' => [
             _FakeSnapshot('device-1', {'model': 'Phone'}),
           ],
+          'users/alice/notifications' => [
+            _FakeSnapshot('note-1', {'kind': 'update', 'read': false}),
+          ],
           _ => <QueryDocumentSnapshot<Map<String, Object?>>>[],
         };
     return _FakeQuerySnapshot(docs);
@@ -120,9 +123,10 @@ void main() {
           'users/alice/consentChanges',
           'users/alice/devices',
           'users/alice/pets/pet-1/records',
+          'users/alice/notifications',
         ]),
       );
-      expect(db.collectionReads, hasLength(5));
+      expect(db.collectionReads, hasLength(6));
       expect(db.collectionReads, everyElement(startsWith('users/alice/')));
       expect(result.user, {'name': 'Alice'});
       expect(result.consents.single.id, 'v1');
@@ -130,6 +134,10 @@ void main() {
       expect(result.devices.single.id, 'device-1');
       expect(result.pets.single.pet.id, 'pet-1');
       expect(result.pets.single.records.single.id, 'record-1');
+      expect(result.notifications.single.data, {
+        'kind': 'update',
+        'read': false,
+      });
       expect(
         (result.pets.single.records.single.data['at'] as DateTime).toUtc(),
         DateTime.utc(2026, 12, 1),
@@ -144,6 +152,5 @@ void main() {
       await FirestoreExportService(db).read('alice');
       expect(db.collectionReads, contains('users/alice/notifications'));
     },
-    skip: 'Known bug C15: ExportSnapshot and FirestoreExportService omit users/{uid}/notifications.',
   );
 }

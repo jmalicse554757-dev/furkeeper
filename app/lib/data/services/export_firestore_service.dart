@@ -27,6 +27,7 @@ class ExportSnapshot {
     required this.consentChanges,
     required this.devices,
     required this.pets,
+    required this.notifications,
   });
 
   final Map<String, Object?> user;
@@ -34,6 +35,9 @@ class ExportSnapshot {
   final List<ExportDoc> consentChanges;
   final List<ExportDoc> devices;
   final List<ExportPet> pets;
+
+  /// `users/{uid}/notifications` (in-app Updates; X8, Codex C15).
+  final List<ExportDoc> notifications;
 }
 
 /// Firestore reads for Download my data (BR-35) and its daily counter. No
@@ -131,6 +135,7 @@ class FirestoreExportService implements ExportFirestoreService {
             ),
           ),
       ],
+      notifications: await _list(_user(uid).collection('notifications')),
     );
   });
 }

@@ -74,6 +74,20 @@ void main() {
         ],
       ),
     ],
+    notifications: [
+      ExportDoc('n2', {
+        'kind': 'update',
+        'title': 'Report FK-0001 fixed',
+        'read': false,
+        'createdAt': DateTime.utc(2026, 11, 26),
+      }),
+      ExportDoc('n1', {
+        'kind': 'update',
+        'title': 'Report FK-0001 in review',
+        'read': true,
+        'createdAt': DateTime.utc(2026, 11, 25),
+      }),
+    ],
   );
 
   test('top-level shape, format version and the photo note', () {
@@ -90,6 +104,7 @@ void main() {
       'consentChanges',
       'devices',
       'pets',
+      'notifications',
     ]);
     expect(file['format'], exportFormatVersion);
     expect(file['exportedAt'], '2026-11-28T02:30:00.000Z');
@@ -163,6 +178,26 @@ void main() {
     expect((records.last as Map)['photos'], ['r2_1.jpg', 'r2_2.jpg']);
   });
 
+  test('notifications (X8): fields as stored, dates ISO, oldest first', () {
+    final Map<String, Object?> file = _decode(
+      buildDataExport(exportedAt: at, data: snapshot()),
+    );
+    expect(file['notifications'], [
+      {
+        'kind': 'update',
+        'title': 'Report FK-0001 in review',
+        'read': true,
+        'createdAt': '2026-11-25T00:00:00.000Z',
+      },
+      {
+        'kind': 'update',
+        'title': 'Report FK-0001 fixed',
+        'read': false,
+        'createdAt': '2026-11-26T00:00:00.000Z',
+      },
+    ]);
+  });
+
   test('an empty account still makes a valid file', () {
     final Map<String, Object?> file = _decode(
       buildDataExport(
@@ -173,6 +208,7 @@ void main() {
           consentChanges: [],
           devices: [],
           pets: [],
+          notifications: [],
         ),
       ),
     );

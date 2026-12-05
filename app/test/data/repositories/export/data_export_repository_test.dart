@@ -63,6 +63,7 @@ void main() {
             }),
           ]),
         ],
+        notifications: const [],
       ),
     );
     petPhotos = FakePetPhotoService([])..saved['p1'] = 'tmp/x.jpg';
