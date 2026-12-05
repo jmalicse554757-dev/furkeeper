@@ -5,6 +5,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_local_notifications/src/platform_flutter_local_notifications.dart'
     show AndroidFlutterLocalNotificationsPlugin;
 import 'package:furkeeper/data/services/local_notification_service.dart';
+import 'package:timezone/timezone.dart' as tz;
 
 const MethodChannel _notifications = MethodChannel(
   'dexterous.com/flutter/local_notifications',
@@ -79,7 +80,7 @@ void main() {
           id: 8,
           title: 'Due soon',
           body: 'A record is due',
-          at: DateTime(2026, 12, 6, 0, 15),
+          at: tz.TZDateTime(tz.getLocation('Asia/Manila'), 2026, 12, 6, 0, 15),
           payload: 'record|pet-1|record-1',
         ),
       ]);
@@ -111,14 +112,20 @@ void main() {
       final FlutterLocalNotificationService service =
           FlutterLocalNotificationService();
       await service.init(onTap: (_) {});
-      final DateTime at = DateTime(2026, 12, 7, 8);
+      final tz.TZDateTime at = tz.TZDateTime(
+        tz.getLocation('Asia/Manila'),
+        2026,
+        12,
+        7,
+        8,
+      );
 
       await service.schedule(
         ScheduledNotice(
           id: 55,
           title: 'Old title',
           body: 'Old body',
-          at: DateTime(2026, 12, 7, 8),
+          at: at,
           payload: 'record|p|r',
         ),
       );
