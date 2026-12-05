@@ -20,6 +20,10 @@ class BuddyPlaygroundScreen extends StatefulWidget {
       'when something is due, celebrates when you finish, and sleeps in '
       'quiet hours.';
 
+  /// The pet button's label for TalkBack (X5). The drawing itself is
+  /// decoration, so without this the whole tap is invisible to a screen reader.
+  static const String petLabel = 'Pet Mochi';
+
   /// Chip labels, in order (prototype words).
   static const Map<BuddyState, String> labels = {
     BuddyState.idle: 'Say hi',
@@ -131,22 +135,29 @@ class _BuddyPlaygroundScreenState extends State<BuddyPlaygroundScreen>
                   SizedBox(
                     height: 200,
                     child: Center(
-                      child: GestureDetector(
+                      child: Semantics(
+                        container: true,
+                        button: true,
+                        label: BuddyPlaygroundScreen.petLabel,
                         onTap: _pet,
-                        child: AnimatedBuilder(
-                          animation: _hop,
-                          builder: (context, child) => Transform.translate(
-                            offset: Offset(
-                              0,
-                              -18 * (1 - (2 * _hop.value - 1).abs()),
+                        excludeSemantics: true,
+                        child: GestureDetector(
+                          onTap: _pet,
+                          child: AnimatedBuilder(
+                            animation: _hop,
+                            builder: (context, child) => Transform.translate(
+                              offset: Offset(
+                                0,
+                                -18 * (1 - (2 * _hop.value - 1).abs()),
+                              ),
+                              child: child,
                             ),
-                            child: child,
-                          ),
-                          child: BuddyImage(
-                            key: const Key('playgroundBuddy'),
-                            height: 170,
-                            state: _state,
-                            animated: true,
+                            child: BuddyImage(
+                              key: const Key('playgroundBuddy'),
+                              height: 170,
+                              state: _state,
+                              animated: true,
+                            ),
                           ),
                         ),
                       ),
