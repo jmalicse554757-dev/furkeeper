@@ -13,6 +13,7 @@ No one. A record leaves the app only when you share a PDF yourself.
 
 Your rights
 Under the Data Privacy Act of 2012 (RA 10173), you can view and correct your data, download it, turn optional consents off, and delete your account.
+The download has your account, pets, records, notifications and problem reports. Feedback you sent isn't in this file. To get a copy, email {privacyEmail}.
 
 Deleting your account
 Go to Profile, then Privacy and your data, then Delete account. After a 30-day grace period, all your data is erased.
