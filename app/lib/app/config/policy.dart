@@ -47,7 +47,7 @@ bool policyAccepted(String stored, [String? app]) {
   return stored.isNotEmpty && stored.compareTo(current) >= 0;
 }
 
-/// Placeholder until Joshua sends the real privacy officer address
-/// (M10_screens.md: "Contact our privacy officer" → mailto). The one copy:
-/// Privacy and your data (28) and the Privacy Policy ({privacyEmail}) use it.
-const String privacyOfficerEmail = 'privacy@furkeeper.example';
+/// The privacy officer's address (planner, Dec 6; M10_screens.md: "Contact
+/// our privacy officer" → mailto). The one copy: Privacy and your data
+/// (28), its Download my data note and the Privacy Policy ({privacyEmail}).
+const String privacyOfficerEmail = 'furkeeper6@gmail.com';
