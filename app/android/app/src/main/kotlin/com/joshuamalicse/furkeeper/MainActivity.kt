@@ -30,19 +30,21 @@ class MainActivity : FlutterActivity() {
             }
 
         // P1d: the Buddy stays quiet when the phone is on silent/vibrate or
-        // Do Not Disturb. Reading these needs no permission.
+        // Do Not Disturb. Sends the raw values; Dart decides and fails closed
+        // (unknown = silenced). Reading these needs no permission.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "furkeeper/sound_mode")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "isSilenced" -> {
+                    "soundMode" -> {
                         val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
                         val notes =
                             getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                        val muted = audio.ringerMode != AudioManager.RINGER_MODE_NORMAL
-                        val filter = notes.currentInterruptionFilter
-                        val dnd = filter != NotificationManager.INTERRUPTION_FILTER_ALL &&
-                            filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN
-                        result.success(muted || dnd)
+                        result.success(
+                            mapOf(
+                                "ringerMode" to audio.ringerMode,
+                                "interruptionFilter" to notes.currentInterruptionFilter,
+                            ),
+                        )
                     }
                     else -> result.notImplemented()
                 }

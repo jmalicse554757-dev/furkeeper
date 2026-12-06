@@ -48,17 +48,21 @@ void main() {
     settings: UserSettings(buddy: buddy, quietFrom: '00:00', quietTo: '00:00'),
   );
 
-  Future<GoRouter> pump(WidgetTester tester, {FakeSession? s}) => pumpApp(
-    tester,
-    session: s ?? session(),
-    petRepository: PetRepositoryFake(pets: const [_kaido]),
-    recordRepository: RecordRepositoryFake(records: [_rec]),
-    buddyVoiceRepository: BuddyVoiceRepository(
-      prefs: prefs,
-      tts: tts,
-      sound: sound,
-    ),
-  );
+  Future<GoRouter> pump(WidgetTester tester, {FakeSession? s}) async {
+    // A reminder tap brings the app to the front.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    return pumpApp(
+      tester,
+      session: s ?? session(),
+      petRepository: PetRepositoryFake(pets: const [_kaido]),
+      recordRepository: RecordRepositoryFake(records: [_rec]),
+      buddyVoiceRepository: BuddyVoiceRepository(
+        prefs: prefs,
+        tts: tts,
+        sound: sound,
+      ),
+    );
+  }
 
   Future<void> openRecord(
     WidgetTester tester,

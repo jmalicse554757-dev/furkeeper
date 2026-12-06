@@ -14,6 +14,9 @@ enum VoiceOutcome {
   silenced,
   noVoice,
   failed,
+
+  /// The app left the front (or the screen closed) before speaking.
+  cancelled,
 }
 
 /// "Buddy speaks my reminders" (P1d). The switch is kept on this phone
@@ -55,9 +58,13 @@ class BuddyVoiceRepository {
   }
 
   /// Speaks the reminder if every rule allows it.
+  ///
+  /// [stillWanted] is asked after the lookups, right before speaking: false
+  /// (the app went to the background meanwhile) → nothing is said.
   Future<VoiceOutcome> speakReminder({
     required DateTime now,
     UserSettings? settings,
+    bool Function()? stillWanted,
   }) async {
     try {
       if (!await voiceOn()) return VoiceOutcome.off;
@@ -65,6 +72,7 @@ class BuddyVoiceRepository {
       if (BuddyMood.isQuiet(now, settings)) return VoiceOutcome.quietHours;
       if (await _sound.isSilenced()) return VoiceOutcome.silenced;
       if (!await _tts.hasOfflineVoice()) return VoiceOutcome.noVoice;
+      if (stillWanted != null && !stillWanted()) return VoiceOutcome.cancelled;
       await _tts.speak(spokenText);
       return VoiceOutcome.spoken;
     } on Object {

@@ -86,9 +86,52 @@ void main() {
     const MethodChannel channel = MethodChannel('furkeeper/sound_mode');
     tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-    test('reads the phone answer', () async {
-      messenger.setMockMethodCallHandler(channel, (call) async => false);
-      expect(await PlatformSoundModeService().isSilenced(), isFalse);
+    Future<bool> silencedWith(Object? answer) async {
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'soundMode');
+        return answer;
+      });
+      return PlatformSoundModeService().isSilenced();
+    }
+
+    test('normal ringer and DND off → not silenced', () async {
+      expect(
+        await silencedWith({'ringerMode': 2, 'interruptionFilter': 1}),
+        isFalse,
+      );
+    });
+
+    test('silent or vibrate → silenced', () async {
+      expect(
+        await silencedWith({'ringerMode': 0, 'interruptionFilter': 1}),
+        isTrue,
+      );
+      expect(
+        await silencedWith({'ringerMode': 1, 'interruptionFilter': 1}),
+        isTrue,
+      );
+    });
+
+    test('any Do Not Disturb filter → silenced', () async {
+      for (final int f in [2, 3, 4]) {
+        expect(
+          await silencedWith({'ringerMode': 2, 'interruptionFilter': f}),
+          isTrue,
+          reason: 'filter $f',
+        );
+      }
+    });
+
+    test('INTERRUPTION_FILTER_UNKNOWN (0) → silenced (fail closed)', () async {
+      expect(
+        await silencedWith({'ringerMode': 2, 'interruptionFilter': 0}),
+        isTrue,
+      );
+    });
+
+    test('a missing or odd answer → silenced', () async {
+      expect(await silencedWith(null), isTrue);
+      expect(await silencedWith({'ringerMode': 2}), isTrue);
     });
 
     test('an error counts as silenced (never speak by mistake)', () async {

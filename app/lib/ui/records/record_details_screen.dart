@@ -86,12 +86,27 @@ class _RecordDetailsScreenState extends State<RecordDetailsScreen> {
     fromReminder: widget.fromReminder,
     voice: widget.fromReminder ? context.read<BuddyVoiceRepository>() : null,
     settings: widget.settings,
+    // Unknown (null) is not "in front": wait for resumed.
+    appInFront:
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
   );
+
+  /// P1d: the voice follows the app (stops when it leaves the front).
+  AppLifecycleListener? _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.fromReminder) {
+      _lifecycle = AppLifecycleListener(onStateChange: _vm.appLifecycleChanged);
+    }
+  }
 
   bool _deleting = false;
 
   @override
   void dispose() {
+    _lifecycle?.dispose();
     _vm.dispose();
     super.dispose();
   }
