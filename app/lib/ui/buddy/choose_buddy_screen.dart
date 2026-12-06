@@ -11,8 +11,8 @@ import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/utils/buddy_mood.dart';
 
-/// Choose your Buddy (screen 20, prototype v2). Phase 1: Mochi or None
-/// (BR-27); the other Buddies say "Coming soon".
+/// Choose your Buddy (screen 20, prototype v2): the 5 Buddies or None
+/// (BR-27). Selecting saves `settings.buddy`.
 class ChooseBuddyScreen extends StatelessWidget {
   const ChooseBuddyScreen({super.key});
 
@@ -76,24 +76,17 @@ class ChooseBuddyScreen extends StatelessWidget {
               crossAxisSpacing: 12,
               childAspectRatio: 0.8,
               children: [
-                _BuddyCard(
-                  name: 'Mochi',
-                  line: 'Loyal and always on time',
-                  art: const BuddyImage(height: 62, brand: true),
-                  selected: vm.selected == BuddyChoice.mochi,
-                  onTap: () => vm.choose.execute(BuddyChoice.mochi),
-                ),
-                for (final String name in ChooseBuddyViewModel.comingSoon)
+                for (final BuddyProfile b in BuddyProfile.all)
                   _BuddyCard(
-                    name: name,
-                    line: 'Coming soon',
-                    art: const Icon(
-                      Icons.pets_rounded,
-                      size: 48,
-                      color: AppColors.dotGray,
-                    ),
+                    key: Key('buddyCard_${b.id}'),
+                    name: b.name,
+                    line: b.cardLine,
+                    art: BuddyImage(height: 62, brand: true, buddy: b.id),
+                    selected: vm.selected == b.id,
+                    onTap: () => vm.choose.execute(b.id),
                   ),
                 _BuddyCard(
+                  key: const Key('buddyCard_none'),
                   name: 'None',
                   line: 'Just the essentials',
                   art: const Icon(
@@ -162,9 +155,10 @@ class ChooseBuddyScreen extends StatelessWidget {
   }
 }
 
-/// One Buddy card. No [onTap] = "Coming soon" (not selectable).
+/// One Buddy card. No [onTap] = not selectable.
 class _BuddyCard extends StatelessWidget {
   const _BuddyCard({
+    super.key,
     required this.name,
     required this.line,
     required this.art,

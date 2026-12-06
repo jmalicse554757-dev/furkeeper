@@ -1,3 +1,5 @@
+import 'package:furkeeper/utils/buddy_mood.dart';
+
 /// Paths of the image assets. Sources live in design/.
 abstract final class AppAssets {
   static const String logo = 'assets/brand/furkeeper_logo.svg';
@@ -18,6 +20,25 @@ abstract final class AppAssets {
     mochiParty,
     mochiSleep,
     mochiWorried,
+  ];
+
+  /// The other Buddies (P1a), cut from the prototype's front rigs
+  /// (docs/handoff/buddy_art/BuddyStates.dc.html) with the same viewBox as
+  /// Mochi: `<id>_<pose>.svg`.
+  static const List<String> buddyPoses = [
+    'hello',
+    'remind',
+    'party',
+    'sleep',
+    'worried',
+  ];
+
+  static String buddy(String id, String pose) => 'assets/buddy/${id}_$pose.svg';
+
+  static final List<String> buddies = [
+    for (final String id in BuddyChoice.buddies)
+      if (id != BuddyChoice.mochi)
+        for (final String pose in buddyPoses) buddy(id, pose),
   ];
 
   /// Faint line icons of AppBackground (24×24, Teal 700 stroke).
@@ -46,7 +67,13 @@ abstract final class AppAssets {
 
   static const List<String> faces = [faceDog, faceCat, facePaw];
 
-  static const List<String> all = [logo, ...mochi, ...decor, ...faces];
+  static final List<String> all = [
+    logo,
+    ...mochi,
+    ...buddies,
+    ...decor,
+    ...faces,
+  ];
 
   /// Google's official Light "G" tile, 40×40 dp, unmodified (PNG, with
   /// 2.0x-4.0x variants). Only its centre 20×20 dp is shown.

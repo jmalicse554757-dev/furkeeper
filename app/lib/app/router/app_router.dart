@@ -35,6 +35,7 @@ import 'package:furkeeper/ui/auth/log_in_screen.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/auth/sign_up_screen.dart';
 import 'package:furkeeper/ui/buddy/buddy_playground_screen.dart';
+import 'package:furkeeper/ui/buddy/buddy_playground_viewmodel.dart';
 import 'package:furkeeper/ui/buddy/choose_buddy_screen.dart';
 import 'package:furkeeper/ui/buddy/choose_buddy_viewmodel.dart';
 import 'package:furkeeper/ui/clinics/allow_location_screen.dart';
@@ -435,10 +436,19 @@ GoRouter createAppRouter({
           child: const ChooseBuddyScreen(),
         ),
       ),
-      _page(
-        AppPaths.buddyPlayground,
-        AppRouteNames.buddyPlayground,
-        const BuddyPlaygroundScreen(),
+      // P1a: the playground's ViewModel (P1c's layout reads it; lazy, so
+      // the current screen is unchanged until it does).
+      GoRoute(
+        path: AppPaths.buddyPlayground,
+        name: AppRouteNames.buddyPlayground,
+        builder: (_, _) => ChangeNotifierProvider(
+          create: (context) => BuddyPlaygroundViewModel(
+            pets: context.read<PetRepository>(),
+            records: context.read<RecordRepository>(),
+            session: session,
+          ),
+          child: const BuddyPlaygroundScreen(),
+        ),
       ),
       GoRoute(
         path: AppPaths.reportProblem,

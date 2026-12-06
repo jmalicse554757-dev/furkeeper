@@ -108,18 +108,18 @@ class _HomeWithPets extends StatelessWidget {
             ),
           ),
         ),
-        // M8: Mochi's state follows the app (BR-29); still with reduce
-        // motion (BR-30); hidden when the user chose "None" (BR-27).
+        // M8/P1a: the Buddy's state follows the app (BR-29); still with
+        // reduce motion (BR-30); hidden when the user chose "None" (BR-27).
+        // TalkBack: "<Name>, your Buddy".
         Positioned(
           right: AppSpacing.s16,
           bottom: AppSpacing.s8,
-          child: ExcludeSemantics(
-            child: BuddyImage(
-              key: const Key('homeBuddy'),
-              height: 96,
-              state: vm.buddyState,
-              animated: true,
-            ),
+          child: BuddyImage(
+            key: const Key('homeBuddy'),
+            height: 96,
+            state: vm.buddyState,
+            animated: true,
+            announce: true,
           ),
         ),
       ],

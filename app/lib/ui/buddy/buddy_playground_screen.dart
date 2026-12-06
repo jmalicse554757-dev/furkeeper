@@ -8,21 +8,26 @@ import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/utils/buddy_mood.dart';
 
-/// What your Buddy does (screen 21, prototype v2): Mochi's 4 Phase 1 states
-/// with their words. Tap Mochi for a little hop (none with reduce motion).
+/// What your Buddy does (screen 21, prototype v2): the user's Buddy's 4
+/// states with their words. Tap it for a little hop (none with reduce
+/// motion). P1c adds the other actions.
 class BuddyPlaygroundScreen extends StatefulWidget {
   const BuddyPlaygroundScreen({super.key});
 
   static const String title = 'What your Buddy does';
   static const String subtitle = 'Your pet care assistant, and a pet too.';
-  static const String hint =
-      'Tip: tap Mochi to pet it. The state follows your pets: it reminds '
+  static String hint(String name) =>
+      'Tip: tap $name to pet it. The state follows your pets: it reminds '
       'when something is due, celebrates when you finish, and sleeps in '
       'quiet hours.';
 
   /// The pet button's label for TalkBack (X5). The drawing itself is
   /// decoration, so without this the whole tap is invisible to a screen reader.
-  static const String petLabel = 'Pet Mochi';
+  static String petLabel(String name) => 'Pet $name';
+
+  /// Shown instead of the words when the user chose "None".
+  static const String noneText =
+      'You chose no Buddy. Pick one on the last screen to see it here.';
 
   /// Chip labels, in order (prototype words).
   static const Map<BuddyState, String> labels = {
@@ -61,6 +66,7 @@ class _BuddyPlaygroundScreenState extends State<BuddyPlaygroundScreen>
   @override
   Widget build(BuildContext context) {
     final bool hidden = BuddyScope.hidden(context);
+    final String name = BuddyChoice.nameOf(BuddyScope.of(context));
     return Scaffold(
       backgroundColor: AppColors.white,
       body: SafeArea(
@@ -109,7 +115,7 @@ class _BuddyPlaygroundScreenState extends State<BuddyPlaygroundScreen>
               ),
               child: Column(
                 children: [
-                  // The words are read out; Mochi is decoration.
+                  // The words are read out; the Buddy is decoration.
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(AppSpacing.s16),
@@ -124,9 +130,12 @@ class _BuddyPlaygroundScreenState extends State<BuddyPlaygroundScreen>
                       liveRegion: true,
                       child: Text(
                         hidden
-                            ? 'You chose no Buddy. Pick Mochi on the last '
-                                  'screen to see it here.'
-                            : BuddyMood.line(_state),
+                            ? BuddyPlaygroundScreen.noneText
+                            : BuddyMood.line(
+                                _state,
+                                buddy: BuddyScope.of(context),
+                                settings: BuddyScope.settingsOf(context),
+                              ),
                         style: AppTextStyles.title,
                       ),
                     ),
@@ -138,7 +147,7 @@ class _BuddyPlaygroundScreenState extends State<BuddyPlaygroundScreen>
                       child: Semantics(
                         container: true,
                         button: true,
-                        label: BuddyPlaygroundScreen.petLabel,
+                        label: BuddyPlaygroundScreen.petLabel(name),
                         onTap: _pet,
                         excludeSemantics: true,
                         child: GestureDetector(
@@ -199,7 +208,7 @@ class _BuddyPlaygroundScreenState extends State<BuddyPlaygroundScreen>
             ),
             const SizedBox(height: AppSpacing.s16),
             Text(
-              BuddyPlaygroundScreen.hint,
+              BuddyPlaygroundScreen.hint(name),
               style: AppTextStyles.bodySmall.copyWith(color: AppColors.gray),
             ),
           ],
