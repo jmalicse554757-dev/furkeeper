@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:furkeeper/ui/onboarding/widgets/buddy_parade.dart';
 import 'package:furkeeper/data/repositories/sync/connection_status.dart';
 import 'package:furkeeper/data/repositories/sync/pending_writes.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
@@ -138,19 +139,16 @@ void main() {
   testWidgets('the app: first launch offline shows 29, Try again then Home', (
     tester,
   ) async {
-    final FakeConnectivityService phone = FakeConnectivityService(online: false);
-    final FakeSession session = FakeSession(status: SessionStatus.loading);
-    await pumpApp(
-      tester,
-      session: session,
-      connectivity: phone,
-      settle: false,
+    final FakeConnectivityService phone = FakeConnectivityService(
+      online: false,
     );
+    final FakeSession session = FakeSession(status: SessionStatus.loading);
+    await pumpApp(tester, session: session, connectivity: phone, settle: false);
 
     await tester.pump(const Duration(milliseconds: 8100));
     expect(find.byType(NoInternetView), findsOneWidget);
     expect(find.text(NoInternetView.title), findsOneWidget);
-    expect(find.text('Mochi is ready to help.'), findsNothing);
+    expect(find.text(BuddyParade.caption), findsNothing);
 
     phone.set(true);
     session.status = SessionStatus.ready;
@@ -163,7 +161,9 @@ void main() {
   testWidgets('the app: offline with a cached account opens Home', (
     tester,
   ) async {
-    final FakeConnectivityService phone = FakeConnectivityService(online: false);
+    final FakeConnectivityService phone = FakeConnectivityService(
+      online: false,
+    );
     await pumpApp(tester, session: FakeSession(), connectivity: phone);
 
     expect(find.byType(HomeScreen), findsOneWidget);

@@ -33,6 +33,11 @@ abstract final class AppAssets {
     'worried',
   ];
 
+  /// Splash parade walkers, side view (P1b, prototype Main.dc.html).
+  static final List<String> walkers = [
+    for (final String id in BuddyChoice.buddies) buddy(id, 'walk'),
+  ];
+
   static String buddy(String id, String pose) => 'assets/buddy/${id}_$pose.svg';
 
   static final List<String> buddies = [
@@ -71,6 +76,7 @@ abstract final class AppAssets {
     logo,
     ...mochi,
     ...buddies,
+    ...walkers,
     ...decor,
     ...faces,
   ];

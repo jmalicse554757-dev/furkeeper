@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:furkeeper/ui/onboarding/widgets/buddy_parade.dart';
 import 'package:furkeeper/ui/home/home_screen.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
@@ -31,7 +32,7 @@ void main() {
     expect(find.bySemanticsLabel('FurKeeper logo'), findsOneWidget);
     expect(find.text('FurKeeper', findRichText: true), findsOneWidget);
     expect(find.text("Your pet's health, always on time."), findsOneWidget);
-    expect(find.text('Mochi is ready to help.'), findsOneWidget);
+    expect(find.text(BuddyParade.caption), findsOneWidget);
 
     await _finish(tester, session);
     semantics.dispose();
@@ -118,7 +119,7 @@ void main() {
     await pumpApp(tester, session: session, settle: false);
 
     await tester.pump(const Duration(seconds: 10));
-    expect(find.text('Mochi is ready to help.'), findsOneWidget);
+    expect(find.text(BuddyParade.caption), findsOneWidget);
 
     session.status = SessionStatus.ready;
     await tester.pumpAndSettle();
