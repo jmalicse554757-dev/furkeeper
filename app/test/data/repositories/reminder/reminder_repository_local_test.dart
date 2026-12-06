@@ -106,10 +106,21 @@ void main() {
       DateTime(2026, 11, 30, 8),
     ]);
     final ScheduledNotice first = s.notifications.sorted.first;
-    expect(first.title, 'Deworming in 3 days');
     expect(first.payload, 'record|p1|r1');
     expect(s.logs.last, startsWith('Reminders scheduled: '));
     expect(s.logs.join(), isNot(contains('Bantay')));
+  });
+
+  test('F11: the lock screen never shows the pet or the record', () async {
+    final _Setup s = _Setup();
+    await s.start();
+    expect(s.notifications.scheduled, isNotEmpty);
+    for (final ScheduledNotice n in s.notifications.scheduled.values) {
+      expect(n.title, reminderNoticeTitle);
+      expect(n.body, reminderNoticeBody);
+      expect('${n.title} ${n.body}', isNot(contains('Bantay')));
+      expect('${n.title} ${n.body}', isNot(contains('Deworming')));
+    }
   });
 
   test('BR-17: a Remind me chip turned off cancels that one at once', () async {
@@ -153,7 +164,7 @@ void main() {
         records: [_deworming(due: DateTime(2026, 11, 20))],
       );
       await s.start();
-      expect(s.notifications.sorted.first.title, 'Deworming is overdue');
+      expect(s.notifications.sorted.first.payload, 'record|p1|r1');
 
       final PetRecord old = s.records.records.single;
       await s.records.markDone(
@@ -166,16 +177,20 @@ void main() {
       // on-the-day reminders are planned at once (400-day window, Decisions
       // Log Nov 23); the done record's overdue ones are gone.
       expect(s.records.records.last.nextDue, DateTime(2027, 2, 21));
-      expect(s.notifications.sorted.map((n) => n.title), [
-        'Deworming in 3 days',
-        'Deworming tomorrow',
-        'Deworming is due today',
-      ]);
-
       final String nextId = s.records.records.last.id;
+      expect(s.times, [
+        DateTime(2027, 2, 18, 8),
+        DateTime(2027, 2, 20, 8),
+        DateTime(2027, 2, 21, 8),
+      ]);
+      expect(
+        s.notifications.scheduled.values.map((n) => n.payload).toSet(),
+        {'record|p1|$nextId'},
+      );
+
       await s.records.undoMarkDone(_bantay, old, nextId);
       await _settle();
-      expect(s.notifications.sorted.first.title, 'Deworming is overdue');
+      expect(s.notifications.sorted.first.payload, 'record|p1|r1');
     },
   );
 

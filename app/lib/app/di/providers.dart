@@ -1,3 +1,4 @@
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -9,6 +10,7 @@ import 'package:furkeeper/data/repositories/guide/draft_guides.dart';
 import 'package:furkeeper/data/repositories/guide/guide_repository.dart';
 import 'package:furkeeper/data/repositories/sync/connection_status.dart';
 import 'package:furkeeper/data/repositories/sync/pending_writes.dart';
+import 'package:furkeeper/data/services/crash_reporting_service.dart';
 import 'package:furkeeper/data/services/connectivity_service.dart';
 import 'package:furkeeper/data/repositories/account/account_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
@@ -27,6 +29,7 @@ import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_firestore.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository_firestore.dart';
+import 'package:furkeeper/data/repositories/crash/crash_reporting_repository.dart';
 import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
 import 'package:furkeeper/data/repositories/reminder/reminder_repository_local.dart';
 import 'package:furkeeper/data/repositories/report/report_repository.dart';
@@ -121,6 +124,9 @@ List<SingleChildWidget> appProviders({
     create: (_) => FirestoreReportService(FirebaseFirestore.instance),
   ),
   Provider<DeviceInfoService>(create: (_) => PlusDeviceInfoService()),
+  Provider<CrashReportingService>(
+    create: (_) => FirebaseCrashReportingService(FirebaseCrashlytics.instance),
+  ),
   // M10 (BR-35): Download my data reads + the share sheet.
   Provider<ExportFirestoreService>(
     create: (_) => FirestoreExportService(FirebaseFirestore.instance),
@@ -276,6 +282,16 @@ List<SingleChildWidget> appProviders({
       auth: context.read<AuthRepository>(),
       prefs: context.read<LocalPrefsService>(),
     ),
+  ),
+  // F2: crash reports only while the signed-in user's settings.crash is on.
+  Provider<CrashReportingRepository>(
+    lazy: false,
+    create: (context) => CrashReportingRepository(
+      auth: context.read<AuthRepository>(),
+      users: context.read<UserRepository>(),
+      service: context.read<CrashReportingService>(),
+    )..start(),
+    dispose: (_, repository) => repository.dispose(),
   ),
   // BR-17–20: keeps the phone's reminders equal to the records, from app
   // start to sign-out.
