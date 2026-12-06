@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:furkeeper/app/config/policy.dart';
 import 'package:furkeeper/data/models/app_user.dart';
 import 'package:furkeeper/data/models/user_profile.dart';
 import 'package:furkeeper/data/repositories/auth/auth_error.dart';
