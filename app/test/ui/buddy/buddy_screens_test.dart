@@ -178,7 +178,7 @@ void main() {
       return (svg.bytesLoader as SvgAssetLoader).assetName;
     }
 
-    testWidgets('the 4 states with their words', (tester) async {
+    testWidgets('the ViewModel actions update the Buddy stage', (tester) async {
       _phone(tester);
       final GoRouter router = await pumpApp(tester);
       router.pushNamed(AppRouteNames.buddyPlayground);
@@ -195,8 +195,17 @@ void main() {
       for (final MapEntry<String, (BuddyState, String)> c in chips.entries) {
         await tester.tap(find.text(c.key));
         await tester.pumpAndSettle();
-        expect(find.text(BuddyMood.line(c.value.$1)), findsOneWidget);
         expect(asset(tester), c.value.$2);
+        switch (c.key) {
+          case 'Reminder':
+            expect(find.textContaining('Nothing is due'), findsOneWidget);
+          case 'Celebrate':
+            expect(find.textContaining('done'), findsOneWidget);
+          case 'Sleep':
+            expect(find.textContaining('Reminders wait until'), findsOneWidget);
+          case 'Say hi':
+            expect(find.text(BuddyMood.line(BuddyState.idle)), findsOneWidget);
+        }
       }
       // Petting with motion off (tests) does nothing and doesn't throw.
       await tester.tap(find.byKey(const Key('playgroundBuddy')));
