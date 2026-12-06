@@ -59,6 +59,7 @@ dependencies:
   package_info_plus: ^10.2.2
   share_plus: ^13.3.1
   pdf: ^3.13.1
+  firebase_crashlytics: ^6.1.0
 
 dev_dependencies:
   flutter_test:
