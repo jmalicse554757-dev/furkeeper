@@ -104,9 +104,16 @@ void main() {
       );
       expect(find.text('Coming soon'), findsNWidgets(4));
       h.dispose();
-      await _scrollTo(tester, find.byType(SwitchListTile));
+      await _scrollTo(
+        tester,
+        find.widgetWithText(SwitchListTile, ChooseBuddyScreen.tipsLabel),
+      );
       expect(
-        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        tester
+            .widget<SwitchListTile>(
+              find.widgetWithText(SwitchListTile, ChooseBuddyScreen.tipsLabel),
+            )
+            .value,
         isTrue,
       );
     });
@@ -120,8 +127,13 @@ void main() {
 
     testWidgets('tips switch is kept on the phone (BR-28)', (tester) async {
       await open(tester);
-      await _scrollTo(tester, find.byType(SwitchListTile));
-      await tester.tap(find.byType(SwitchListTile));
+      await _scrollTo(
+        tester,
+        find.widgetWithText(SwitchListTile, ChooseBuddyScreen.tipsLabel),
+      );
+      await tester.tap(
+        find.widgetWithText(SwitchListTile, ChooseBuddyScreen.tipsLabel),
+      );
       await tester.pumpAndSettle();
       expect(prefs.values[BuddyTipsRepository.tipsOnKey], isFalse);
     });

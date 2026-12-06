@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:furkeeper/data/repositories/auth/auth_error.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/buddy/buddy_tips_repository.dart';
+import 'package:furkeeper/data/repositories/buddy/buddy_voice_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/utils/buddy_mood.dart';
@@ -19,10 +20,34 @@ class ChooseBuddyViewModel extends ChangeNotifier {
     required this._auth,
     required this._session,
     required this._tips,
+    this._voice,
   }) {
     _session.addListener(notifyListeners);
     choose = Command1<void, String>(_choose)..addListener(notifyListeners);
     unawaited(_loadTips());
+    unawaited(_loadVoice());
+  }
+
+  // ---------- P1d: Buddy speaks my reminders (this phone, off by default) ----------
+
+  final BuddyVoiceRepository? _voice;
+  bool _voiceOn = false;
+
+  /// The switch shows only with a Buddy chosen (no voice for "None").
+  bool get showVoiceSwitch => _voice != null && !BuddyChoice.isHidden(selected);
+  bool get voiceOn => _voiceOn;
+
+  Future<void> _loadVoice() async {
+    final BuddyVoiceRepository? voice = _voice;
+    if (voice == null) return;
+    _voiceOn = await voice.voiceOn();
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<void> setVoiceOn(bool on) async {
+    _voiceOn = on;
+    notifyListeners();
+    await _voice?.setVoiceOn(on);
   }
 
   final UserRepository _users;

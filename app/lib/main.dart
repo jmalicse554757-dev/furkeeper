@@ -18,6 +18,7 @@ import 'package:furkeeper/ui/core/session/session_viewmodel.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/ui/offline/offline_banner.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
+import 'package:furkeeper/ui/records/record_details_screen.dart';
 
 /// Shared Firebase start for every flavor entry (F10, Master Plan 15.7):
 /// Firebase first, then the Firestore cache a sign-out asked to clear,
@@ -88,6 +89,8 @@ class _FurKeeperAppState extends State<FurKeeperApp>
           AppRouteParams.petId: tap.petId,
           AppRouteParams.recordId: tap.recordId,
         },
+        // P1d: the Buddy may read the reminder out (in front only).
+        extra: const RecordDetailsArgs(fromReminder: true),
       ),
     );
     // M10: one-time account messages (Welcome back, signed out on a 4th

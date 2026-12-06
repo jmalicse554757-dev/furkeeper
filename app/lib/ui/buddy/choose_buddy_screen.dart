@@ -19,6 +19,10 @@ class ChooseBuddyScreen extends StatelessWidget {
   static const String title = 'Your Buddy';
   static const String subtitle = 'Guides you, reminds you, and cheers you on.';
   static const String tipsLabel = 'Tips for new users';
+  static const String voiceLabel = 'Buddy speaks my reminders';
+  static const String voiceHint =
+      'When you open a reminder. Offline voice only; quiet in quiet hours, '
+      'on silent and in Do Not Disturb.';
   static const String playgroundLabel = 'See what your Buddy can do';
 
   @override
@@ -116,6 +120,20 @@ class ChooseBuddyScreen extends StatelessWidget {
               value: vm.tipsOn,
               onChanged: vm.setTipsOn,
             ),
+            if (vm.showVoiceSwitch)
+              SwitchListTile(
+                key: const Key('buddyVoiceSwitch'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(voiceLabel, style: AppTextStyles.title),
+                subtitle: Text(
+                  voiceHint,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.gray,
+                  ),
+                ),
+                value: vm.voiceOn,
+                onChanged: vm.setVoiceOn,
+              ),
             const Divider(color: AppColors.divider),
             const SizedBox(height: AppSpacing.s16),
             Material(

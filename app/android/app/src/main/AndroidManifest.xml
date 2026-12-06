@@ -70,6 +70,11 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- P1d Buddy speaks my reminders: find the phone's text-to-speech
+             engine (Android 11+). No permission. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
+        </intent>
         <!-- M6 Clinic details: Call (dialer) and Directions (Google Maps link). -->
         <intent>
             <action android:name="android.intent.action.DIAL"/>

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 import 'package:furkeeper/data/repositories/buddy/buddy_tips_repository.dart';
+import 'package:furkeeper/data/repositories/buddy/buddy_voice_repository.dart';
 import 'package:furkeeper/data/repositories/guide/draft_guides.dart';
 import 'package:furkeeper/data/repositories/guide/guide_repository.dart';
 import 'package:furkeeper/data/repositories/sync/connection_status.dart';
@@ -41,6 +42,8 @@ import 'package:furkeeper/data/services/auth_service.dart';
 import 'package:furkeeper/data/services/google_sign_in_service.dart';
 import 'package:furkeeper/data/services/clinic_firestore_service.dart';
 import 'package:furkeeper/data/services/local_notification_service.dart';
+import 'package:furkeeper/data/services/sound_mode_service.dart';
+import 'package:furkeeper/data/services/tts_service.dart';
 import 'package:furkeeper/data/services/location_service.dart';
 import 'package:furkeeper/data/services/local_prefs_service.dart';
 import 'package:furkeeper/data/services/notification_firestore_service.dart';
@@ -320,6 +323,14 @@ List<SingleChildWidget> appProviders({
   Provider<BuddyTipsRepository>(
     create: (context) =>
         BuddyTipsRepository(prefs: context.read<LocalPrefsService>()),
+  ),
+  // P1d: "Buddy speaks my reminders" (this phone; offline voice only).
+  Provider<BuddyVoiceRepository>(
+    create: (context) => BuddyVoiceRepository(
+      prefs: context.read<LocalPrefsService>(),
+      tts: FlutterTtsService(),
+      sound: PlatformSoundModeService(),
+    ),
   ),
   ChangeNotifierProvider<SessionViewModel>(
     lazy: false,

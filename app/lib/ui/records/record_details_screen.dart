@@ -11,6 +11,8 @@ import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/data/models/pet.dart';
 import 'package:furkeeper/data/models/pet_record.dart';
 import 'package:furkeeper/data/models/record_type.dart';
+import 'package:furkeeper/data/models/user_settings.dart';
+import 'package:furkeeper/data/repositories/buddy/buddy_voice_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
@@ -39,15 +41,32 @@ void openRecordDetails(BuildContext context, PetRecord record) {
 
 /// Record details (`/records/:petId/:recordId`, prototype v2 page 25).
 /// "Share with my vet" opens Share with vet (24) for this pet.
+/// Route `extra` for Record details (P1d: opened from a reminder tap).
+class RecordDetailsArgs {
+  const RecordDetailsArgs({this.fromReminder = false});
+
+  final bool fromReminder;
+}
+
 class RecordDetailsScreen extends StatefulWidget {
   const RecordDetailsScreen({
     super.key,
     required this.petId,
     required this.recordId,
+    this.fromReminder = false,
+    this.settings,
   });
 
   final String petId;
   final String recordId;
+
+  /// P1d: opened by a reminder tap (the Buddy may speak; 🔊 button).
+  final bool fromReminder;
+
+  /// The user's settings (quiet hours, Buddy) for the voice.
+  final UserSettings? Function()? settings;
+
+  static const String speakLabel = 'Hear the reminder';
 
   static const String goneMessage = 'This record is no longer here.';
   static const String deleteLabel = 'Delete this record';
@@ -64,6 +83,9 @@ class _RecordDetailsScreenState extends State<RecordDetailsScreen> {
     recordId: widget.recordId,
     pets: context.read<PetRepository>(),
     records: context.read<RecordRepository>(),
+    fromReminder: widget.fromReminder,
+    voice: widget.fromReminder ? context.read<BuddyVoiceRepository>() : null,
+    settings: widget.settings,
   );
 
   bool _deleting = false;
@@ -208,6 +230,26 @@ class _RecordDetailsScreenState extends State<RecordDetailsScreen> {
             ],
             const SizedBox(height: AppSpacing.s24),
             _StatusCard(record: record, status: _vm.status),
+            if (_vm.showSpeakButton) ...[
+              const SizedBox(height: AppSpacing.s16),
+              SecondaryButton(
+                label: RecordDetailsScreen.speakLabel,
+                icon: Icons.volume_up_rounded,
+                onPressed: _vm.speak.running ? null : _vm.speak.execute,
+              ),
+              if (_vm.voiceNote case final String note) ...[
+                const SizedBox(height: AppSpacing.s8),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    note,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.gray,
+                    ),
+                  ),
+                ),
+              ],
+            ],
             const SizedBox(height: AppSpacing.s32),
             const _SectionLabel('Details'),
             ..._details(record),
