@@ -14,6 +14,7 @@ import 'package:furkeeper/ui/records/widgets/record_visuals.dart';
 import 'package:furkeeper/ui/reminders/notification_feed.dart';
 import 'package:furkeeper/ui/reminders/notifications_viewmodel.dart';
 import 'package:furkeeper/utils/date_text.dart';
+import 'package:furkeeper/utils/buddy_mood.dart';
 
 /// Notifications (screen 22, prototype v2 page 24).
 class NotificationsScreen extends StatelessWidget {
@@ -21,8 +22,20 @@ class NotificationsScreen extends StatelessWidget {
 
   static const String markAllLabel = 'Mark all read';
   static const String offTitle = 'Reminders are off';
-  static const String offBody =
-      "Turn them on so Mochi can remind you of your pets' due dates.";
+
+  /// P1: names the user's Buddy; "None" → neutral words.
+  static String offBody(String? buddy) => BuddyChoice.words(
+    buddy,
+    (n) => "Turn them on so $n can remind you of your pets' due dates.",
+    none: "Turn them on to get reminders of your pets' due dates.",
+  );
+
+  /// The list card title (P1).
+  static String checkedTitle(String? buddy) => BuddyChoice.words(
+    buddy,
+    (n) => '$n checked your list',
+    none: 'We checked your list',
+  );
   static const String emptyTitle = 'No notifications yet';
   static const String emptyBody =
       'Reminders show up here 3 days before, 1 day before and on the day.';
@@ -171,7 +184,7 @@ class _MochiCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Mochi checked your list',
+                    NotificationsScreen.checkedTitle(BuddyScope.of(context)),
                     style: AppTextStyles.title.copyWith(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
@@ -230,7 +243,7 @@ class _OffCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    NotificationsScreen.offBody,
+                    NotificationsScreen.offBody(BuddyScope.of(context)),
                     style: AppTextStyles.bodySmall.copyWith(
                       color: AppColors.gray,
                     ),

@@ -12,6 +12,7 @@ import 'package:furkeeper/ui/core/widgets/primary_button.dart';
 import 'package:furkeeper/ui/reports/report_problem_viewmodel.dart';
 import 'package:furkeeper/ui/reports/widgets/report_widgets.dart';
 import 'package:furkeeper/utils/text_limits.dart';
+import 'package:furkeeper/utils/buddy_mood.dart';
 
 /// `extra` for /report-problem: open it with a category already picked
 /// (e.g. the Vet map's "missing clinic / map problem" → clinicInfo). Wrong
@@ -22,6 +23,13 @@ class ReportProblemArgs {
 }
 
 class ReportProblemScreen extends StatelessWidget {
+  /// P1: names the user's Buddy; "None" → neutral words.
+  static String tellText(String? buddy) => BuddyChoice.words(
+    buddy,
+    (n) => 'Tell $n what happened. $n will pass it to the team right away.',
+    none: "Tell us what happened. We'll pass it to the team right away.",
+  );
+
   const ReportProblemScreen({super.key, this.initialCategory});
   final ReportCategory? initialCategory;
 
@@ -79,16 +87,18 @@ class _ReportProblemBody extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: const Column(
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            const Text(
                               '⚠ Something went wrong?',
                               style: AppTextStyles.title,
                             ),
-                            SizedBox(height: 6),
+                            const SizedBox(height: 6),
                             Text(
-                              'Tell Mochi what happened. Mochi will pass it to the team right away.',
+                              ReportProblemScreen.tellText(
+                                BuddyScope.of(context),
+                              ),
                               style: AppTextStyles.bodySmall,
                             ),
                           ],

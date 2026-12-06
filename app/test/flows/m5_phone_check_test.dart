@@ -48,9 +48,7 @@ Future<ReminderRepositoryFake> _openAllow(
   WidgetTester tester, {
   bool shown = false,
 }) async {
-  final ReminderRepositoryFake reminders = ReminderRepositoryFake(
-    shown: shown,
-  );
+  final ReminderRepositoryFake reminders = ReminderRepositoryFake(shown: shown);
   final GoRouter router = await pumpApp(
     tester,
     petRepository: PetRepositoryFake(),
@@ -69,12 +67,9 @@ void main() {
   ) async {
     await _openAllow(tester);
 
-    expect(find.text(AllowNotificationsScreen.title), findsOneWidget);
+    expect(find.text(AllowNotificationsScreen.title(null)), findsOneWidget);
     expect(find.text(AllowNotificationsScreen.body), findsOneWidget);
-    expect(
-      find.text(AllowNotificationsScreen.turnOnLabel),
-      findsOneWidget,
-    );
+    expect(find.text(AllowNotificationsScreen.turnOnLabel), findsOneWidget);
     expect(find.text(AllowNotificationsScreen.laterLabel), findsOneWidget);
   });
 

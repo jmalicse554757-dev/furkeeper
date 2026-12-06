@@ -29,7 +29,7 @@ Future<void> _pump(
 }
 
 void main() {
-  final String homeTip = BuddyTips.text[BuddyTips.home]!;
+  final String homeTip = BuddyTips.textFor(BuddyTips.home, null)!;
 
   testWidgets('BR-28: shows once per screen and closes with ✕', (tester) async {
     final FakeLocalPrefsService prefs = FakeLocalPrefsService();

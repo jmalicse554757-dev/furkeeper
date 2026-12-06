@@ -7,6 +7,7 @@ import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/data/repositories/buddy/buddy_tips_repository.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
+import 'package:furkeeper/utils/buddy_mood.dart';
 
 /// The tips of Phase 1 (one per screen, BR-28).
 abstract final class BuddyTips {
@@ -16,13 +17,18 @@ abstract final class BuddyTips {
 
   static const Map<String, String> text = {
     home:
-        "Hi! I'm Mochi. Tap a pet to see its records. I'll remind you before "
+        "Hi! I'm {buddy}. Tap a pet to see its records. I'll remind you before "
         'anything is due.',
     vetMap: 'In an emergency, tap SOS on Home: 24/7 vets show first.',
     addRecord:
         "Not sure of the next date? I suggest one, but your vet's date always "
         'wins.',
   };
+
+  /// The tip for [screen] with the user's Buddy's name (P1). Tips never
+  /// show with "None" (BR-27), so a name is always there.
+  static String? textFor(String screen, String? buddy) =>
+      text[screen]?.replaceAll('{buddy}', BuddyChoice.nameOf(buddy));
 }
 
 /// Mochi's tip card: at most once per screen, only with tips on and a
@@ -72,7 +78,10 @@ class _BuddyTipState extends State<BuddyTip> {
 
   @override
   Widget build(BuildContext context) {
-    final String? text = BuddyTips.text[widget.screen];
+    final String? text = BuddyTips.textFor(
+      widget.screen,
+      BuddyScope.of(context),
+    );
     if (!_show || text == null || BuddyScope.hidden(context)) {
       return const SizedBox.shrink();
     }

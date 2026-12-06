@@ -40,7 +40,7 @@ Future<GoRouter> _open(
 void main() {
   testWidgets('page 17: preview, title, text, both buttons', (tester) async {
     await _open(tester, ReminderRepositoryFake());
-    expect(find.text(AllowNotificationsScreen.title), findsOneWidget);
+    expect(find.text(AllowNotificationsScreen.title(null)), findsOneWidget);
     expect(find.text(AllowNotificationsScreen.body), findsOneWidget);
     expect(find.text('FurKeeper · in 3 days'), findsOneWidget);
     expect(find.text(AllowNotificationsScreen.turnOnLabel), findsOneWidget);

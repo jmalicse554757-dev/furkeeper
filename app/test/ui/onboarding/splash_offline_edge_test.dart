@@ -195,7 +195,7 @@ void main() {
       await tester.tap(find.text(NoInternetView.clinics));
       expect(clinics, 1);
       expect(find.text('WAITING TO SYNC (1)'), findsNothing);
-      expect(find.text(NoInternetView.text), findsOneWidget);
+      expect(find.text(NoInternetView.text(null)), findsOneWidget);
     });
 
     testWidgets('with no waiting writes there is no list', (tester) async {

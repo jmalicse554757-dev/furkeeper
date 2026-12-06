@@ -16,6 +16,7 @@ import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/ui/guide/guide_viewmodel.dart';
 import 'package:furkeeper/ui/guide/widgets/draft_banner.dart';
 import 'package:furkeeper/utils/care_guide.dart';
+import 'package:furkeeper/utils/buddy_mood.dart';
 
 /// Pet care guide (screen 31, prototype v2): pet chips, "This month for",
 /// what to do at this age (Master Plan 8.1, bundled), and the published
@@ -27,9 +28,17 @@ class GuideScreen extends StatelessWidget {
   static const String subtitle = 'For first-time fur parents';
   static const String atThisAge = 'WHAT TO DO AT THIS AGE';
   static const String basics = 'LEARN THE BASICS';
-  static const String reviewing =
-      "Mochi's vet is still checking these articles. They'll show here once "
-      'a licensed vet has reviewed them.';
+
+  /// P1: names the user's Buddy; "None" → neutral words.
+  static String reviewing(String? buddy) => BuddyChoice.words(
+    buddy,
+    (n) =>
+        "$n's vet is still checking these articles. They'll show here once "
+        'a licensed vet has reviewed them.',
+    none:
+        "Our vet is still checking these articles. They'll show here once "
+        'a licensed vet has reviewed them.',
+  );
 
   static IconData iconFor(String name) => switch (name) {
     'food' => Icons.rice_bowl_rounded,
@@ -363,7 +372,9 @@ class _Articles extends StatelessWidget {
       );
     }
     final List<Guide> articles = vm.articles;
-    if (articles.isEmpty) return const _Note(text: GuideScreen.reviewing);
+    if (articles.isEmpty) {
+      return _Note(text: GuideScreen.reviewing(BuddyScope.of(context)));
+    }
     return Column(
       children: [
         for (final Guide g in articles)

@@ -112,7 +112,7 @@ void main() {
       await _vets(tester, clinics: ClinicRepositoryFake(clinics: [_osm]));
       await tester.tap(find.bySemanticsLabel('Open 24/7').first);
       await tester.pumpAndSettle();
-      expect(find.text(EmptyClinicsView.title), findsOneWidget);
+      expect(find.text(EmptyClinicsView.title(null)), findsOneWidget);
       expect(find.text(EmptyClinicsView.suggestLabel), findsOneWidget);
       await tester.ensureVisible(find.text('Clear filters'));
       await tester.pumpAndSettle();
