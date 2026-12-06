@@ -15,6 +15,13 @@ import 'package:furkeeper/data/services/local_notification_service.dart';
 import 'package:furkeeper/data/services/local_prefs_service.dart';
 import 'package:furkeeper/utils/reminder_plan.dart';
 
+/// F11 (A1 audit, planner pick A): the phone notification never names the
+/// pet or the record, because it shows on a locked screen. The in-app
+/// Notifications list (behind sign-in) keeps the full text from the plan.
+const String reminderNoticeTitle = 'Care reminder';
+const String reminderNoticeBody =
+    'A care item is due for your pet. Open FurKeeper to see it.';
+
 class ReminderRepositoryLocal implements ReminderRepository {
   ReminderRepositoryLocal({
     required this._auth,
@@ -164,8 +171,8 @@ class ReminderRepositoryLocal implements ReminderRepository {
         for (final PlannedReminder p in plan)
           ScheduledNotice(
             id: p.id,
-            title: p.title,
-            body: p.body,
+            title: reminderNoticeTitle,
+            body: reminderNoticeBody,
             at: p.at,
             payload: ReminderTap(petId: p.petId, recordId: p.recordId).payload,
           ),
