@@ -10,6 +10,9 @@ class BuddyHelpTour extends StatelessWidget {
     required this.step,
     required this.text,
     required this.ringLeft,
+    required this.nextLabel,
+    required this.skipLabel,
+    required this.gotItLabel,
     required this.onNext,
     required this.onSkip,
     required this.onGotIt,
@@ -17,6 +20,9 @@ class BuddyHelpTour extends StatelessWidget {
 
   final int step;
   final String text;
+  final String nextLabel;
+  final String skipLabel;
+  final String gotItLabel;
 
   /// Horizontal offset of the highlighted +, ? or flag button, in logical px.
   final double ringLeft;
@@ -74,7 +80,7 @@ class BuddyHelpTour extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      child: const Text('Skip'),
+                      child: Text(skipLabel),
                     ),
                   const SizedBox(width: 8),
                   FilledButton(
@@ -88,7 +94,7 @@ class BuddyHelpTour extends StatelessWidget {
                       ),
                       shape: const StadiumBorder(),
                     ),
-                    child: Text(lastStep ? 'Got it' : 'Next'),
+                    child: Text(lastStep ? gotItLabel : nextLabel),
                   ),
                 ],
               ),

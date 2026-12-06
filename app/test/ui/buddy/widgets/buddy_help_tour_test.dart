@@ -7,6 +7,9 @@ Widget _tour({
   required int step,
   required String text,
   required double ringLeft,
+  String nextLabel = 'Continue',
+  String skipLabel = 'Not now',
+  String gotItLabel = 'Done',
   required VoidCallback onNext,
   required VoidCallback onSkip,
   required VoidCallback onGotIt,
@@ -18,6 +21,9 @@ Widget _tour({
         step: step,
         text: text,
         ringLeft: ringLeft,
+        nextLabel: nextLabel,
+        skipLabel: skipLabel,
+        gotItLabel: gotItLabel,
         onNext: onNext,
         onSkip: onSkip,
         onGotIt: onGotIt,
@@ -49,11 +55,11 @@ void main() {
       find.byKey(const Key('buddyHelpRingPositioned')),
     );
     expect(ring.left, 88);
-    expect(find.text('Next'), findsOneWidget);
-    expect(find.text('Skip'), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
+    expect(find.text('Not now'), findsOneWidget);
 
-    await tester.tap(find.text('Next'));
-    await tester.tap(find.text('Skip'));
+    await tester.tap(find.text('Continue'));
+    await tester.tap(find.text('Not now'));
     expect(nextCalls, 1);
     expect(skipCalls, 1);
     expect(gotItCalls, 0);
@@ -111,9 +117,9 @@ void main() {
     );
 
     expect(find.text('Tour step three'), findsOneWidget);
-    expect(find.text('Skip'), findsNothing);
+    expect(find.text('Not now'), findsNothing);
     expect(find.byKey(const Key('buddyHelpTourRing')), findsNothing);
-    await tester.tap(find.text('Got it'));
+    await tester.tap(find.text('Done'));
     expect(gotItCalls, 1);
   });
 }
