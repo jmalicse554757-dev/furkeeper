@@ -52,4 +52,9 @@ void main() {
       expect(policyAccepted(currentPolicyVersion), isTrue);
     },
   );
+
+  test('the privacy officer address is the real one, not a placeholder', () {
+    expect(privacyOfficerEmail, 'furkeeper6@gmail.com');
+    expect(privacyOfficerEmail, isNot(contains('example')));
+  });
 }

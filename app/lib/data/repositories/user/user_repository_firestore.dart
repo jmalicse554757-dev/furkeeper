@@ -168,7 +168,7 @@ class UserRepositoryFirestore implements UserRepository {
     required String uid,
     required String buddy,
   }) async {
-    if (buddy != BuddyChoice.mochi && buddy != BuddyChoice.none) {
+    if (!BuddyChoice.isValid(buddy)) {
       return const Result.error(AuthException(AuthError.unknown));
     }
     // Offline: Firestore keeps it queued and the cache already shows it.

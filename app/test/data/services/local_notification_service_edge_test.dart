@@ -80,7 +80,8 @@ void main() {
           id: 8,
           title: 'Due soon',
           body: 'A record is due',
-          at: tz.TZDateTime(tz.getLocation('Asia/Manila'), 2026, 12, 6, 0, 15),
+          // Far future: the plugin refuses a time in the past.
+          at: tz.TZDateTime(tz.getLocation('Asia/Manila'), 2099, 12, 6, 0, 15),
           payload: 'record|pet-1|record-1',
         ),
       ]);
@@ -102,7 +103,7 @@ void main() {
       expect(args['id'], 8);
       expect(args['title'], 'Due soon');
       final String scheduledAt = args['scheduledDateTime'] as String;
-      expect(scheduledAt, startsWith('2026-12-06T00:15:00'));
+      expect(scheduledAt, startsWith('2099-12-06T00:15:00'));
     },
   );
 
@@ -114,7 +115,7 @@ void main() {
       await service.init(onTap: (_) {});
       final tz.TZDateTime at = tz.TZDateTime(
         tz.getLocation('Asia/Manila'),
-        2026,
+        2099,
         12,
         7,
         8,
