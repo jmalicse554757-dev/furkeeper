@@ -83,7 +83,7 @@ void main() {
       return router;
     }
 
-    testWidgets('Mochi selected; others coming soon; tips switch on', (
+    testWidgets('Mochi selected; every Buddy can be picked; tips switch on', (
       tester,
     ) async {
       await open(tester);
@@ -102,13 +102,43 @@ void main() {
           hasTapAction: true,
         ),
       );
-      expect(find.text('Coming soon'), findsNWidgets(4));
+      // P1a: no "Coming soon"; each Buddy card is a pickable button.
+      expect(find.text('Coming soon'), findsNothing);
+      for (final BuddyProfile b in BuddyProfile.all) {
+        expect(
+          tester.getSemantics(
+            find.bySemanticsLabel('${b.name}. ${b.cardLine}'),
+          ),
+          matchesSemantics(
+            label: '${b.name}. ${b.cardLine}',
+            isButton: true,
+            isSelected: b.id == BuddyChoice.mochi,
+            hasSelectedState: true,
+            isInMutuallyExclusiveGroup: true,
+            hasEnabledState: true,
+            isEnabled: true,
+            hasTapAction: true,
+          ),
+          reason: b.name,
+        );
+      }
       h.dispose();
       await _scrollTo(tester, find.byType(SwitchListTile));
       expect(
         tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
         isTrue,
       );
+    });
+
+    testWidgets('P1a: each Buddy saves its id to settings.buddy', (
+      tester,
+    ) async {
+      await open(tester);
+      for (final BuddyProfile b in BuddyProfile.all.reversed) {
+        await tester.tap(find.byKey(Key('buddyCard_${b.id}')));
+        await tester.pumpAndSettle();
+        expect(users.savedBuddy, b.id, reason: b.name);
+      }
     });
 
     testWidgets('None saves settings.buddy = none (BR-27)', (tester) async {

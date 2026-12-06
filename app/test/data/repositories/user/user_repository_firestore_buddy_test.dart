@@ -46,16 +46,27 @@ void main() {
     },
   );
 
-  test('a write error is an error; a name not in Phase 1 is refused', () async {
+  test('a write error is an error; an unknown name is refused', () async {
     service.failNextWrite = 'permission-denied';
     expect(
       await repository.setBuddy(uid: 'u1', buddy: BuddyChoice.mochi),
       isA<Error<void>>(),
     );
     expect(
-      await repository.setBuddy(uid: 'u1', buddy: 'kiki'),
+      await repository.setBuddy(uid: 'u1', buddy: 'dragon'),
       isA<Error<void>>(),
     );
-    expect(service.writes, hasLength(1)); // kiki never reached Firestore
+    expect(service.writes, hasLength(1)); // dragon never reached Firestore
+  });
+
+  test('P1a: every Buddy id in the Rules list can be saved', () async {
+    for (final String id in BuddyChoice.buddies) {
+      expect(
+        await repository.setBuddy(uid: 'u1', buddy: id),
+        isA<Ok<void>>(),
+        reason: id,
+      );
+      expect(service.writes.last.userUpdate, {'settings.buddy': id});
+    }
   });
 }
