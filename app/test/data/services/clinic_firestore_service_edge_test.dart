@@ -176,7 +176,7 @@ void main() {
       expect(db.query.descending, isFalse);
       expect(db.query.startAt, ['abc']);
       expect(db.query.endAt, ['abc']);
-      expect(db.query.limit, 200);
+      expect(db.query.limit, clinicsPerQuery);
       expect(clinics, hasLength(1));
       expect(clinics.single.id, 'c1');
       expect(clinics.single.hasPendingWrites, isTrue);

@@ -80,7 +80,7 @@ void main() {
           id: 8,
           title: 'Due soon',
           body: 'A record is due',
-          at: tz.TZDateTime(tz.getLocation('Asia/Manila'), 2026, 12, 6, 0, 15),
+          at: tz.TZDateTime(tz.getLocation('Asia/Manila'), 2030, 1, 15, 0, 15),
           payload: 'record|pet-1|record-1',
         ),
       ]);
@@ -102,7 +102,7 @@ void main() {
       expect(args['id'], 8);
       expect(args['title'], 'Due soon');
       final String scheduledAt = args['scheduledDateTime'] as String;
-      expect(scheduledAt, startsWith('2026-12-06T00:15:00'));
+      expect(scheduledAt, startsWith('2030-01-15T00:15:00'));
     },
   );
 
