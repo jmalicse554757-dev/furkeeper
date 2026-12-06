@@ -125,11 +125,12 @@ void main() {
     expect(find.text('Add'), findsOneWidget);
   });
 
-  testWidgets('Mochi is decorative', (tester) async {
+  testWidgets('P1a: TalkBack reads "Mochi, your Buddy" once', (tester) async {
     final SemanticsHandle semantics = tester.ensureSemantics();
     await _home(tester, pets: [_kaido]);
     expect(find.byType(BuddyImage), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('Mochi')), findsNothing);
+    expect(find.bySemanticsLabel('Mochi, your Buddy'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Mochi')), findsOneWidget);
     semantics.dispose();
   });
 
@@ -183,7 +184,12 @@ void main() {
         ],
       );
       await _tap(tester, find.text('Add'));
-      expect(find.text('You can have up to 20 pets, including pets in the memorial.'), findsOneWidget);
+      expect(
+        find.text(
+          'You can have up to 20 pets, including pets in the memorial.',
+        ),
+        findsOneWidget,
+      );
     });
   });
 

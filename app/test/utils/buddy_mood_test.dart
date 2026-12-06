@@ -157,9 +157,67 @@ void main() {
     expect(BuddyChoice.isHidden(null), isFalse);
   });
 
-  test('every state has its words', () {
-    for (final BuddyState s in BuddyState.values) {
-      expect(BuddyMood.line(s), isNotEmpty);
+  test('every state has its words, for every Buddy', () {
+    for (final String b in BuddyChoice.buddies) {
+      for (final BuddyState s in BuddyState.values) {
+        expect(BuddyMood.line(s, buddy: b), isNotEmpty, reason: '$b $s');
+      }
     }
+  });
+
+  group('P1a: words per Buddy (prototype screen 21)', () {
+    test('hello uses the sound and name', () {
+      expect(
+        BuddyMood.line(BuddyState.idle, buddy: BuddyChoice.kiki),
+        startsWith("Meow~ Hi, I'm Kiki, your pet care buddy!"),
+      );
+      expect(
+        BuddyMood.line(BuddyState.idle),
+        startsWith("Woof! Hi, I'm Mochi,"),
+      );
+    });
+
+    test('party and sleep lines', () {
+      expect(
+        BuddyMood.line(BuddyState.party, buddy: BuddyChoice.bun),
+        'All done! Bun does happy binky jumps.',
+      );
+      expect(
+        BuddyMood.line(BuddyState.sleep, buddy: BuddyChoice.shelly),
+        'Yawn… Shelly crawls home and hides in her shell. '
+        'Reminders wait until 7:00 AM.',
+      );
+    });
+
+    test('sleep names the end of the user\'s quiet hours', () {
+      expect(
+        BuddyMood.line(
+          BuddyState.sleep,
+          buddy: BuddyChoice.pip,
+          settings: const UserSettings(quietTo: '06:30'),
+        ),
+        endsWith('Reminders wait until 6:30 AM.'),
+      );
+    });
+
+    test('no dose words in any line (BR-42)', () {
+      for (final String b in BuddyChoice.buddies) {
+        for (final BuddyState s in BuddyState.values) {
+          expect(
+            BuddyMood.line(s, buddy: b),
+            isNot(matches(RegExp(r'\b(mg|ml|mL|dose|tablet)\b'))),
+          );
+        }
+      }
+    });
+
+    test('ids, names and the "None" fallback', () {
+      expect(BuddyChoice.buddies, ['mochi', 'kiki', 'bun', 'pip', 'shelly']);
+      expect(BuddyChoice.isValid('none'), isTrue);
+      expect(BuddyChoice.isValid('dragon'), isFalse);
+      expect(BuddyChoice.artOf('none'), BuddyChoice.mochi);
+      expect(BuddyChoice.artOf(null), BuddyChoice.mochi);
+      expect(BuddyChoice.nameOf('pip'), 'Pip');
+    });
   });
 }

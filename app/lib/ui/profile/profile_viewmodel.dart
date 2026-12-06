@@ -18,6 +18,7 @@ import 'package:furkeeper/ui/core/session/account_notices.dart';
 import 'package:furkeeper/ui/profile/relogin_viewmodel.dart';
 import 'package:furkeeper/ui/records/care_watcher.dart';
 import 'package:furkeeper/ui/reminders/notification_feed.dart';
+import 'package:furkeeper/utils/buddy_mood.dart';
 import 'package:furkeeper/utils/care_status.dart';
 import 'package:furkeeper/utils/command.dart';
 import 'package:furkeeper/utils/resend_cooldown.dart';
@@ -155,9 +156,11 @@ class ProfileViewModel extends ChangeNotifier {
   String get quietFrom => _profile?.settings.quietFrom ?? '22:00';
   String get quietTo => _profile?.settings.quietTo ?? '07:00';
 
-  /// Your Buddy row value: "Mochi" or "None" (BR-27).
-  String get buddyLabel =>
-      (_profile?.settings.buddy ?? 'mochi') == 'none' ? 'None' : 'Mochi';
+  /// Your Buddy row value: the Buddy's name or "None" (BR-27).
+  String get buddyLabel {
+    final String? buddy = _profile?.settings.buddy;
+    return BuddyChoice.isHidden(buddy) ? 'None' : BuddyChoice.nameOf(buddy);
+  }
 
   /// My reports row: amber pill "{n} in review" when n > 0.
   int get reportsInReview => _inReview;

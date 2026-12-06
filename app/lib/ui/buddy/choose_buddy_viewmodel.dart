@@ -11,8 +11,9 @@ import 'package:furkeeper/utils/buddy_mood.dart';
 import 'package:furkeeper/utils/command.dart';
 import 'package:furkeeper/utils/result.dart';
 
-/// Choose your Buddy (screen 20, BR-27): Mochi or None in Phase 1, and the
-/// "Tips for new users" switch (BR-28, kept on this phone).
+/// Choose your Buddy (screen 20, BR-27): Mochi, Kiki, Bun, Pip, Shelly or
+/// None (P1a), and the "Tips for new users" switch (BR-28, kept on this
+/// phone).
 class ChooseBuddyViewModel extends ChangeNotifier {
   ChooseBuddyViewModel({
     required this._users,
@@ -30,10 +31,7 @@ class ChooseBuddyViewModel extends ChangeNotifier {
   final SessionState _session;
   final BuddyTipsRepository _tips;
 
-  /// The Buddies drawn in Phase 1's art; the others say "Coming soon".
-  static const List<String> comingSoon = ['Kiki', 'Bun', 'Pip', 'Shelly'];
-
-  /// "mochi" or "none" (missing = Mochi). Shows the tapped one at once.
+  /// A [BuddyChoice] id (missing = Mochi). Shows the tapped one at once.
   String get selected =>
       _pending ?? _session.settings?.buddy ?? BuddyChoice.mochi;
   String? _pending;
