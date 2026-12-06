@@ -114,8 +114,7 @@ class BuddyPlaygroundViewModel extends ChangeNotifier {
 
   /// Shown after "Mark as done" in the playground: a demo, nothing saved
   /// (the real Mark done, BR-14, is on Home).
-  static const String demoNotice =
-      'Demo only: nothing was changed. Mark it done on Home.';
+  static const String demoNotice = "Practice: your records don't change";
 
   static const List<String> tour = [
     'This + button adds a record: vaccines, deworming, meds or vet visits. '

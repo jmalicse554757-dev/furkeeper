@@ -373,6 +373,10 @@ void main() {
         vm.ctaMain();
         expect(vm.action, BuddyAction.party);
         expect(vm.showDemoNotice, isTrue);
+        expect(
+          BuddyPlaygroundViewModel.demoNotice,
+          "Practice: your records don't change",
+        );
         expect(records.calls['markDone'], isNull);
         expect(vm.hasOverdue, isTrue); // still overdue: nothing changed
         expect(vm.bubbleText, vm.reminderText); // BR-29
