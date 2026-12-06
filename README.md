@@ -109,6 +109,17 @@ To check the signer, run `apksigner verify --print-certs` on it (from the Androi
 - The two passwords: in a password manager, never in a file next to the `.jks`.
 - `app/debug-info/<version>/` (gitignored): needed to read crash stack traces from that version, with `flutter symbolize -i <stack.txt> -d debug-info/<version>/app.android-arm64.symbols`.
 
+### 6. Crashlytics symbols (every release)
+
+Crash reports are only sent for users who turned on crash reports in Privacy & data (off by default).
+They arrive obfuscated. Upload this release's symbols once so Crashlytics can read them (Joshua runs it, after `firebase login`, from `app/`):
+
+```
+firebase crashlytics:symbols:upload --app=<Firebase Android app ID> debug-info/<version>
+```
+
+The app ID is in Firebase console → Project settings → Your apps (starts with `1:`).
+
 ## Folder layout
 
 ```
