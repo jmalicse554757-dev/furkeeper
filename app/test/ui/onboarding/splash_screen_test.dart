@@ -1,4 +1,5 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -24,7 +25,9 @@ Future<void> _finish(WidgetTester tester, FakeSession session) async {
 }
 
 void main() {
-  testWidgets('shows the logo, name, tagline and Mochi', (tester) async {
+  testWidgets('shows the logo, name, tagline and the parade caption', (
+    tester,
+  ) async {
     final SemanticsHandle semantics = tester.ensureSemantics();
     final FakeSession session = _loading();
     await pumpApp(tester, session: session, settle: false);
@@ -33,6 +36,40 @@ void main() {
     expect(find.text('FurKeeper', findRichText: true), findsOneWidget);
     expect(find.text("Your pet's health, always on time."), findsOneWidget);
     expect(find.text(BuddyParade.caption), findsOneWidget);
+
+    await _finish(tester, session);
+    semantics.dispose();
+  });
+
+  testWidgets('P1b: screen readers read the parade caption once', (
+    tester,
+  ) async {
+    final SemanticsHandle semantics = tester.ensureSemantics();
+    final FakeSession session = _loading();
+    await pumpApp(tester, session: session, settle: false);
+    await tester.pump();
+
+    // Every label in the whole semantics tree.
+    final List<String> labels = [];
+    void visit(SemanticsNode node) {
+      if (node.label.isNotEmpty) labels.add(node.label);
+      node.visitChildren((child) {
+        visit(child);
+        return true;
+      });
+    }
+
+    SemanticsNode root = tester.getSemantics(find.byType(Scaffold).first);
+    while (root.parent != null) {
+      root = root.parent!;
+    }
+    visit(root);
+    final String all = labels.join(' | ');
+    expect(BuddyParade.caption.allMatches(all), hasLength(1));
+    // The walkers themselves add nothing (no extra "Mochi", "Kiki", …).
+    for (final String name in ['Mochi', 'Kiki', 'Bun', 'Pip', 'Shelly']) {
+      expect(RegExp(name).allMatches(all), hasLength(1), reason: name);
+    }
 
     await _finish(tester, session);
     semantics.dispose();
