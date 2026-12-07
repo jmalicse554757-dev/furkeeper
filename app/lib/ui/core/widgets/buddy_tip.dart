@@ -15,7 +15,12 @@ abstract final class BuddyTips {
   static const String vetMap = 'vetMap';
   static const String addRecord = 'addRecord';
 
-  static const Map<String, String> text = {
+  /// Every Phase 1 tip screen.
+  static const List<String> screens = [home, vetMap, addRecord];
+
+  /// Raw words with a `{buddy}` slot: private so nothing can show the slot
+  /// itself; read them only through [textFor].
+  static const Map<String, String> _text = {
     home:
         "Hi! I'm {buddy}. Tap a pet to see its records. I'll remind you before "
         'anything is due.',
@@ -28,7 +33,7 @@ abstract final class BuddyTips {
   /// The tip for [screen] with the user's Buddy's name (P1). Tips never
   /// show with "None" (BR-27), so a name is always there.
   static String? textFor(String screen, String? buddy) =>
-      text[screen]?.replaceAll('{buddy}', BuddyChoice.nameOf(buddy));
+      _text[screen]?.replaceAll('{buddy}', BuddyChoice.nameOf(buddy));
 }
 
 /// Mochi's tip card: at most once per screen, only with tips on and a
