@@ -11,7 +11,6 @@ import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/data/models/clinic.dart';
 import 'package:furkeeper/data/models/species.dart';
 import 'package:furkeeper/data/repositories/clinic/clinic_repository.dart';
-import 'package:furkeeper/data/repositories/sync/connection_status.dart';
 import 'package:furkeeper/ui/clinics/clinic_details_viewmodel.dart';
 import 'package:furkeeper/ui/clinics/vet_map_screen.dart';
 import 'package:furkeeper/ui/clinics/widgets/clinic_map.dart';
@@ -29,6 +28,7 @@ class ClinicDetailsScreen extends StatelessWidget {
   static const String hoursNotChecked = 'Hours not checked';
   static const String mayBeOutdated = 'May be outdated';
   static const String verifiedLabel = 'Verified by FurKeeper';
+  static const String reportThanks = 'Thanks! We will check this clinic.';
 
   /// The same words the reports screens use for a write waiting to sync.
   static const String savedOnPhone =
@@ -278,12 +278,11 @@ Future<void> _showReport(
   );
   if (input == null || !context.mounted) return;
   final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-  final ConnectionStatus connection = context.read<ConnectionStatus>();
   await vm.report.execute(input);
   final String text = switch (vm.report.result) {
-    // Offline: Firestore keeps the write on the phone and sends it later.
-    Ok() when !connection.online => ClinicDetailsScreen.savedOnPhone,
-    Ok() => 'Thanks! We will check this clinic.',
+    // Firestore keeps the write on the phone and sends it later.
+    Ok(value: FlagSend.queued) => ClinicDetailsScreen.savedOnPhone,
+    Ok() => ClinicDetailsScreen.reportThanks,
     Error(error: final ClinicException e)
         when e.error == ClinicError.notAllowed =>
       'You already reported this clinic. Thanks!',

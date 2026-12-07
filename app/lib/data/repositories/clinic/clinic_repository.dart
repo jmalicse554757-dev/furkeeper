@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:furkeeper/data/models/clinic.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/services/clinic_firestore_service.dart';
+import 'package:furkeeper/data/services/connectivity_service.dart';
 import 'package:furkeeper/data/services/pet_firestore_service.dart';
 import 'package:furkeeper/data/services/service_exception.dart';
 import 'package:furkeeper/utils/deadline.dart';
@@ -52,6 +53,15 @@ enum FlagReason {
 
   final String wire;
   final String label;
+}
+
+/// How a wrong-info report went (BR-24, BR-38).
+enum FlagSend {
+  /// The server has it.
+  sent,
+
+  /// Saved on this phone; Firestore sends it when the phone is back online.
+  queued,
 }
 
 /// Max length of the optional report note (Rules: 200 UTF-16 units).
@@ -103,8 +113,9 @@ abstract class ClinicRepository {
   Future<Result<Clinic?>> clinic(String id);
 
   /// BR-24: one report per user per clinic (a second one is refused by the
-  /// Rules and comes back as already sent).
-  Future<Result<void>> reportWrongInfo(
+  /// Rules and comes back as already sent). [FlagSend.queued] when it waits
+  /// on this phone for the network.
+  Future<Result<FlagSend>> reportWrongInfo(
     String clinicId,
     FlagReason reason, {
     String? note,
@@ -115,7 +126,9 @@ class ClinicRepositoryFirestore implements ClinicRepository {
   ClinicRepositoryFirestore({
     required this._service,
     required this._auth,
+    this._connectivity,
     this.limit = const Duration(seconds: 15),
+    this.reportWait = const Duration(seconds: 5),
     void Function(String message)? log,
   }) : _log = log ?? _debugLog;
 
@@ -123,7 +136,12 @@ class ClinicRepositoryFirestore implements ClinicRepository {
 
   final ClinicFirestoreService _service;
   final AuthRepository _auth;
+  final ConnectivityService? _connectivity;
   final Duration limit;
+
+  /// Online but slow: after this the report counts as queued (Firestore
+  /// keeps it on the phone). Offline doesn't wait at all.
+  final Duration reportWait;
   final void Function(String message) _log;
 
   /// First pass: at most 4.8 km, and never past what the 9 precision-5
@@ -218,8 +236,29 @@ class ClinicRepositoryFirestore implements ClinicRepository {
     }
   }
 
+  /// Offline is certain when there's no network at all; unknown → try.
+  Future<bool> _offline() async {
+    final ConnectivityService? c = _connectivity;
+    if (c == null) return false;
+    try {
+      return !await c.online();
+    } on Object {
+      return false;
+    }
+  }
+
+  /// A queued write the server may still refuse later (e.g. a second
+  /// report): only the error type is logged.
+  void _watchQueued(Future<void> write) {
+    write.then<void>(
+      (_) {},
+      onError: (Object error) =>
+          _log('Queued wrong-info report failed (${error.runtimeType})'),
+    );
+  }
+
   @override
-  Future<Result<void>> reportWrongInfo(
+  Future<Result<FlagSend>> reportWrongInfo(
     String clinicId,
     FlagReason reason, {
     String? note,
@@ -229,20 +268,26 @@ class ClinicRepositoryFirestore implements ClinicRepository {
       return const Result.error(ClinicException(ClinicError.notSignedIn));
     }
     final String trimmed = fitUtf16(note?.trim() ?? '', flagNoteLimit).trim();
+    final bool offline = await _offline();
     final Future<void> write = _service.addFlag(
       clinicId: clinicId,
       uid: uid,
       reason: reason.wire,
       note: trimmed.isEmpty ? null : trimmed,
     );
-    final Deadline deadline = Deadline(const Duration(seconds: 5));
+    if (offline) {
+      // Firestore keeps the write on the phone; no point waiting for it.
+      _watchQueued(write);
+      return const Result.ok(FlagSend.queued);
+    }
+    final Deadline deadline = Deadline(reportWait);
     try {
       await deadline.run(write);
-      return const Result.ok(null);
+      return const Result.ok(FlagSend.sent);
     } on TimeoutException {
-      // Offline: Firestore keeps the write on the phone and sends it later.
-      write.ignore();
-      return const Result.ok(null);
+      // No answer yet: Firestore keeps the write and sends it later.
+      _watchQueued(write);
+      return const Result.ok(FlagSend.queued);
     } on Object catch (error) {
       _log('Report wrong info failed (${error.runtimeType})');
       return Result.error(_map(error));
