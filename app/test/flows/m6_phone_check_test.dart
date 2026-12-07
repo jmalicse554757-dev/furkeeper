@@ -147,7 +147,10 @@ void main() {
   testWidgets('M6-B3 list rows show the name, badges and the count', (
     tester,
   ) async {
-    final GoRouter router = await _vets(tester, clinics: [_verified, _osm]);
+    final GoRouter router = await _vets(
+      tester,
+      clinics: [_verified, _osm],
+    );
     router.go(AppPaths.vets);
     await tester.pumpAndSettle();
 
@@ -160,7 +163,10 @@ void main() {
   testWidgets('M6-B4 the Open 24/7 filter keeps only 24/7 clinics', (
     tester,
   ) async {
-    final GoRouter router = await _vets(tester, clinics: [_verified, _osm]);
+    final GoRouter router = await _vets(
+      tester,
+      clinics: [_verified, _osm],
+    );
     router.go(AppPaths.vets);
     await tester.pumpAndSettle();
 
@@ -199,28 +205,27 @@ void main() {
     expect(find.text('Call'), findsNothing);
   });
 
-  testWidgets(
-    'M6-C3 Report wrong info: reason, note, thanks, once per person',
-    (tester) async {
-      final ClinicRepositoryFake clinics = ClinicRepositoryFake(
-        clinics: [_verified],
-      );
-      final GoRouter router = await pumpApp(
-        tester,
-        petRepository: PetRepositoryFake(),
-        clinicRepository: clinics,
-      );
-      await _openClinic(tester, router, _verified);
+  testWidgets('M6-C3 Report wrong info: reason, note, thanks, once per person', (
+    tester,
+  ) async {
+    final ClinicRepositoryFake clinics = ClinicRepositoryFake(
+      clinics: [_verified],
+    );
+    final GoRouter router = await pumpApp(
+      tester,
+      petRepository: PetRepositoryFake(),
+      clinicRepository: clinics,
+    );
+    await _openClinic(tester, router, _verified);
 
-      await _scrollTo(tester, find.text(ClinicDetailsScreen.reportLabel));
-      await _tap(tester, find.text(ClinicDetailsScreen.reportLabel));
-      await _tap(tester, find.text('Wrong phone number'));
-      await _tap(tester, find.text('Send report'));
+    await _scrollTo(tester, find.text(ClinicDetailsScreen.reportLabel));
+    await _tap(tester, find.text(ClinicDetailsScreen.reportLabel));
+    await _tap(tester, find.text('Wrong phone number'));
+    await _tap(tester, find.text('Send report'));
 
-      expect(find.textContaining('We will check this clinic'), findsWidgets);
-      expect(clinics.reports, hasLength(1));
-    },
-  );
+    expect(find.textContaining('We will check this clinic'), findsWidgets);
+    expect(clinics.reports, hasLength(1));
+  });
 
   // ---------- D) No clinics (page 20) ----------
 

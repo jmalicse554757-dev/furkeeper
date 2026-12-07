@@ -89,22 +89,19 @@ void main() {
     expect(vm.emptyText, contains('No 24/7 clinic near you yet'));
   });
 
-  test(
-    'SOS: verified first even when it is the farthest open clinic',
-    () async {
-      clinics = ClinicRepositoryFake(
-        clinics: [
-          _c('near', lat: 7.0735, open247: true),
-          _c('middle', lat: 7.076, open247: true),
-          _c('far', lat: 7.12, open247: true, verified: true),
-        ],
-      );
-      final VetMapViewModel vm = make();
-      await vm.start();
-      vm.applySos();
-      expect(vm.visible.map((h) => h.clinic.id), ['far', 'near', 'middle']);
-    },
-  );
+  test('SOS: verified first even when it is the farthest open clinic', () async {
+    clinics = ClinicRepositoryFake(
+      clinics: [
+        _c('near', lat: 7.0735, open247: true),
+        _c('middle', lat: 7.076, open247: true),
+        _c('far', lat: 7.12, open247: true, verified: true),
+      ],
+    );
+    final VetMapViewModel vm = make();
+    await vm.start();
+    vm.applySos();
+    expect(vm.visible.map((h) => h.clinic.id), ['far', 'near', 'middle']);
+  });
 
   test('SOS with two verified open clinics keeps them by distance', () async {
     clinics = ClinicRepositoryFake(
