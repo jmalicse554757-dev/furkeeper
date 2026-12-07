@@ -69,11 +69,7 @@ class _QuickAnswerRow extends StatelessWidget {
   final VoidCallback? onTap;
 
   String? _suggestionLabel() {
-    if (!answer.suggested) return null;
-    for (final String part in answer.subtitle.split(' · ')) {
-      if (part.toLowerCase() == 'suggested') return part;
-    }
-    return null;
+    return answer.suggested ? 'Suggested' : null;
   }
 
   String _subtitleWithoutSuggestion() {

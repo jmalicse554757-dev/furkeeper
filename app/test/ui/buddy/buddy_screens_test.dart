@@ -180,7 +180,12 @@ void main() {
 
     testWidgets('the ViewModel actions update the Buddy stage', (tester) async {
       _phone(tester);
-      final GoRouter router = await pumpApp(tester);
+      final GoRouter router = await pumpApp(
+        tester,
+        session: FakeSession(
+          settings: const UserSettings(quietFrom: '00:00', quietTo: '00:00'),
+        ),
+      );
       router.pushNamed(AppRouteNames.buddyPlayground);
       await tester.pumpAndSettle();
       expect(find.text(BuddyMood.line(BuddyState.idle)), findsOneWidget);
