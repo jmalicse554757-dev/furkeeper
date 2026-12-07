@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:furkeeper/app/theme/app_colors.dart';
+import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/data/models/clinic.dart';
+import 'package:furkeeper/ui/clinics/widgets/clinic_pin.dart';
+import 'package:furkeeper/ui/clinics/widgets/pin_clusters.dart';
 
 /// OpenStreetMap tiles and credit (BR-45, OSM tile usage policy).
 abstract final class MapTiles {
@@ -20,8 +25,8 @@ abstract final class MapTiles {
   static bool enabled = true;
 }
 
-/// The vet map: OSM tiles, the centre dot and one marker per clinic.
-/// 24/7 = ink "24/7" bubble; vet = teal dot; pet shop = coral dot.
+/// The vet map: OSM tiles, the centre dot and the clinic pins (vet = teal
+/// cross, pet shop = coral paw; close pins share a count circle).
 class ClinicMap extends StatelessWidget {
   const ClinicMap({
     super.key,
@@ -68,7 +73,7 @@ class ClinicMap extends StatelessWidget {
           // Applied by flutter_map once the map has its size.
           initialCameraFit: focus(lat, lng, padding),
           minZoom: 5,
-          maxZoom: 18,
+          maxZoom: pinClusterMaxZoom,
           interactionOptions: const InteractionOptions(
             flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
           ),
@@ -82,27 +87,18 @@ class ClinicMap extends StatelessWidget {
             )
           else
             const ColoredBox(color: Color(0xFFF3F4F6)),
-          MarkerLayer(
-            markers: [
-              if (showMe)
+          if (showMe)
+            MarkerLayer(
+              markers: [
                 Marker(
                   point: LatLng(lat, lng),
                   width: 28,
                   height: 28,
                   child: const _MeDot(),
                 ),
-              for (final ClinicHit h in hits)
-                Marker(
-                  point: LatLng(h.clinic.lat, h.clinic.lng),
-                  width: h.clinic.open247 ? 56 : 36,
-                  height: h.clinic.open247 ? 56 : 36,
-                  child: _ClinicMarker(
-                    clinic: h.clinic,
-                    onTap: () => onOpen(h.clinic),
-                  ),
-                ),
-            ],
-          ),
+              ],
+            ),
+          _PinLayer(hits: hits, onOpen: onOpen, padding: padding),
         ],
       ),
     );
@@ -161,58 +157,130 @@ class _MeDot extends StatelessWidget {
   }
 }
 
-class _ClinicMarker extends StatelessWidget {
-  const _ClinicMarker({required this.clinic, required this.onTap});
+/// The clinic pins, grouped when closer than 48 dp (M1). The groups are
+/// worked out again a moment after the zoom stops changing (debounced).
+class _PinLayer extends StatefulWidget {
+  const _PinLayer({
+    required this.hits,
+    required this.onOpen,
+    required this.padding,
+  });
 
-  final Clinic clinic;
-  final VoidCallback onTap;
+  final List<ClinicHit> hits;
+  final ValueChanged<Clinic> onOpen;
+  final EdgeInsets padding;
+
+  @override
+  State<_PinLayer> createState() => _PinLayerState();
+}
+
+class _PinLayerState extends State<_PinLayer> {
+  static const Duration _debounce = Duration(milliseconds: 150);
+
+  double? _zoom;
+  Timer? _timer;
+  List<PinGroup>? _groups;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final double zoom = MapCamera.of(context).zoom;
+    if (_zoom == null) {
+      _zoom = zoom;
+    } else if (zoom != _zoom) {
+      _timer?.cancel();
+      _timer = Timer(_debounce, () {
+        if (!mounted) return;
+        setState(() {
+          _zoom = MapCamera.of(context).zoom;
+          _groups = null;
+        });
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(_PinLayer old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.hits, widget.hits)) _groups = null;
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  /// Zooms in until the group's clinics fit (at least one step closer).
+  void _zoomTo(PinGroup g) {
+    final MapController map = MapController.of(context);
+    final MapCamera camera = MapCamera.of(context);
+    final MapCamera fitted = CameraFit.coordinates(
+      coordinates: g.points,
+      padding: widget.padding + const EdgeInsets.all(pinClusterRadius),
+      maxZoom: pinClusterMaxZoom,
+    ).fit(camera);
+    final double zoom = fitted.zoom < camera.zoom + 1
+        ? (camera.zoom + 1).clamp(0, pinClusterMaxZoom).toDouble()
+        : fitted.zoom;
+    map.move(fitted.center, zoom);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final bool shop = clinic.kind == ClinicKind.petshop;
+    final List<PinGroup> groups = _groups ??= groupPins(
+      widget.hits,
+      _zoom ?? ClinicMap.zoom,
+    );
+    return MarkerLayer(
+      markers: [
+        for (final PinGroup g in groups)
+          Marker(
+            point: g.centre,
+            width: AppSpacing.minTouchTarget,
+            height: AppSpacing.minTouchTarget,
+            child: g.single
+                ? _Tap(
+                    label: _pinLabel(g.hits.first.clinic),
+                    onTap: () => widget.onOpen(g.hits.first.clinic),
+                    child: ClinicPin(kind: g.hits.first.clinic.kind),
+                  )
+                : _Tap(
+                    label: '${g.hits.length} places here. Zoom in',
+                    onTap: () => _zoomTo(g),
+                    child: ClusterPin(count: g.hits.length),
+                  ),
+          ),
+      ],
+    );
+  }
+
+  static String _pinLabel(Clinic c) => [
+    c.name,
+    if (c.kind == ClinicKind.petshop) 'pet shop',
+    if (c.open247) 'open 24/7',
+  ].join(', ');
+}
+
+/// A 48 dp tap area around a pin.
+class _Tap extends StatelessWidget {
+  const _Tap({required this.label, required this.onTap, required this.child});
+
+  final String label;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: clinic.open247 ? '${clinic.name}, open 24/7' : clinic.name,
+      label: label,
       onTap: onTap,
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,
-        child: clinic.open247
-            ? Container(
-                decoration: const BoxDecoration(
-                  color: AppColors.ink,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(color: Color(0x33000000), blurRadius: 8),
-                  ],
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  '24/7',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.white,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              )
-            : Container(
-                decoration: const BoxDecoration(
-                  color: AppColors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(color: Color(0x33000000), blurRadius: 6),
-                  ],
-                ),
-                alignment: Alignment.center,
-                child: Container(
-                  width: 16,
-                  height: 16,
-                  decoration: BoxDecoration(
-                    color: shop ? AppColors.coral : AppColors.teal700,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
+        behavior: HitTestBehavior.opaque,
+        child: Center(child: child),
       ),
     );
   }
