@@ -105,6 +105,57 @@ export function osmArgs(argv) {
 
 const TYPE_LETTER = { node: 'n', way: 'w', relation: 'r' };
 
+const DAYS = ['mo', 'tu', 'we', 'th', 'fr', 'sa', 'su'];
+
+/** The weekdays a selector like "Mo-Fr,Su" or "Su-Sa,PH" covers, or null when it isn't one. */
+function daysIn(selector) {
+  const days = new Set();
+  for (const part of selector.split(',')) {
+    if (part === 'ph' || part === 'sh') continue; // holidays add nothing to the week
+    const m = /^([a-z]{2})(?:-([a-z]{2}))?$/.exec(part);
+    if (!m) return null;
+    const from = DAYS.indexOf(m[1]);
+    const to = DAYS.indexOf(m[2] ?? m[1]);
+    if (from < 0 || to < 0) return null;
+    for (let i = from; ; i = (i + 1) % 7) {
+      days.add(i);
+      if (i === to) break;
+    }
+  }
+  return days;
+}
+
+/** "00:00-24:00", "0:00-23:59" or "24/7": the whole day. */
+function wholeDay(time) {
+  if (time === '24/7') return true;
+  const m = /^0?0:00-(\d{1,2}):(\d{2})$/.exec(time);
+  return m !== null && ((m[1] === '24' && m[2] === '00') || (m[1] === '23' && m[2] === '59'));
+}
+
+/**
+ * True only when OSM `opening_hours` means open all day, every day:
+ * "24/7", "Mo-Su 00:00-24:00", "00:00-24:00", "Mo-Fr 00:00-24:00; Sa,Su 00:00-24:00",
+ * "Mo-Su,PH 0:00-23:59", or the common free text "24 hours" / "Open 24 hrs".
+ * Anything with off/closed, a comment, a gap or a missing day is false: a
+ * wrong "24/7" sends people to a closed clinic in an emergency.
+ */
+export function isOpen247(openingHours) {
+  const text = String(openingHours ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!text) return false;
+  if (/^(open )?24 ?(hours|hrs|h)$/.test(text)) return true;
+  const rules = text.split(';').map((r) => r.trim()).filter(Boolean);
+  if (!rules.length) return false;
+  const covered = new Set();
+  for (const rule of rules) {
+    const m = /^(?:([a-z,-]+) )?(\S+)$/.exec(rule);
+    if (!m || !wholeDay(m[2])) return false;
+    const days = m[1] === undefined ? new Set(DAYS.keys()) : daysIn(m[1]);
+    if (!days) return false;
+    for (const d of days) covered.add(d);
+  }
+  return covered.size === 7;
+}
+
 function address(tags) {
   if (tags['addr:full']) return tags['addr:full'];
   const street = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' ');
@@ -115,7 +166,8 @@ function address(tags) {
 /**
  * One Overpass element → {id, data}, or null when it has no name, no
  * position, or is outside the Philippines. OSM hours are not copied: the app
- * shows "hours not checked" for OSM places (BR-21); only "24/7" is kept.
+ * shows "hours not checked" for OSM places (BR-21); only "open 24/7" is kept
+ * (see isOpen247).
  */
 export function osmElementToClinic(el) {
   const tags = el.tags ?? {};
@@ -132,7 +184,7 @@ export function osmElementToClinic(el) {
     source: 'osm',
     osmId: `${letter}${el.id}`,
     geo: { geohash: encodeGeohash(lat, lng), point: { lat, lng } },
-    open247: (tags.opening_hours ?? '').trim() === '24/7',
+    open247: isOpen247(tags.opening_hours),
     species: [],
     verified: false,
   };
