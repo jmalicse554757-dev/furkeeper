@@ -340,39 +340,47 @@ class _EditProfileBodyState extends State<_EditProfileBody> {
                       ),
                     ),
                     const SizedBox(width: AppSpacing.s8),
-                    Semantics(
-                      button: true,
-                      label: EditProfileScreen.coverLabel,
-                      onTap: () => _pickPhoto(ProfilePhotoKind.cover),
-                      excludeSemantics: true,
-                      child: Material(
-                        color: AppColors.white,
-                        shape: const StadiumBorder(),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () => _pickPhoto(ProfilePhotoKind.cover),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.photo_camera_outlined,
-                                  size: 18,
-                                  color: AppColors.ink,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  EditProfileScreen.coverLabel,
-                                  style: AppTextStyles.bodySmall.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13,
+                    // Big text: the pill label wraps instead of pushing the
+                    // row past the screen (AUDIT M2).
+                    Flexible(
+                      child: Semantics(
+                        button: true,
+                        label: EditProfileScreen.coverLabel,
+                        onTap: () => _pickPhoto(ProfilePhotoKind.cover),
+                        excludeSemantics: true,
+                        child: Material(
+                          color: AppColors.white,
+                          shape: const StadiumBorder(),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => _pickPhoto(ProfilePhotoKind.cover),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.photo_camera_outlined,
+                                    size: 18,
+                                    color: AppColors.ink,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      EditProfileScreen.coverLabel,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextStyles.bodySmall.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),

@@ -76,15 +76,6 @@ const Set<String> _overflowAt200 = {
 
 /// The cases with a precise cause from the audit, keyed by test label.
 const Map<String, String> _knownBugs = {
-  'Choose your Buddy (text 130%)':
-      'choose_buddy_screen.dart:202 Column overflows 37 px on the bottom at '
-      '130 % (Buddy card taller than its box)',
-  'Edit profile (text 130%)':
-      'edit_profile_screen.dart:323 Row overflows 14 px on the right at 130 %',
-  'No pets yet (text 130%)':
-      'no_pets_view.dart:36 Column overflows 6.2 px on the bottom at 130 %',
-  'No pets yet (text 200%)':
-      'no_pets_view.dart:36 Column overflows 564 px on the bottom at 200 %',
 };
 
 /// The skip reason for a test label, or null when it must pass.
