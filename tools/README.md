@@ -52,6 +52,12 @@ Overpass servers often refuse it (error 502). `--area davao` asks only for a box
 npm run osm-import -- --project furkeeper-dev --area davao
 npm run osm-import -- --project furkeeper-dev --area davao --apply
 ```
+**Davao Region box.** `--area davao-region` is a bigger box (6.70,125.20 → 7.50,125.90): Davao
+City + Samal (IGaCoS) + Panabo + Tagum + Digos. Same filters, retries and dry run by default:
+```
+npm run osm-import -- --project furkeeper-dev --area davao-region
+npm run osm-import -- --project furkeeper-dev --area davao-region --apply
+```
 Without `--area` it is the whole Philippines (`--area ph`). A Davao run never deletes clinics
 elsewhere; it only adds or updates the ones it finds.
 

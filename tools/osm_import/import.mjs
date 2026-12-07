@@ -5,6 +5,7 @@
 //   npm run osm-import -- --project furkeeper-dev            (dry run: prints the plan)
 //   npm run osm-import -- --project furkeeper-dev --apply    (writes)
 //   npm run osm-import -- --project furkeeper-dev --area davao   (Davao City + nearby only)
+//   npm run osm-import -- --project furkeeper-dev --area davao-region   (Davao City, Samal, Panabo, Tagum, Digos)
 //
 // Overpass is asked with retries: 3 tries per server (waits 10 s, 30 s), then
 // the next server in OVERPASS_SERVERS.
@@ -34,8 +35,9 @@ export const RETRY_STATUSES = new Set([429, 502, 503, 504]);
 
 /**
  * Areas for --area. ph = the whole country (heavy; the public servers can
- * refuse it). davao = a box around Davao City + nearby, [south, west, north,
- * east]. serverTimeout goes into the query; clientTimeoutMs is how long this
+ * refuse it). davao = a box around Davao City + nearby; davao-region = a
+ * bigger box: Davao City + Samal (IGaCoS) + Panabo + Tagum + Digos. Boxes are
+ * [south, west, north, east]. serverTimeout goes into the query; clientTimeoutMs is how long this
  * script waits for an answer (a bit longer, so Overpass can report its own
  * timeout first).
  */
@@ -46,6 +48,12 @@ export const AREAS = {
     bbox: [6.9, 125.2, 7.45, 125.75],
     serverTimeout: 120,
     clientTimeoutMs: 150_000,
+  },
+  'davao-region': {
+    label: 'Davao City, Samal, Panabo, Tagum + Digos',
+    bbox: [6.7, 125.2, 7.5, 125.9],
+    serverTimeout: 180,
+    clientTimeoutMs: 210_000,
   },
 };
 export const DEFAULT_AREA = 'ph';
@@ -80,7 +88,7 @@ export function overpassQuery(areaKey = DEFAULT_AREA) {
 export const OVERPASS_QUERY = overpassQuery('ph');
 
 /**
- * --area <ph|davao> is taken out here; the rest goes to the shared parseArgs
+ * --area <ph|davao|davao-region> is taken out here; the rest goes to the shared parseArgs
  * (so other tools still refuse --area).
  */
 export function osmArgs(argv) {
