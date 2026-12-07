@@ -35,48 +35,14 @@ const List<double> _scales = [1.0, 1.3, 2.0];
 /// test: Profile, Edit profile, Privacy and your data, Delete account.
 const Set<int> _needsAccount = {11, 30, 28, 25};
 
-/// AUDIT result: these screens overflow at 200 % text on a 360 dp wide
-/// phone. All are pre-existing (nothing here was changed by the audit), so
-/// they are skipped with a reason instead of failing the run.
-const Set<String> _overflowAt200 = {
-  'Add first pet',
-  'Add record',
-  'Allow location',
-  'Allow notifications',
-  'Buddy actions playground',
-  'Choose your Buddy',
-  'Clinic details',
-  'Delete account',
-  'Edit pet',
-  'Edit profile',
-  'Forgot password',
-  'Guide: vaccines',
-  'Home',
-  'Log in',
-  'My pets',
-  'My reports',
-  'Notifications',
-  'Pet care guide',
-  'Pet details',
-  'Privacy Policy',
-  'Privacy and your data',
-  'Privacy consent',
-  'Profile',
-  'Record details',
-  'Report a problem',
-  'Send feedback',
-  'Share with vet (PDF)',
-  'Sign up',
-  'Splash',
-  'Terms',
-  'Theme preview',
-  'Vet map',
-  'Welcome',
-};
+/// Screens that still overflow at 200 % text on a 360 dp wide phone,
+/// skipped with a reason. Empty since the AUDIT fixes (Dec 7): the shared
+/// cause was Splash (the first frame of every route) and the tab labels.
+const Set<String> _overflowAt200 = {};
 
 /// The cases with a precise cause from the audit, keyed by test label.
-const Map<String, String> _knownBugs = {
-};
+/// Empty: every AUDIT case is fixed (Dec 7). Add new ones with file:line.
+const Map<String, String> _knownBugs = {};
 
 /// The skip reason for a test label, or null when it must pass.
 String? _knownBug(String name, double scale, String label) {

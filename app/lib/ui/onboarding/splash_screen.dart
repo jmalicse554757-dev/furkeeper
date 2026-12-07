@@ -100,47 +100,14 @@ class _SplashScreenState extends State<SplashScreen> {
   Widget _content() {
     return Column(
       children: [
+        // Centred; scrolls only with very big text (AUDIT M3).
         Expanded(
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Semantics(
-                  image: true,
-                  label: 'FurKeeper logo',
-                  child: SvgPicture.asset(
-                    AppAssets.logo,
-                    width: 128,
-                    height: 128,
-                    excludeFromSemantics: true,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.s24),
-                const Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: 'Fur',
-                        style: TextStyle(color: AppColors.teal),
-                      ),
-                      TextSpan(
-                        text: 'Keeper',
-                        style: TextStyle(color: AppColors.teal900),
-                      ),
-                    ],
-                  ),
-                  style: _wordmarkStyle,
-                ),
-                const SizedBox(height: AppSpacing.s8),
-                Text(
-                  "Your pet's health, always on time.",
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.body.copyWith(
-                    color: AppColors.gray,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Center(child: _brand()),
+              ),
             ),
           ),
         ),
@@ -150,6 +117,49 @@ class _SplashScreenState extends State<SplashScreen> {
           BuddyParade.caption,
           textAlign: TextAlign.center,
           style: AppTextStyles.bodySmall.copyWith(color: AppColors.gray),
+        ),
+      ],
+    );
+  }
+
+  Widget _brand() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          image: true,
+          label: 'FurKeeper logo',
+          child: SvgPicture.asset(
+            AppAssets.logo,
+            width: 128,
+            height: 128,
+            excludeFromSemantics: true,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.s24),
+        const Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: 'Fur',
+                style: TextStyle(color: AppColors.teal),
+              ),
+              TextSpan(
+                text: 'Keeper',
+                style: TextStyle(color: AppColors.teal900),
+              ),
+            ],
+          ),
+          style: _wordmarkStyle,
+        ),
+        const SizedBox(height: AppSpacing.s8),
+        Text(
+          "Your pet's health, always on time.",
+          textAlign: TextAlign.center,
+          style: AppTextStyles.body.copyWith(
+            color: AppColors.gray,
+            fontWeight: FontWeight.w500,
+          ),
         ),
       ],
     );
