@@ -61,6 +61,11 @@ abstract class Clinic with _$Clinic {
     /// Confirmed by FurKeeper (BR-21, BR-45).
     @Default(false) bool verified,
     DateTime? lastChecked,
+
+    /// The OpenStreetMap element it came from, like `n123` (node), `w45`
+    /// (way) or `r6` (relation). Kept on verified clinics that replaced an
+    /// OSM entry.
+    String? osmId,
   }) = _Clinic;
 
   const Clinic._();
@@ -74,6 +79,20 @@ abstract class Clinic with _$Clinic {
 
   /// Treats rabbits, birds, hamsters or reptiles (the Exotics filter).
   bool get treatsExotics => species.any(exoticSpecies.contains);
+
+  /// The element's page on openstreetmap.org, or null without a valid
+  /// [osmId].
+  Uri? get osmUrl {
+    final RegExpMatch? m = RegExp(r'^([nwr])([1-9][0-9]{0,15})$')
+        .firstMatch(osmId ?? '');
+    if (m == null) return null;
+    final String type = switch (m[1]) {
+      'n' => 'node',
+      'w' => 'way',
+      _ => 'relation',
+    };
+    return Uri.https('www.openstreetmap.org', '/$type/${m[2]}');
+  }
 
   /// BR-21: verified info not re-checked in 6 months.
   bool mayBeOutdated(DateTime now) {

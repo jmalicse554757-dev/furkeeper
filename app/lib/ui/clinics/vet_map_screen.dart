@@ -487,7 +487,7 @@ class _ClinicRow extends StatelessWidget {
         ? (c.hours!, false)
         : c.verified
         ? ('Verified', false)
-        : ('Hours not checked', false);
+        : ('Not verified', false);
     return Semantics(
       button: true,
       label: '${c.name}, $line, $badge',

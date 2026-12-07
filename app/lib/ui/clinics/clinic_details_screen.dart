@@ -29,6 +29,9 @@ class ClinicDetailsScreen extends StatelessWidget {
   static const String hoursNotChecked = 'Hours not checked';
   static const String mayBeOutdated = 'May be outdated';
   static const String verifiedLabel = 'Verified by FurKeeper';
+  static const String notVerifiedLabel = 'Not verified';
+  static const String openInOsm = 'Open in OpenStreetMap';
+  static const String osmCredit = 'Data © ${MapTiles.credit}';
 
   /// The same words the reports screens use for a write waiting to sync.
   static const String savedOnPhone =
@@ -145,11 +148,17 @@ class _Details extends StatelessWidget {
                     icon: Icons.verified_user_outlined,
                     color: AppColors.teal700,
                   ),
-                if (!clinic.verified)
+                if (vm.notVerified) ...[
+                  const _Badge(
+                    ClinicDetailsScreen.notVerifiedLabel,
+                    icon: Icons.info_outline_rounded,
+                    color: AppColors.gray,
+                  ),
                   const _Badge(
                     ClinicDetailsScreen.hoursNotChecked,
                     color: AppColors.gray,
                   ),
+                ],
                 if (vm.mayBeOutdated)
                   const _Badge(
                     ClinicDetailsScreen.mayBeOutdated,
@@ -214,6 +223,12 @@ class _Details extends StatelessWidget {
                 text: ClinicDetailsScreen.hoursNotChecked,
                 sub: 'Call before you go.',
               ),
+            if (vm.osmUrl != null)
+              _LinkRow(
+                icon: Icons.map_outlined,
+                text: ClinicDetailsScreen.openInOsm,
+                onTap: () => _launch(context, vm.osmUrl),
+              ),
             if (clinic.species.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.s24),
               const _Section('Pets they treat'),
@@ -245,12 +260,33 @@ class _Details extends StatelessWidget {
               ),
             ),
             if (vm.showOsmCredit)
-              Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.s8),
-                child: Text(
-                  'Data © ${MapTiles.credit}',
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.caption.copyWith(color: AppColors.gray),
+              Center(
+                child: Semantics(
+                  link: true,
+                  label: ClinicDetailsScreen.osmCredit,
+                  excludeSemantics: true,
+                  onTap: () => _launch(context, MapTiles.copyright),
+                  child: InkWell(
+                    onTap: () => _launch(context, MapTiles.copyright),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: AppSpacing.minTouchTarget,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Center(
+                          widthFactor: 1,
+                          child: Text(
+                            ClinicDetailsScreen.osmCredit,
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.caption.copyWith(
+                              color: AppColors.gray,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
           ],
@@ -519,6 +555,58 @@ class _Section extends StatelessWidget {
           color: AppColors.gray,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.8,
+        ),
+      ),
+    );
+  }
+}
+
+/// A details row that opens a link (48 dp tall at least).
+class _LinkRow extends StatelessWidget {
+  const _LinkRow({required this.icon, required this.text, required this.onTap});
+
+  final IconData icon;
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      link: true,
+      label: text,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(
+            minHeight: AppSpacing.minTouchTarget,
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppColors.divider)),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, color: AppColors.teal),
+              const SizedBox(width: AppSpacing.s16),
+              Expanded(
+                child: Text(
+                  text,
+                  style: AppTextStyles.body.copyWith(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.teal700,
+                  ),
+                ),
+              ),
+              const Icon(
+                Icons.open_in_new_rounded,
+                size: 18,
+                color: AppColors.gray,
+              ),
+            ],
+          ),
         ),
       ),
     );
