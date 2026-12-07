@@ -193,6 +193,21 @@ void main() {
       expect(app.repo.pets, isEmpty);
     });
 
+    testWidgets('Weight: no letters or second dot (AUDIT H1)', (tester) async {
+      final _App app = _App();
+      await app.open(tester);
+      String weight() =>
+          tester.widget<TextField>(_field('Weight (kg)')).controller!.text;
+      await tester.enterText(_field('Weight (kg)'), '12,5');
+      expect(weight(), '12,5');
+      await tester.enterText(_field('Weight (kg)'), '12,5a');
+      expect(weight(), '12,5');
+      await tester.enterText(_field('Weight (kg)'), '12,5.1');
+      expect(weight(), '12,5');
+      await tester.enterText(_field('Weight (kg)'), 'abc');
+      expect(weight(), '12,5');
+    });
+
     testWidgets('the photo circle opens Take photo / Choose from gallery', (
       tester,
     ) async {
@@ -327,7 +342,12 @@ void main() {
 
       await _tap(tester, find.text('Save pet'));
 
-      expect(find.text('You can have up to 20 pets, including pets in the memorial.'), findsOneWidget);
+      expect(
+        find.text(
+          'You can have up to 20 pets, including pets in the memorial.',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Add a pet'), findsOneWidget);
     });
   });
