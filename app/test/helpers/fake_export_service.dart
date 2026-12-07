@@ -92,6 +92,18 @@ class FakeFileShareService implements FileShareService {
     sharedBytes.add((fileName: fileName, bytes: bytes, mimeType: mimeType));
   }
 
+  /// Text shares (no file): text and subject.
+  final List<({String text, String? subject})> messages = [];
+
+  @override
+  Future<void> shareMessage({required String text, String? subject}) async {
+    if (failNext) {
+      failNext = false;
+      throw StateError('share failed');
+    }
+    messages.add((text: text, subject: subject));
+  }
+
   @override
   Future<void> clearLeftovers() async => clears++;
 }

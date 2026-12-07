@@ -147,7 +147,10 @@ void main() {
   testWidgets('M6-B3 list rows show the name, badges and the count', (
     tester,
   ) async {
-    final GoRouter router = await _vets(tester, clinics: [_verified, _osm]);
+    final GoRouter router = await _vets(
+      tester,
+      clinics: [_verified, _osm],
+    );
     router.go(AppPaths.vets);
     await tester.pumpAndSettle();
 
@@ -162,7 +165,10 @@ void main() {
   testWidgets('M6-B4 the Open 24/7 filter keeps only 24/7 clinics', (
     tester,
   ) async {
-    final GoRouter router = await _vets(tester, clinics: [_verified, _osm]);
+    final GoRouter router = await _vets(
+      tester,
+      clinics: [_verified, _osm],
+    );
     router.go(AppPaths.vets);
     await tester.pumpAndSettle();
 
@@ -184,45 +190,46 @@ void main() {
     expect(find.text('Open 24/7'), findsWidgets);
     expect(find.text('Call'), findsOneWidget);
     expect(find.text('Directions'), findsOneWidget);
-    expect(find.text('Copy no.'), findsOneWidget);
+    expect(find.text('Share'), findsOneWidget);
+    expect(find.text('Copy no.'), findsNothing);
     await _scrollTo(tester, find.text('PETS THEY TREAT'));
     expect(find.text('PETS THEY TREAT'), findsOneWidget);
   });
 
-  testWidgets('M6-C2 an OSM clinic says Hours not checked and shows credit', (
+  testWidgets('M6-C2 an OSM clinic says not checked yet and shows credit', (
     tester,
   ) async {
     final GoRouter router = await _vets(tester, clinics: [_osm]);
     await _openClinic(tester, router, _osm);
 
-    expect(find.text(ClinicDetailsScreen.hoursNotChecked), findsWidgets);
-    await _scrollTo(tester, find.textContaining('OpenStreetMap'));
+    expect(find.text(ClinicDetailsScreen.notCheckedLine), findsOneWidget);
+    // One credit in the small map, one at the bottom.
+    await _scrollTo(tester, find.textContaining('OpenStreetMap').last);
     expect(find.textContaining('OpenStreetMap'), findsWidgets);
     expect(find.text('Call'), findsNothing);
   });
 
-  testWidgets(
-    'M6-C3 Report wrong info: reason, note, thanks, once per person',
-    (tester) async {
-      final ClinicRepositoryFake clinics = ClinicRepositoryFake(
-        clinics: [_verified],
-      );
-      final GoRouter router = await pumpApp(
-        tester,
-        petRepository: PetRepositoryFake(),
-        clinicRepository: clinics,
-      );
-      await _openClinic(tester, router, _verified);
+  testWidgets('M6-C3 Report wrong info: reason, note, thanks, once per person', (
+    tester,
+  ) async {
+    final ClinicRepositoryFake clinics = ClinicRepositoryFake(
+      clinics: [_verified],
+    );
+    final GoRouter router = await pumpApp(
+      tester,
+      petRepository: PetRepositoryFake(),
+      clinicRepository: clinics,
+    );
+    await _openClinic(tester, router, _verified);
 
-      await _scrollTo(tester, find.text(ClinicDetailsScreen.reportLabel));
-      await _tap(tester, find.text(ClinicDetailsScreen.reportLabel));
-      await _tap(tester, find.text('Wrong phone number'));
-      await _tap(tester, find.text('Send report'));
+    await _scrollTo(tester, find.text(ClinicDetailsScreen.reportLabel));
+    await _tap(tester, find.text(ClinicDetailsScreen.reportLabel));
+    await _tap(tester, find.text('Wrong phone number'));
+    await _tap(tester, find.text('Send report'));
 
-      expect(find.textContaining('We will check this clinic'), findsWidgets);
-      expect(clinics.reports, hasLength(1));
-    },
-  );
+    expect(find.textContaining('We will check this clinic'), findsWidgets);
+    expect(clinics.reports, hasLength(1));
+  });
 
   // ---------- D) No clinics (page 20) ----------
 
