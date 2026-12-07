@@ -31,4 +31,29 @@ void main() {
   test('the name limit matches the Rules (50)', () {
     expect(Validators.maxNameLength, 50);
   });
+
+  test('password checklist (B2): each check on its own, policy order', () {
+    List<bool> met(String v) => [
+      for (final c in Validators.passwordChecks(v)) c.met,
+    ];
+    expect(
+      [for (final c in Validators.passwordChecks('')) c.label],
+      ['8+ characters', 'A lowercase letter', 'A number'],
+    );
+    expect(met(''), [false, false, false]);
+    expect(met('a'), [false, true, false]);
+    expect(met('7'), [false, false, true]);
+    expect(met('ABCDEFGH'), [true, false, false]);
+    expect(met('abcdefg1'), [true, true, true]);
+    // Emoji count as 2 UTF-16 units each, like Firebase (4 × 🐶 = 8).
+    expect(met('🐶🐶🐶🐶'), [true, false, false]);
+    // All three met ⇔ the policy is met.
+    for (final String v in ['', 'abc1', 'abcdefgh', 'ABCDEFG1', 'abcdefg1']) {
+      expect(
+        !met(v).contains(false),
+        Validators.meetsPasswordPolicy(v),
+        reason: v,
+      );
+    }
+  });
 }
