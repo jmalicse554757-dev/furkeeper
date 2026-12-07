@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:furkeeper/app/config/policy.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
@@ -50,6 +51,17 @@ void main() {
         expect(find.text(LegalScreen.draftBanner), findsOneWidget);
         expect(find.textContaining('Phase 1 school project'), findsWidgets);
         expect(find.textContaining('{policyVersion}'), findsNothing);
+        expect(find.textContaining('{privacyEmail}'), findsNothing);
+        if (path == AppPaths.legalPrivacy) {
+          // X8: how to get a copy of feedback, with the one privacy email.
+          expect(
+            find.textContaining(
+              "Feedback you sent isn't in this file. To get a copy, email "
+              '$privacyOfficerEmail.',
+            ),
+            findsOneWidget,
+          );
+        }
       });
     }
   });

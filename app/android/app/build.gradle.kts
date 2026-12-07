@@ -1,9 +1,12 @@
+import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import java.util.Properties
 
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
     id("com.google.gms.google-services")
+    // F2: Crashlytics build id. Mapping upload is off (see release below).
+    id("com.google.firebase.crashlytics")
     // END: FlutterFire Configuration
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
@@ -85,6 +88,12 @@ android {
             } else {
                 logger.warn("FurKeeper: no android/key.properties, so release builds are debug-signed (test only).")
                 signingConfigs.getByName("debug")
+            }
+            // F2: no R8 mapping upload from builds (CI has no business
+            // talking to Crashlytics). Dart symbols are uploaded by hand,
+            // see README "Release build".
+            configure<CrashlyticsExtension> {
+                mappingFileUploadEnabled = false
             }
         }
     }

@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show AppLifecycleState;
 
 import 'package:flutter/foundation.dart';
 
 import 'package:furkeeper/data/models/pet.dart';
 import 'package:furkeeper/data/models/pet_record.dart';
+import 'package:furkeeper/data/models/user_settings.dart';
+import 'package:furkeeper/data/repositories/buddy/buddy_voice_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
@@ -23,7 +26,12 @@ class RecordDetailsViewModel extends ChangeNotifier {
     required this._pets,
     required this._records,
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now {
+    this.fromReminder = false,
+    this._voice,
+    this._settings,
+    bool appInFront = true,
+  }) : _now = now ?? DateTime.now,
+       _inFront = appInFront {
     _petSub = _pets.watchPets().listen((PetsState state) {
       _petsState = state;
       notifyListeners();
@@ -35,6 +43,99 @@ class RecordDetailsViewModel extends ChangeNotifier {
     });
     toggleRemind = Command1<RecordWrite, RemindWhen>(_toggleRemind);
     delete = Command0<RecordWrite>(_delete);
+    speak = Command0<VoiceOutcome>(_speak)..addListener(notifyListeners);
+    if (fromReminder && _voice != null) {
+      _autoPending = true;
+      unawaited(_startVoice());
+    }
+  }
+
+  // ---------- P1d: Buddy speaks my reminders ----------
+
+  /// Opened by tapping a reminder notification.
+  final bool fromReminder;
+  final BuddyVoiceRepository? _voice;
+  final UserSettings? Function()? _settings;
+  bool _voiceOn = false;
+  bool _voiceLoaded = false;
+
+  /// The app is resumed (in front). Speech never starts otherwise.
+  bool _inFront;
+
+  /// The one automatic read-out on open is still to come.
+  bool _autoPending = false;
+
+  /// Bumped when the app leaves the front: any lookup or speech started
+  /// before is cancelled.
+  int _voiceTurn = 0;
+
+  /// From the screen's AppLifecycleListener. Leaving the front (inactive,
+  /// hidden, paused, detached) stops the voice, cancels a pending lookup and
+  /// drops the automatic read-out (🔊 still works later); coming back to the
+  /// front does the read-out only if it never got its chance.
+  void appLifecycleChanged(AppLifecycleState state) {
+    final bool front = state == AppLifecycleState.resumed;
+    if (front == _inFront) return;
+    _inFront = front;
+    if (!front) {
+      _voiceTurn++;
+      _autoPending = false;
+      if (fromReminder) unawaited(_voice?.stop());
+      return;
+    }
+    _maybeAutoSpeak();
+  }
+
+  /// The 🔊 button: only when opened from a reminder with the switch on.
+  bool get showSpeakButton => fromReminder && _voiceOn && _voice != null;
+
+  /// Speaks the generic reminder text (the repository checks quiet hours,
+  /// mute, Do Not Disturb and the offline voice).
+  late final Command0<VoiceOutcome> speak;
+
+  Future<void> _startVoice() async {
+    _voiceOn = await _voice!.voiceOn();
+    _voiceLoaded = true;
+    if (_disposed) return;
+    notifyListeners();
+    _maybeAutoSpeak();
+  }
+
+  /// Once, as the app opens from the reminder, and only in front.
+  void _maybeAutoSpeak() {
+    if (!_autoPending || !_voiceLoaded || !_inFront || _disposed) return;
+    _autoPending = false;
+    if (_voiceOn) unawaited(speak.execute());
+  }
+
+  Future<Result<VoiceOutcome>> _speak() async {
+    final BuddyVoiceRepository? voice = _voice;
+    if (voice == null || !fromReminder || !_inFront) {
+      return const Result.ok(VoiceOutcome.cancelled);
+    }
+    final int turn = _voiceTurn;
+    return Result.ok(
+      await voice.speakReminder(
+        now: _now(),
+        settings: _settings?.call(),
+        stillWanted: () => _inFront && turn == _voiceTurn && !_disposed,
+      ),
+    );
+  }
+
+  /// Why the Buddy stayed quiet, after the 🔊 button; null when it spoke.
+  String? get voiceNote {
+    final Result<VoiceOutcome>? r = speak.result;
+    if (r is! Ok<VoiceOutcome>) return null;
+    return switch (r.value) {
+      VoiceOutcome.quietHours => 'Quiet hours: your Buddy stays quiet.',
+      VoiceOutcome.silenced =>
+        'Your phone is on silent or Do Not Disturb, so your Buddy stays quiet.',
+      VoiceOutcome.noVoice =>
+        "This phone has no offline voice, so your Buddy can't speak.",
+      VoiceOutcome.failed => "Your Buddy couldn't speak. Try again.",
+      _ => null,
+    };
   }
 
   final String petId;
@@ -195,6 +296,11 @@ class RecordDetailsViewModel extends ChangeNotifier {
     _recordSub.cancel();
     toggleRemind.dispose();
     delete.dispose();
+    speak
+      ..removeListener(notifyListeners)
+      ..dispose();
+    // Never keeps talking after the screen closes.
+    if (fromReminder) unawaited(_voice?.stop());
     super.dispose();
   }
 }

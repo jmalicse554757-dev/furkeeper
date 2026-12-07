@@ -14,6 +14,8 @@ class FakeExportFirestoreService implements ExportFirestoreService {
             consentChanges: [],
             devices: [],
             pets: [],
+            notifications: [],
+            reports: [],
           );
 
   ExportSnapshot data;

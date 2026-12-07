@@ -40,6 +40,7 @@ import 'package:furkeeper/data/services/file_share_service.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/data/repositories/buddy/buddy_tips_repository.dart';
+import 'package:furkeeper/data/repositories/buddy/buddy_voice_repository.dart';
 import 'package:furkeeper/data/repositories/guide/guide_repository.dart';
 import 'package:furkeeper/data/repositories/guide/guide_repository_fake.dart';
 import 'package:furkeeper/data/repositories/sync/connection_status.dart';
@@ -49,6 +50,7 @@ import 'package:furkeeper/ui/offline/offline_banner.dart';
 import 'fake_connectivity.dart';
 
 import 'fake_local_prefs.dart';
+import 'fake_voice.dart';
 import 'fake_location_service.dart';
 import 'fake_pet_photo_service.dart';
 import 'fake_export_service.dart';
@@ -78,6 +80,7 @@ Future<GoRouter> pumpApp(
   LocationService? locationService,
   bool locationExplainerShown = true,
   BuddyTipsRepository? buddyTipsRepository,
+  BuddyVoiceRepository? buddyVoiceRepository,
   GuideRepository? guideRepository,
   FakeConnectivityService? connectivity,
   PendingWrites? pendingWrites,
@@ -134,6 +137,15 @@ Future<GoRouter> pumpApp(
           value: guideRepository ?? GuideRepositoryFake(),
         ),
         // Tips off unless a test turns them on (BR-28 tests).
+        Provider<BuddyVoiceRepository>.value(
+          value:
+              buddyVoiceRepository ??
+              BuddyVoiceRepository(
+                prefs: FakeLocalPrefsService(),
+                tts: FakeTtsService(),
+                sound: FakeSoundModeService(),
+              ),
+        ),
         Provider<BuddyTipsRepository>.value(
           value:
               buddyTipsRepository ??

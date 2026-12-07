@@ -38,6 +38,11 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- F2: Crashlytics sends nothing until the app turns it on for a user whose
+             settings.crash consent is on (CrashReportingRepository). -->
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
         <!-- flutter_local_notifications: show scheduled reminders and restore them after a
              reboot or app update (M5, BR-17). -->
         <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
@@ -64,6 +69,11 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- P1d Buddy speaks my reminders: find the phone's text-to-speech
+             engine (Android 11+). No permission. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
         </intent>
         <!-- M6 Clinic details: Call (dialer) and Directions (Google Maps link). -->
         <intent>

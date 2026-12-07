@@ -17,6 +17,7 @@ import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/buddy/buddy_tips_repository.dart';
+import 'package:furkeeper/data/repositories/buddy/buddy_voice_repository.dart';
 import 'package:furkeeper/data/repositories/guide/guide_repository.dart';
 import 'package:furkeeper/data/repositories/sync/connection_status.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
@@ -352,6 +353,11 @@ GoRouter createAppRouter({
         builder: (_, state) => RecordDetailsScreen(
           petId: state.pathParameters[AppRouteParams.petId]!,
           recordId: state.pathParameters[AppRouteParams.recordId]!,
+          fromReminder: switch (state.extra) {
+            RecordDetailsArgs(:final bool fromReminder) => fromReminder,
+            _ => false,
+          },
+          settings: () => session.settings,
         ),
       ),
       GoRoute(
@@ -425,6 +431,7 @@ GoRouter createAppRouter({
             auth: context.read<AuthRepository>(),
             session: session,
             tips: context.read<BuddyTipsRepository>(),
+            voice: context.read<BuddyVoiceRepository>(),
           ),
           child: const ChooseBuddyScreen(),
         ),

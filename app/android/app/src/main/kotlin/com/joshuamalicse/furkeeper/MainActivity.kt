@@ -1,5 +1,8 @@
 package com.joshuamalicse.furkeeper
 
+import android.app.NotificationManager
+import android.content.Context
+import android.media.AudioManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -21,6 +24,27 @@ class MainActivity : FlutterActivity() {
                             packageName,
                         )
                         result.success(id != 0 && getString(id).isNotBlank())
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        // P1d: the Buddy stays quiet when the phone is on silent/vibrate or
+        // Do Not Disturb. Sends the raw values; Dart decides and fails closed
+        // (unknown = silenced). Reading these needs no permission.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "furkeeper/sound_mode")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "soundMode" -> {
+                        val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                        val notes =
+                            getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                        result.success(
+                            mapOf(
+                                "ringerMode" to audio.ringerMode,
+                                "interruptionFilter" to notes.currentInterruptionFilter,
+                            ),
+                        )
                     }
                     else -> result.notImplemented()
                 }
