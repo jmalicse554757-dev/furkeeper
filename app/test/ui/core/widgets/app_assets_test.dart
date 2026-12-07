@@ -16,6 +16,7 @@ void main() {
     AppAssets.mochiSleep: Size(48, 61),
     AppAssets.mochiWorried: Size(48, 61),
     for (final String path in AppAssets.buddies) path: Size(48, 61),
+    for (final String path in AppAssets.walkers) path: Size(64, 52),
     AppAssets.decorPaw: Size(24, 24),
     AppAssets.decorHeart: Size(24, 24),
     AppAssets.decorSyringe: Size(24, 24),
