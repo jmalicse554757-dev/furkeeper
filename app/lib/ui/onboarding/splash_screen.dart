@@ -8,12 +8,12 @@ import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/ui/core/widgets/app_assets.dart';
-import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/ui/offline/no_internet_view.dart';
 import 'package:furkeeper/ui/onboarding/splash_viewmodel.dart';
+import 'package:furkeeper/ui/onboarding/widgets/buddy_parade.dart';
 
-/// Screen 1. Logo and Mochi, then on to Welcome or Home. No buttons.
-/// The Buddy parade comes in Week 7.
+/// Screen 1. Logo and the Buddy parade (P1b), then on to Welcome or Home.
+/// No buttons. The parade only draws: the 2 s minimum is unchanged.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -144,10 +144,10 @@ class _SplashScreenState extends State<SplashScreen> {
             ),
           ),
         ),
-        const BuddyImage(height: 72, brand: true),
+        const BuddyParade(),
         const SizedBox(height: AppSpacing.s16),
         Text(
-          'Mochi is ready to help.',
+          BuddyParade.caption,
           textAlign: TextAlign.center,
           style: AppTextStyles.bodySmall.copyWith(color: AppColors.gray),
         ),

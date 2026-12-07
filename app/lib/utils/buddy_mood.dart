@@ -39,6 +39,14 @@ abstract final class BuddyChoice {
   };
 
   static String nameOf(String? buddy) => profileOf(buddy).name;
+
+  /// Words that name the user's Buddy: [named] with the Buddy's name, or
+  /// [none] (neutral words) when the user chose "None". Missing = Mochi.
+  static String words(
+    String? buddy,
+    String Function(String name) named, {
+    required String none,
+  }) => isHidden(buddy) ? none : named(nameOf(buddy));
 }
 
 /// A Buddy's personality: words only (P1a; prototype screens 20 and 21).

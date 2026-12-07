@@ -99,7 +99,7 @@ void main() {
       expect(find.text('3 clinics'), findsOneWidget);
       expect(find.text('Sample Animal Hospital'), findsOneWidget);
       expect(find.text('Open 24/7'), findsWidgets);
-      expect(find.text('Hours not checked'), findsWidgets);
+      expect(find.text('Not verified'), findsWidgets);
       expect(find.byTooltip(VetMapScreen.myLocationLabel), findsOneWidget);
       // BR-45: the credit is on screen, not under the list sheet.
       expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
@@ -112,7 +112,7 @@ void main() {
       await _vets(tester, clinics: ClinicRepositoryFake(clinics: [_osm]));
       await tester.tap(find.bySemanticsLabel('Open 24/7').first);
       await tester.pumpAndSettle();
-      expect(find.text(EmptyClinicsView.title), findsOneWidget);
+      expect(find.text(EmptyClinicsView.title(null)), findsOneWidget);
       expect(find.text(EmptyClinicsView.suggestLabel), findsOneWidget);
       await tester.ensureVisible(find.text('Clear filters'));
       await tester.pumpAndSettle();
@@ -255,7 +255,31 @@ void main() {
       expect(find.text('Open 24 hours'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Rabbits'), 200);
       expect(find.text('Rabbits'), findsOneWidget);
-      expect(find.textContaining('OpenStreetMap'), findsNothing);
+      expect(find.text(ClinicDetailsScreen.notVerifiedLabel), findsNothing);
+      // No OSM id → no OSM link; the credit still shows (BR-45).
+      expect(find.text(ClinicDetailsScreen.openInOsm), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text(ClinicDetailsScreen.osmCredit),
+        200,
+      );
+      expect(find.text(ClinicDetailsScreen.osmCredit), findsOneWidget);
+    });
+
+    testWidgets('verified clinic from OSM: link to its OSM page + credit', (
+      tester,
+    ) async {
+      await open(tester, _verified.copyWith(osmId: 'w45'));
+      await tester.scrollUntilVisible(
+        find.text(ClinicDetailsScreen.openInOsm),
+        200,
+      );
+      expect(find.bySemanticsLabel(ClinicDetailsScreen.openInOsm), findsOne);
+      expect(find.text(ClinicDetailsScreen.notVerifiedLabel), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text(ClinicDetailsScreen.osmCredit),
+        200,
+      );
+      expect(find.text(ClinicDetailsScreen.osmCredit), findsOneWidget);
     });
 
     testWidgets('OSM clinic: no phone actions, hours not checked, credit', (
@@ -266,8 +290,26 @@ void main() {
       expect(find.bySemanticsLabel('Copy no.'), findsNothing);
       expect(find.bySemanticsLabel('Directions'), findsOneWidget);
       expect(find.text(ClinicDetailsScreen.hoursNotChecked), findsWidgets);
+      expect(find.text(ClinicDetailsScreen.notVerifiedLabel), findsOneWidget);
+      // No osmId on this one → no link.
+      expect(find.text(ClinicDetailsScreen.openInOsm), findsNothing);
       expect(find.text('Data © OpenStreetMap contributors'), findsOneWidget);
       expect(find.text('PETS THEY TREAT'), findsNothing);
+    });
+
+    testWidgets('OSM clinic with an OSM id: Open in OpenStreetMap link', (
+      tester,
+    ) async {
+      await open(tester, _osm.copyWith(osmId: 'n123'));
+      expect(find.text(ClinicDetailsScreen.notVerifiedLabel), findsOneWidget);
+      expect(find.bySemanticsLabel(ClinicDetailsScreen.openInOsm), findsOne);
+      // Link rows keep the 48 dp touch target (X6).
+      expect(
+        tester
+            .getSize(find.bySemanticsLabel(ClinicDetailsScreen.openInOsm))
+            .height,
+        greaterThanOrEqualTo(48),
+      );
     });
 
     testWidgets('verified but not checked for 6+ months: May be outdated', (

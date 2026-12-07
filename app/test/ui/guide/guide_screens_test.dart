@@ -108,8 +108,11 @@ void main() {
       tester,
     ) async {
       await _open(tester);
-      await tester.scrollUntilVisible(find.text(GuideScreen.reviewing), 300);
-      expect(find.text(GuideScreen.reviewing), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text(GuideScreen.reviewing(null)),
+        300,
+      );
+      expect(find.text(GuideScreen.reviewing(null)), findsOneWidget);
       await tester.scrollUntilVisible(find.text(guideFooter), 300);
       expect(find.text(guideFooter), findsOneWidget);
     });

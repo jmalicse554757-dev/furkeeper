@@ -4,6 +4,7 @@ import 'package:furkeeper/data/models/user_settings.dart';
 import 'package:furkeeper/data/repositories/pet/pet_firestore_mapping.dart';
 import 'package:furkeeper/utils/care_status.dart';
 import 'package:furkeeper/utils/date_text.dart';
+import 'package:furkeeper/utils/buddy_mood.dart';
 
 /// Which reminder of a record (BR-17, BR-20).
 enum ReminderKind { d3, d1, d0, overdue }
@@ -14,6 +15,7 @@ class ReminderTimes {
     this.remindAt = 8 * 60,
     this.quietFrom = 22 * 60,
     this.quietTo = 7 * 60,
+    this.buddy,
   });
 
   /// From `users.settings` ("HH:MM"); a bad value falls back to the
@@ -25,12 +27,16 @@ class ReminderTimes {
       remindAt: _minutes(settings.remindAt) ?? d.remindAt,
       quietFrom: _minutes(settings.quietFrom) ?? d.quietFrom,
       quietTo: _minutes(settings.quietTo) ?? d.quietTo,
+      buddy: settings.buddy,
     );
   }
 
   final int remindAt;
   final int quietFrom;
   final int quietTo;
+
+  /// `settings.buddy`, for the words of in-app reminders (P1).
+  final String? buddy;
 
   static int? _minutes(String hhmm) {
     final Match? m = RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$').firstMatch(hhmm);
@@ -156,7 +162,12 @@ abstract final class ReminderPlanner {
     ReminderTimes times,
   ) {
     final String key = '${record.id}|${kind.name}|${_day(day)}';
-    final (String title, String body) = texts(pet, record, kind);
+    final (String title, String body) = texts(
+      pet,
+      record,
+      kind,
+      buddy: times.buddy,
+    );
     return PlannedReminder(
       id: idFor(key),
       key: key,
@@ -170,14 +181,26 @@ abstract final class ReminderPlanner {
   }
 
   /// The words of a reminder (prototype v2 pages 17 and 24).
-  static (String, String) texts(Pet pet, PetRecord record, ReminderKind kind) {
+  /// P1: the chosen Buddy's name, or neutral words with "None".
+  static String _remindAgain(String? buddy) => BuddyChoice.words(
+    buddy,
+    (n) => '$n will remind you again 1 day before.',
+    none: "You'll get another reminder 1 day before.",
+  );
+
+  static (String, String) texts(
+    Pet pet,
+    PetRecord record,
+    ReminderKind kind, {
+    String? buddy,
+  }) {
     final DateTime due = record.nextDue!;
     final String when = '${weekdayName(due)}, ${monthDay(due)}';
     return switch (kind) {
       ReminderKind.d3 => (
         '${record.title} in 3 days',
         record.remindD1
-            ? '${pet.name} · $when. Mochi will remind you again 1 day before.'
+            ? '${pet.name} · $when. ${_remindAgain(buddy)}'
             : '${pet.name} · $when.',
       ),
       ReminderKind.d1 => ('${record.title} tomorrow', '${pet.name} · $when.'),

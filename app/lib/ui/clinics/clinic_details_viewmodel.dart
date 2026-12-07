@@ -64,8 +64,15 @@ class ClinicDetailsViewModel extends ChangeNotifier {
   /// BR-21: "may be outdated" for verified info older than 6 months.
   bool get mayBeOutdated => _clinic?.mayBeOutdated(_now()) ?? false;
 
-  /// OSM data always shows "© OpenStreetMap contributors" (BR-45).
-  bool get showOsmCredit => _clinic?.source == ClinicSource.osm;
+  /// BR-45: every clinic shows "© OpenStreetMap contributors", verified
+  /// ones too (their place and many details start from OSM).
+  bool get showOsmCredit => _clinic != null;
+
+  /// "Not verified" for anything FurKeeper hasn't confirmed (BR-21).
+  bool get notVerified => !(_clinic?.verified ?? true);
+
+  /// "Open in OpenStreetMap" (only with a valid OSM id).
+  Uri? get osmUrl => _clinic?.osmUrl;
 
   /// The Google Maps directions link (free, no API key; never scraping).
   Uri? get directionsUrl {

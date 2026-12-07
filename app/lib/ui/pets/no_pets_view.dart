@@ -4,6 +4,7 @@ import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
+import 'package:furkeeper/utils/buddy_mood.dart';
 
 /// "No pets yet" (screen 17, prototype v2 page 19): Mochi on a dashed line,
 /// the invite text, "Add a pet" and the care guide link. A state inside
@@ -18,7 +19,12 @@ class NoPetsView extends StatelessWidget {
   final VoidCallback onAddPet;
   final VoidCallback onOpenGuide;
 
-  static const String title = 'Mochi is waiting for a friend';
+  /// P1: names the user's Buddy; "None" → neutral words.
+  static String title(String? buddy) => BuddyChoice.words(
+    buddy,
+    (n) => '$n is waiting for a friend',
+    none: 'No pets yet',
+  );
   static const String body =
       "Add your first pet and we'll keep track of vaccines, deworming and "
       'vet visits for you.';
@@ -47,7 +53,7 @@ class NoPetsView extends StatelessWidget {
         Semantics(
           header: true,
           child: Text(
-            title,
+            title(BuddyScope.of(context)),
             textAlign: TextAlign.center,
             style: AppTextStyles.headline.copyWith(fontWeight: FontWeight.w800),
           ),

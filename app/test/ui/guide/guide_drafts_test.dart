@@ -45,7 +45,7 @@ void main() {
     const String title = "Your dog's vaccines";
     await tester.scrollUntilVisible(find.text(title), 300);
     expect(find.text(DraftBanner.text), findsWidgets);
-    expect(find.text(GuideScreen.reviewing), findsNothing);
+    expect(find.text(GuideScreen.reviewing(null)), findsNothing);
 
     await tester.ensureVisible(find.text(title));
     await tester.pumpAndSettle();
@@ -66,8 +66,11 @@ void main() {
     tester,
   ) async {
     await _open(tester, GuideRepositoryFake());
-    await tester.scrollUntilVisible(find.text(GuideScreen.reviewing), 300);
-    expect(find.text(GuideScreen.reviewing), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text(GuideScreen.reviewing(null)),
+      300,
+    );
+    expect(find.text(GuideScreen.reviewing(null)), findsOneWidget);
     expect(find.text(DraftBanner.text), findsNothing);
   });
 }

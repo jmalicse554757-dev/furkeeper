@@ -159,16 +159,54 @@ void main() {
           'verified': true,
           'lastChecked': DateTime(2026, 11, 1),
           'hours': '',
+          'osmId': 'n123',
         },
       ),
     )!;
     expect(c.source, ClinicSource.admin);
+    expect(c.osmId, 'n123');
     expect(c.address, 'Street, Davao City');
     expect(c.hours, isNull);
     expect(c.treatsExotics, isTrue);
     expect(c.mayBeOutdated(DateTime(2026, 12, 1)), isFalse);
     expect(c.mayBeOutdated(DateTime(2027, 6, 1)), isTrue);
     expect(clinicFromMap('x', {'name': 'x', 'kind': 'zoo'}), isNull);
+  });
+
+  test('osmUrl: node, way, relation; bad or missing ids → null', () {
+    Clinic withId(String? id) => Clinic(
+      id: 'c',
+      name: 'x',
+      kind: ClinicKind.vet,
+      source: ClinicSource.osm,
+      lat: 0,
+      lng: 0,
+      osmId: id,
+    );
+    expect(
+      withId('n123').osmUrl.toString(),
+      'https://www.openstreetmap.org/node/123',
+    );
+    expect(
+      withId('w45').osmUrl.toString(),
+      'https://www.openstreetmap.org/way/45',
+    );
+    expect(
+      withId('r6').osmUrl.toString(),
+      'https://www.openstreetmap.org/relation/6',
+    );
+    for (final String? bad in [
+      null,
+      '',
+      'x1',
+      'n',
+      'n0',
+      'n12a',
+      'n/1',
+      'N1',
+    ]) {
+      expect(withId(bad).osmUrl, isNull, reason: '$bad');
+    }
   });
 
   test(

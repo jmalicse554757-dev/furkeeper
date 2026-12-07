@@ -29,7 +29,7 @@ Future<void> _pump(
 }
 
 void main() {
-  final String homeTip = BuddyTips.text[BuddyTips.home]!;
+  final String homeTip = BuddyTips.textFor(BuddyTips.home, null)!;
 
   testWidgets('BR-28: shows once per screen and closes with ✕', (tester) async {
     final FakeLocalPrefsService prefs = FakeLocalPrefsService();
@@ -74,12 +74,26 @@ void main() {
   });
 
   test('every Phase 1 tip has words', () {
-    for (final String s in [
+    expect(BuddyTips.screens, [
       BuddyTips.home,
       BuddyTips.vetMap,
       BuddyTips.addRecord,
-    ]) {
-      expect(BuddyTips.text[s], isNotEmpty);
+    ]);
+    for (final String s in BuddyTips.screens) {
+      expect(BuddyTips.textFor(s, BuddyChoice.mochi), isNotEmpty);
+    }
+    expect(BuddyTips.textFor('unknown', BuddyChoice.mochi), isNull);
+  });
+
+  test('textFor fills {buddy} with the chosen Buddy; the slot never shows', () {
+    for (final String buddy in BuddyChoice.buddies) {
+      for (final String s in BuddyTips.screens) {
+        expect(BuddyTips.textFor(s, buddy), isNot(contains('{buddy}')));
+      }
+      expect(
+        BuddyTips.textFor(BuddyTips.home, buddy),
+        startsWith("Hi! I'm ${BuddyChoice.nameOf(buddy)}."),
+      );
     }
   });
 }

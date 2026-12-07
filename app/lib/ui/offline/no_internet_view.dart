@@ -8,6 +8,7 @@ import 'package:furkeeper/data/repositories/sync/pending_writes.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/ui/core/widgets/primary_button.dart';
 import 'package:furkeeper/ui/core/widgets/secondary_button.dart';
+import 'package:furkeeper/utils/buddy_mood.dart';
 
 /// No internet (screen 29, prototype v2, M11): worried Mochi, the changes
 /// waiting to sync (BR-38), Try again, and (when signed in) a way to the
@@ -22,9 +23,17 @@ class NoInternetView extends StatelessWidget {
   final VoidCallback? onClinics;
 
   static const String title = "You're offline";
-  static const String text =
-      "Mochi is trying to fix it. Don't worry, your changes are saved on this "
-      'phone and will sync later.';
+
+  /// P1: names the user's Buddy; "None" → neutral words.
+  static String text(String? buddy) => BuddyChoice.words(
+    buddy,
+    (n) =>
+        "$n is trying to fix it. Don't worry, your changes are saved on this "
+        'phone and will sync later.',
+    none:
+        "We're trying to fix it. Don't worry, your changes are saved on this "
+        'phone and will sync later.',
+  );
   static const String tryAgain = 'Try again';
   static const String clinics = 'Emergency? See saved clinics';
 
@@ -59,7 +68,7 @@ class NoInternetView extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.s8),
         Text(
-          text,
+          text(BuddyScope.of(context)),
           textAlign: TextAlign.center,
           style: AppTextStyles.body.copyWith(color: AppColors.gray),
         ),

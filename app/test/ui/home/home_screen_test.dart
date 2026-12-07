@@ -230,7 +230,7 @@ void main() {
 
       expect(find.text('Welcome,'), findsOneWidget);
       expect(find.text('Joshua'), findsOneWidget);
-      expect(find.text(NoPetsView.title), findsOneWidget);
+      expect(find.text(NoPetsView.title(null)), findsOneWidget);
       expect(find.text('NEXT UP'), findsNothing);
       expect(
         tester.widget<AppBackground>(find.byType(AppBackground)).page,
@@ -263,7 +263,7 @@ void main() {
         ),
       );
       expect(find.byType(LoadingSkeletonView), findsNothing);
-      expect(find.text(NoPetsView.title), findsOneWidget);
+      expect(find.text(NoPetsView.title(null)), findsOneWidget);
     });
   });
 }

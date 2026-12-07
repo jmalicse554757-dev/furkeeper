@@ -157,7 +157,7 @@ void main() {
     expect(find.text('Sample Animal Hospital'), findsWidgets);
     expect(find.text('Sample Vet Clinic'), findsWidgets);
     expect(find.textContaining('Open 24'), findsWidgets);
-    expect(find.text('Hours not checked'), findsWidgets);
+    expect(find.text('Not verified'), findsWidgets);
   });
 
   testWidgets('M6-B4 the Open 24/7 filter keeps only 24/7 clinics', (

@@ -101,6 +101,7 @@ Clinic? clinicFromMap(String id, Map<String, Object?> d) {
     species: species is List ? [...species.whereType<String>()] : const [],
     verified: d['verified'] == true,
     lastChecked: checked is DateTime ? checked : null,
+    osmId: text('osmId'),
   );
 }
 

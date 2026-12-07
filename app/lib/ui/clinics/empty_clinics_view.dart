@@ -6,6 +6,7 @@ import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/ui/core/widgets/app_background.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/ui/core/widgets/primary_button.dart';
+import 'package:furkeeper/utils/buddy_mood.dart';
 
 /// No clinics found (screen 18, prototype v2 page 20): Mochi with a
 /// magnifier, the reason, Clear filters and "Know a clinic? Suggest it".
@@ -19,7 +20,12 @@ class EmptyClinicsView extends StatelessWidget {
     this.compact = false,
   });
 
-  static const String title = "Mochi couldn't sniff one out";
+  /// P1: names the user's Buddy; "None" → neutral words.
+  static String title(String? buddy) => BuddyChoice.words(
+    buddy,
+    (n) => "$n couldn't sniff one out",
+    none: 'No clinics found',
+  );
   static const String defaultText =
       'No clinic near you matches these filters yet. Try removing a filter.';
   static const String suggestLabel = 'Know a clinic? Suggest it';
@@ -71,7 +77,7 @@ class EmptyClinicsView extends StatelessWidget {
           Semantics(
             header: true,
             child: Text(
-              title,
+              title(BuddyScope.of(context)),
               textAlign: TextAlign.center,
               style: AppTextStyles.headline.copyWith(fontSize: 24),
             ),

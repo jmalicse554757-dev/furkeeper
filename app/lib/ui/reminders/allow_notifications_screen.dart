@@ -11,13 +11,19 @@ import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/ui/core/widgets/primary_button.dart';
 import 'package:furkeeper/ui/reminders/allow_notifications_viewmodel.dart';
 import 'package:furkeeper/utils/result.dart';
+import 'package:furkeeper/utils/buddy_mood.dart';
 
 /// Allow notifications (screen 15, prototype v2 page 17): shown once after
 /// the first pet is saved, before the Android 13+ system dialog.
 class AllowNotificationsScreen extends StatelessWidget {
   const AllowNotificationsScreen({super.key});
 
-  static const String title = 'Let Mochi remind you';
+  /// P1: names the user's Buddy; "None" → neutral words.
+  static String title(String? buddy) => BuddyChoice.words(
+    buddy,
+    (n) => 'Let $n remind you',
+    none: 'Get care reminders',
+  );
   static const String body =
       "Only for your pets' due dates: 3 days before, 1 day before, and on "
       'the day. No ads, no spam.';
@@ -81,7 +87,7 @@ class AllowNotificationsScreen extends StatelessWidget {
                             Semantics(
                               header: true,
                               child: Text(
-                                title,
+                                title(BuddyScope.of(context)),
                                 style: AppTextStyles.display.copyWith(
                                   fontSize: 30,
                                 ),
