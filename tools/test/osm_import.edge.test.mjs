@@ -6,6 +6,7 @@
 //   - a verified (admin) clinic is never overwritten or counted as a write
 //   - planOsmImport is pure: it does not mutate its inputs
 //   - batch size limits and adminLog pairing for a small tail
+//   - isOpen247: OSM opening_hours that mean always open vs anything less
 // Skipped (already covered in tools.test.mjs):
 //   - osmElementToClinic vet/petshop/open247/address/phone basics
 //   - no name / no position / outside PH → null
@@ -15,7 +16,7 @@
 //   - dry run unless --apply
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { osmElementToClinic, planOsmImport, buildOsmBatches, OSM_BATCH } from '../osm_import/import.mjs';
+import { osmElementToClinic, planOsmImport, buildOsmBatches, OSM_BATCH, isOpen247 } from '../osm_import/import.mjs';
 import { inPhilippines } from '../lib/geohash.mjs';
 
 const base = { lat: 7.07, lon: 125.61, tags: { amenity: 'veterinary', name: 'Vet X' } };
@@ -108,5 +109,37 @@ describe('osm_import edge: batches', () => {
   });
   it('OSM_BATCH is 499', () => {
     assert.equal(OSM_BATCH, 499);
+  });
+});
+
+describe('osm_import edge: isOpen247', () => {
+  it('always-open forms are 24/7', () => {
+    for (const v of [
+      '24/7', ' 24/7 ', '24/7;', 'Mo-Su 00:00-24:00', 'mo-su 00:00-24:00', '00:00-24:00',
+      'Mo-Su 0:00-24:00', 'Mo-Su 00:00-23:59', 'Mo-Su,PH 00:00-24:00', 'Mo-Su 24/7',
+      'Mo-Fr 00:00-24:00; Sa,Su 00:00-24:00', 'Su-Sa 00:00-24:00', 'Fr-Th 00:00-24:00',
+      'Mo,Tu,We,Th,Fr,Sa,Su 00:00-24:00', '24 hours', 'Open 24 hours', '24hrs', 'open 24 hrs',
+    ]) {
+      assert.equal(isOpen247(v), true, v);
+    }
+  });
+
+  it('anything less, or unclear, is not 24/7', () => {
+    for (const v of [
+      undefined, null, '', ' ', ';', 'Mo-Sa 00:00-24:00', 'Mo-Fr 00:00-24:00',
+      'Mo-Su 08:00-24:00', 'Mo-Su 00:00-12:00', 'Mo-Su 00:00-00:00', 'Mo-Su 00:00-23:58',
+      '24/7; PH off', 'Mo-Su 00:00-24:00; Su off', '24/7 "emergencies only"', 'Mo-Su 00:00-12:00,12:00-24:00',
+      'Jan-Dec Mo-Su 00:00-24:00', 'Mo-Xx 00:00-24:00', 'PH 00:00-24:00', 'closed', 'sunrise-sunset',
+      '24/7 closed', 'Mo-Fr 08:00-17:00', '12 hours',
+    ]) {
+      assert.equal(isOpen247(v), false, String(v));
+    }
+  });
+
+  it('the import uses it', () => {
+    const el = (h) => ({ type: 'node', id: 1, ...base, tags: { ...base.tags, opening_hours: h } });
+    assert.equal(osmElementToClinic(el('Mo-Su 00:00-24:00')).data.open247, true);
+    assert.equal(osmElementToClinic(el('24/7; PH off')).data.open247, false);
+    assert.equal(osmElementToClinic({ type: 'node', id: 1, ...base }).data.open247, false);
   });
 });
