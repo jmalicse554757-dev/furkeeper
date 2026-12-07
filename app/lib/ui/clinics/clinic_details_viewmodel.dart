@@ -19,7 +19,7 @@ class ClinicDetailsViewModel extends ChangeNotifier {
     this.distanceKm,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now {
-    report = Command1<void, ReportInput>(_report);
+    report = Command1<FlagSend, ReportInput>(_report);
     unawaited(load());
   }
 
@@ -30,8 +30,8 @@ class ClinicDetailsViewModel extends ChangeNotifier {
   /// From the map list (null when opened another way).
   final double? distanceKm;
 
-  /// BR-24 Report wrong info.
-  late final Command1<void, ReportInput> report;
+  /// BR-24 Report wrong info: sent, or queued on this phone (BR-38).
+  late final Command1<FlagSend, ReportInput> report;
 
   bool _loading = true;
   Clinic? _clinic;
@@ -91,7 +91,7 @@ class ClinicDetailsViewModel extends ChangeNotifier {
     return digits.isEmpty ? null : Uri(scheme: 'tel', path: digits);
   }
 
-  Future<Result<void>> _report(ReportInput input) =>
+  Future<Result<FlagSend>> _report(ReportInput input) =>
       _clinics.reportWrongInfo(clinicId, input.reason, note: input.note);
 
   @override

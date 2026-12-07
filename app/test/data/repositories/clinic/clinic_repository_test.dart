@@ -8,10 +8,13 @@ import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
 import 'package:furkeeper/data/repositories/clinic/clinic_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
 import 'package:furkeeper/data/services/clinic_firestore_service.dart';
+import 'package:furkeeper/data/services/connectivity_service.dart';
 import 'package:furkeeper/data/services/pet_firestore_service.dart';
 import 'package:furkeeper/data/services/service_exception.dart';
 import 'package:furkeeper/utils/geohash.dart';
 import 'package:furkeeper/utils/result.dart';
+
+import '../../../helpers/fake_connectivity.dart';
 
 const String _dog = '🐶';
 
@@ -78,6 +81,14 @@ class _FakeService implements ClinicFirestoreService {
     });
     if (hold != null) await hold!.future;
   }
+}
+
+class _ThrowingConnectivity implements ConnectivityService {
+  @override
+  Future<bool> online() => Future.error(StateError('no plugin'));
+
+  @override
+  Stream<bool> watchOnline() => const Stream.empty();
 }
 
 PetDoc _doc(String id, Map<String, Object?> data) =>
@@ -215,15 +226,71 @@ void main() {
     },
   );
 
-  test('report offline: the write is queued, the app says sent', () async {
+  ClinicRepositoryFirestore withNetwork(
+    ConnectivityService? connectivity, {
+    Duration reportWait = const Duration(hours: 1),
+  }) => ClinicRepositoryFirestore(
+    service: service,
+    auth: AuthRepositoryFake(
+      users: UserRepositoryFake(),
+      signedIn: const AppUser(uid: 'alice'),
+    ),
+    connectivity: connectivity,
+    reportWait: reportWait,
+    log: logs.add,
+  );
+
+  test('report online and the server answers → sent', () async {
+    final Result<FlagSend> r = await withNetwork(FakeConnectivityService())
+        .reportWrongInfo('near', FlagReason.other);
+    expect((r as Ok<FlagSend>).value, FlagSend.sent);
+  });
+
+  test('report offline → queued at once, no wait for the server', () async {
+    service.hold = Completer<void>(); // the server never answers
+    // reportWait is 1 hour: this only finishes because offline skips it.
+    final Result<FlagSend> r = await withNetwork(
+      FakeConnectivityService(online: false),
+    ).reportWrongInfo('near', FlagReason.other, note: 'Moved away');
+    expect((r as Ok<FlagSend>).value, FlagSend.queued);
+    expect(service.flags.single['reason'], 'other'); // still saved on phone
+  });
+
+  test('report online but no answer in time → queued', () async {
     service.hold = Completer<void>();
-    final Result<void> r = await repo.reportWrongInfo('near', FlagReason.other);
-    expect(r, isA<Ok<void>>());
+    final Result<FlagSend> r = await withNetwork(
+      FakeConnectivityService(),
+      reportWait: const Duration(milliseconds: 10),
+    ).reportWrongInfo('near', FlagReason.other);
+    expect((r as Ok<FlagSend>).value, FlagSend.queued);
+  });
+
+  test('a queued report the server refuses later: logged, no note', () async {
+    service.hold = Completer<void>();
+    final Result<FlagSend> r = await withNetwork(
+      FakeConnectivityService(online: false),
+    ).reportWrongInfo('near', FlagReason.other, note: 'Secret note');
+    expect((r as Ok<FlagSend>).value, FlagSend.queued);
+    service.hold!.completeError(
+      const ServiceException(ServiceSource.firestore, 'permission-denied'),
+    );
+    await pumpEventQueue();
+    expect(logs.single, contains('Queued wrong-info report failed'));
+    expect(logs.join(), isNot(contains('Secret')));
+  });
+
+  test('connectivity check fails → treated as online (sent)', () async {
+    final Result<FlagSend> r = await withNetwork(_ThrowingConnectivity())
+        .reportWrongInfo('near', FlagReason.other);
+    expect((r as Ok<FlagSend>).value, FlagSend.sent);
   });
 
   test('a second report is refused by the Rules', () async {
     service.failWith = 'permission-denied';
-    final Result<void> r = await repo.reportWrongInfo('near', FlagReason.other);
+    final Result<FlagSend> r = await repo.reportWrongInfo(
+      'near',
+      FlagReason.other,
+    );
     expect(
       ((r as Error).error as ClinicException).error,
       ClinicError.notAllowed,

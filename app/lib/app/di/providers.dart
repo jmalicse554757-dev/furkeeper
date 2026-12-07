@@ -210,6 +210,7 @@ List<SingleChildWidget> appProviders({
     create: (context) => ClinicRepositoryFirestore(
       service: context.read<ClinicFirestoreService>(),
       auth: context.read<AuthRepository>(),
+      connectivity: context.read<ConnectivityService>(),
     ),
   ),
   Provider<LocationRepository>(

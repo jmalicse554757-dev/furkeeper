@@ -16,6 +16,9 @@ class ClinicRepositoryFake implements ClinicRepository {
   /// Reports sent: "clinicId|reason|note".
   final List<String> reports = [];
 
+  /// How reports come back (set [FlagSend.queued] to act offline).
+  FlagSend reportAs = FlagSend.sent;
+
   /// The last search centre (lat, lng).
   (double, double)? lastCentre;
 
@@ -47,14 +50,14 @@ class ClinicRepositoryFake implements ClinicRepository {
   }
 
   @override
-  Future<Result<void>> reportWrongInfo(
+  Future<Result<FlagSend>> reportWrongInfo(
     String clinicId,
     FlagReason reason, {
     String? note,
   }) async {
-    final Result<void>? stop = _fail();
+    final Result<FlagSend>? stop = _fail();
     if (stop != null) return stop;
     reports.add('$clinicId|${reason.wire}|${note ?? ''}');
-    return const Result.ok(null);
+    return Result.ok(reportAs);
   }
 }

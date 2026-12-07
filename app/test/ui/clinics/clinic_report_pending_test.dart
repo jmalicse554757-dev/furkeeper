@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/data/models/clinic.dart';
+import 'package:furkeeper/data/repositories/clinic/clinic_repository.dart';
 import 'package:furkeeper/data/repositories/clinic/clinic_repository_fake.dart';
 import 'package:furkeeper/ui/clinics/clinic_details_screen.dart';
 
@@ -39,7 +40,9 @@ Future<ClinicRepositoryFake> _sendReport(
   _phoneSize(tester);
   final FakeConnectivityService connectivity = FakeConnectivityService();
   if (!online) connectivity.set(false);
-  final ClinicRepositoryFake clinics = ClinicRepositoryFake(clinics: [_clinic]);
+  // The repository decides sent vs queued (unit-tested there).
+  final ClinicRepositoryFake clinics = ClinicRepositoryFake(clinics: [_clinic])
+    ..reportAs = online ? FlagSend.sent : FlagSend.queued;
   final GoRouter router = await pumpApp(
     tester,
     clinicRepository: clinics,
