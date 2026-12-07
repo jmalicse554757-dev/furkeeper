@@ -171,9 +171,31 @@ void main() {
     await _tap(tester, find.bySemanticsLabel('Weight'));
     expect(find.text('Next due'), findsNothing);
     expect(find.text('Product name'), findsNothing);
-    await tester.enterText(_field('Weight (kg)'), '12.5');
+    await tester.enterText(_field('Weight (kg)'), '12.5kg'); // paste refused
+    expect(
+      tester.widget<TextField>(_field('Weight (kg)')).controller!.text,
+      '',
+    );
+    await tester.enterText(_field('Weight (kg)'), '12,5');
     await _tap(tester, find.text('Save record'));
     expect(records.records.single.weightKg, 12.5);
+  });
+
+  testWidgets('Weight that day: only digits and one separator (AUDIT H1)', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      pets: PetRepositoryFake(pets: [_bantay]),
+      records: RecordRepositoryFake(),
+    );
+    await _tap(tester, find.bySemanticsLabel(RecordFormScreen.moreLabel));
+    final Finder field = _field('Weight that day (kg)');
+    await tester.ensureVisible(field);
+    await tester.enterText(field, '8.2');
+    await tester.enterText(field, '8.2x');
+    await tester.enterText(field, '8..2');
+    expect(tester.widget<TextField>(field).controller!.text, '8.2');
   });
 
   testWidgets('Back with changes asks first', (tester) async {

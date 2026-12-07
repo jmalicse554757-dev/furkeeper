@@ -12,6 +12,7 @@ import 'package:furkeeper/data/services/pet_photo_service.dart';
 import 'package:furkeeper/ui/profile/edit_profile_screen.dart';
 import 'package:furkeeper/ui/profile/widgets/city_picker_sheet.dart';
 import 'package:furkeeper/ui/profile/widgets/relogin_sheet.dart';
+import 'package:furkeeper/utils/validators.dart';
 
 import '../../helpers/fake_pet_photo_service.dart';
 import '../../helpers/fake_profile_photo_service.dart';
@@ -198,7 +199,65 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(app.auth.emailChangeLinks, ['new@example.com']);
-    expect(find.textContaining('We sent a link to new@example.com'), findsOneWidget);
+    expect(
+      find.textContaining('We sent a link to new@example.com'),
+      findsOneWidget,
+    );
+  });
+
+  Finder dialogField() => find.descendant(
+    of: find.byType(AlertDialog),
+    matching: find.byType(TextField),
+  );
+
+  testWidgets('new email: errors show under the field, cap 254 (AUDIT M1)', (
+    tester,
+  ) async {
+    final _App app = _App();
+    await _open(tester, app);
+    await _tap(tester, find.text('joshua@example.com'));
+
+    await tester.enterText(dialogField(), 'not-an-email');
+    await _tap(tester, find.text(EditProfileScreen.sendLink));
+    expect(find.byType(AlertDialog), findsOneWidget); // stays open
+    expect(
+      tester.widget<TextField>(dialogField()).decoration!.errorText,
+      'Please check your email address.',
+    );
+    expect(app.auth.emailChangeLinks, isEmpty);
+
+    await tester.enterText(dialogField(), '${'a' * 250}@example.com');
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(dialogField()).controller!.text.length,
+      Validators.maxEmailLength,
+    );
+    // Typing clears the error.
+    expect(
+      tester.widget<TextField>(dialogField()).decoration!.errorText,
+      isNull,
+    );
+  });
+
+  testWidgets('new password: policy error under the field, cap 128 (M1)', (
+    tester,
+  ) async {
+    await _open(tester, _App());
+    await _tap(tester, find.text(EditProfileScreen.passwordRow));
+
+    await tester.enterText(dialogField(), 'short');
+    await _tap(tester, find.text(EditProfileScreen.saveLabel).last);
+    expect(find.byType(AlertDialog), findsOneWidget); // stays open
+    expect(
+      tester.widget<TextField>(dialogField()).decoration!.errorText,
+      Validators.passwordHelp,
+    );
+
+    await tester.enterText(dialogField(), 'a1' * 100);
+    expect(
+      tester.widget<TextField>(dialogField()).controller!.text.length,
+      Validators.maxPasswordLength,
+    );
   });
 
   testWidgets('an offline Save shows why', (tester) async {

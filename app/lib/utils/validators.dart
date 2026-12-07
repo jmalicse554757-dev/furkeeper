@@ -4,6 +4,12 @@ abstract final class Validators {
   /// Rules: `users/{uid}.name` is 1 to 50 characters.
   static const int maxNameLength = 50;
 
+  /// Longest address email allows (RFC 5321); Firebase Auth refuses more.
+  static const int maxEmailLength = 254;
+
+  /// A soft cap: long enough for any passphrase or password manager.
+  static const int maxPasswordLength = 128;
+
   static const String passwordHelp =
       '8+ characters, with a lowercase letter and a number.';
 

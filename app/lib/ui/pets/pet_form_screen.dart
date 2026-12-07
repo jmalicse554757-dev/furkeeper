@@ -21,6 +21,7 @@ import 'package:furkeeper/ui/pets/pet_form_viewmodel.dart';
 import 'package:furkeeper/utils/pet_validators.dart';
 import 'package:furkeeper/utils/result.dart';
 import 'package:furkeeper/ui/pets/widgets/pet_form_widgets.dart';
+import 'package:furkeeper/utils/decimal_input.dart';
 
 /// The Add pet / Edit pet form (prototype 5; Edit pet from the M3 plan).
 /// The mode comes from [PetFormViewModel.mode].
@@ -413,6 +414,7 @@ class _PetFormScreenState extends State<PetFormScreen> {
           hint: 'e.g. 12.5',
           errorText: _vm.weightError,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: const [DecimalInputFormatter()],
           onChanged: _vm.setWeight,
         ),
       ),

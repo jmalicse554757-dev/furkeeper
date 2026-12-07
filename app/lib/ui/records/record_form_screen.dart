@@ -20,6 +20,7 @@ import 'package:furkeeper/ui/records/widgets/record_photo_field.dart';
 import 'package:furkeeper/utils/date_text.dart';
 import 'package:furkeeper/utils/record_validators.dart';
 import 'package:furkeeper/utils/result.dart';
+import 'package:furkeeper/utils/decimal_input.dart';
 
 /// Add / Edit record (prototype v2 page 10).
 class RecordFormScreen extends StatefulWidget {
@@ -317,6 +318,7 @@ class _RecordFormScreenState extends State<RecordFormScreen> {
         hint: 'e.g. 12.5',
         errorText: _vm.weightError,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: const [DecimalInputFormatter()],
         onChanged: _vm.setWeight,
       ),
   ];
@@ -439,6 +441,7 @@ class _RecordFormScreenState extends State<RecordFormScreen> {
           hint: 'e.g. 12.5',
           errorText: _vm.weightError,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: const [DecimalInputFormatter()],
           onChanged: _vm.setWeight,
         ),
       ],

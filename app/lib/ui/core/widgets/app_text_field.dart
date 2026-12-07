@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:furkeeper/utils/text_limits.dart';
 
 import 'package:furkeeper/app/theme/app_colors.dart';
@@ -29,6 +30,7 @@ class AppTextField extends StatefulWidget {
     this.enabled = true,
     this.minHeight = 52,
     this.maxLines = 1,
+    this.inputFormatters = const [],
   });
 
   final String label;
@@ -60,6 +62,10 @@ class AppTextField extends StatefulWidget {
 
   /// More than 1 grows the field for longer text (e.g. allergies).
   final int maxLines;
+
+  /// Extra typing rules (e.g. DecimalInputFormatter), run before the
+  /// [maxUtf16Units] cut.
+  final List<TextInputFormatter> inputFormatters;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -111,6 +117,7 @@ class _AppTextFieldState extends State<AppTextField> {
             minLines: 1,
             maxLines: widget.obscure ? 1 : widget.maxLines,
             inputFormatters: [
+              ...widget.inputFormatters,
               if (maxUnits != null) Utf16LengthLimitingFormatter(maxUnits),
             ],
             style: AppTextStyles.body,

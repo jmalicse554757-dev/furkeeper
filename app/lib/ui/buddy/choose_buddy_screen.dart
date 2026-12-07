@@ -13,6 +13,10 @@ import 'package:furkeeper/utils/buddy_mood.dart';
 
 /// Choose your Buddy (screen 20, prototype v2): the 5 Buddies or None
 /// (BR-27). Selecting saves `settings.buddy`.
+/// How much bigger than normal the phone's text is (1 at 100 %, up to 2).
+double _textGrowth(BuildContext context) =>
+    (MediaQuery.textScalerOf(context).scale(100) / 100).clamp(1.0, 2.0);
+
 class ChooseBuddyScreen extends StatelessWidget {
   const ChooseBuddyScreen({super.key});
 
@@ -74,7 +78,9 @@ class ChooseBuddyScreen extends StatelessWidget {
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
-              childAspectRatio: 0.8,
+              // Taller cards with bigger text, so name + line always fit
+              // (AUDIT M2); unchanged at 100 %.
+              childAspectRatio: 0.8 / _textGrowth(context),
               children: [
                 for (final BuddyProfile b in BuddyProfile.all)
                   _BuddyCard(

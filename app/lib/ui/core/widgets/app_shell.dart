@@ -122,8 +122,12 @@ class _TabItem extends StatelessWidget {
           children: [
             Icon(tab.icon, size: 26, color: iconColor),
             const SizedBox(height: 4),
+            // One line even with very big text (AUDIT M3).
             Text(
               tab.label,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
               style: AppTextStyles.caption.copyWith(
                 fontSize: 11,
                 height: 1.2,

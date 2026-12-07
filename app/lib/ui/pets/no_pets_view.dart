@@ -33,6 +33,19 @@ class NoPetsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Home and My pets already scroll it. Shown on its own with a fixed
+    // height (big text, small phone), it scrolls itself (AUDIT M2).
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final Widget content = _content(context);
+        return constraints.hasBoundedHeight
+            ? SingleChildScrollView(child: content)
+            : content;
+      },
+    );
+  }
+
+  Widget _content(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
