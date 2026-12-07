@@ -15,14 +15,20 @@ import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/ui/core/widgets/form_bits.dart';
 import 'package:furkeeper/ui/profile/delete_account_viewmodel.dart';
 import 'package:furkeeper/ui/profile/widgets/relogin_sheet.dart';
+import 'package:furkeeper/utils/buddy_mood.dart';
 
 /// Delete account (screen 25, BR-36). No reason chips (decided).
 class DeleteAccountScreen extends StatelessWidget {
   const DeleteAccountScreen({super.key});
 
   static const String title = 'Delete account';
-  static const String mochiLine =
-      "Mochi will miss you. Before you go, here's what happens.";
+
+  /// P1: names the user's Buddy; "None" → neutral words.
+  static String mochiLine(String? buddy) => BuddyChoice.words(
+    buddy,
+    (n) => "$n will miss you. Before you go, here's what happens.",
+    none: "We'll miss you. Before you go, here's what happens.",
+  );
   static const String willDeleteHeading = 'WE WILL DELETE';
   static const String willDeleteAccount = 'Your account and login';
   static const String willDeletePets =
@@ -61,9 +67,8 @@ class _DeleteAccountBody extends StatelessWidget {
   const _DeleteAccountBody();
 
   Future<void> _delete(BuildContext context) async {
-    final DeleteAccountViewModel viewModel = context.read<
-        DeleteAccountViewModel
-    >();
+    final DeleteAccountViewModel viewModel = context
+        .read<DeleteAccountViewModel>();
     await runWithRelogin(
       context,
       run: viewModel.delete.execute,
@@ -90,7 +95,7 @@ class _DeleteAccountBody extends StatelessWidget {
             const SizedBox(width: AppSpacing.s16),
             Expanded(
               child: Text(
-                DeleteAccountScreen.mochiLine,
+                DeleteAccountScreen.mochiLine(BuddyScope.of(context)),
                 style: AppTextStyles.body.copyWith(color: AppColors.ink),
               ),
             ),
@@ -243,9 +248,7 @@ class _DeleteLine extends StatelessWidget {
             child: Icon(Icons.close_rounded, size: 18, color: AppColors.red),
           ),
           const SizedBox(width: AppSpacing.s8),
-          Expanded(
-            child: Text(text, style: AppTextStyles.bodySmall),
-          ),
+          Expanded(child: Text(text, style: AppTextStyles.bodySmall)),
         ],
       ),
     );

@@ -5,6 +5,7 @@ import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/ui/core/widgets/app_background.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
+import 'package:furkeeper/utils/buddy_mood.dart';
 
 /// Which screen the skeleton stands in for.
 enum SkeletonLayout { home, list, details }
@@ -27,7 +28,12 @@ class LoadingSkeletonView extends StatefulWidget {
   /// page's own background (My pets, Pet details).
   final bool background;
 
-  static const String message = "Mochi is fetching your pets' records…";
+  /// P1: names the user's Buddy; "None" → neutral words.
+  static String message(String? buddy) => BuddyChoice.words(
+    buddy,
+    (n) => "$n is fetching your pets' records…",
+    none: "Getting your pets' records…",
+  );
   static const String semanticsLabel = 'Loading your pets';
 
   /// The block color.
@@ -360,7 +366,7 @@ class _Fetching extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          LoadingSkeletonView.message,
+          LoadingSkeletonView.message(BuddyScope.of(context)),
           textAlign: TextAlign.center,
           style: AppTextStyles.body.copyWith(
             fontSize: 15,

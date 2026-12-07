@@ -180,7 +180,7 @@ void main() {
   ) async {
     await _openPets(tester, PetRepositoryFake());
 
-    expect(find.text(NoPetsView.title), findsOneWidget);
+    expect(find.text(NoPetsView.title(null)), findsOneWidget);
     expect(find.text(NoPetsView.guideLabel), findsOneWidget);
     expect(find.text('0 pets'), findsNothing);
 
@@ -206,7 +206,10 @@ void main() {
     );
 
     await _tap(tester, find.widgetWithText(FilledButton, 'Add'));
-    expect(find.text('You can have up to 20 pets, including pets in the memorial.'), findsOneWidget);
+    expect(
+      find.text('You can have up to 20 pets, including pets in the memorial.'),
+      findsOneWidget,
+    );
     expect(find.text('Save pet'), findsNothing);
   });
 

@@ -33,7 +33,7 @@ void main() {
   ) async {
     await _pump(tester);
 
-    expect(find.text(LoadingSkeletonView.message), findsOneWidget);
+    expect(find.text(LoadingSkeletonView.message(null)), findsOneWidget);
     expect(find.byType(SkeletonBlock), findsWidgets);
     expect(find.byIcon(Icons.pets), findsNWidgets(4));
     expect(find.byType(AppBackground), findsOneWidget);

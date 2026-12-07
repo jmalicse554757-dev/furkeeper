@@ -75,10 +75,9 @@ Future<GoRouter> _open(WidgetTester tester, _App app) async {
   return router;
 }
 
-FilledButton _deleteButton(WidgetTester tester) =>
-    tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, DeleteAccountScreen.deleteLabel),
-    );
+FilledButton _deleteButton(WidgetTester tester) => tester.widget<FilledButton>(
+  find.widgetWithText(FilledButton, DeleteAccountScreen.deleteLabel),
+);
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
@@ -93,14 +92,11 @@ void main() {
     await _open(tester, _App());
 
     expect(find.text(DeleteAccountScreen.title), findsOneWidget);
-    expect(find.text(DeleteAccountScreen.mochiLine), findsOneWidget);
+    expect(find.text(DeleteAccountScreen.mochiLine(null)), findsOneWidget);
     expect(find.text(DeleteAccountScreen.willDeleteAccount), findsOneWidget);
     expect(find.text(DeleteAccountScreen.willDeletePets), findsOneWidget);
     expect(find.text(DeleteAccountScreen.willDeleteReports), findsOneWidget);
-    expect(
-      find.textContaining(DeleteAccountScreen.graceDays),
-      findsOneWidget,
-    );
+    expect(find.textContaining(DeleteAccountScreen.graceDays), findsOneWidget);
     expect(find.text(DeleteAccountScreen.photosNote), findsOneWidget);
     expect(find.text(DeleteAccountScreen.tickLabel), findsOneWidget);
     expect(find.text(DeleteAccountScreen.keepLabel), findsOneWidget);
