@@ -6,10 +6,12 @@ import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/ui/core/widgets/app_background.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/ui/core/widgets/primary_button.dart';
+import 'package:furkeeper/ui/core/widgets/secondary_button.dart';
 import 'package:furkeeper/utils/buddy_mood.dart';
 
 /// No clinics found (screen 18, prototype v2 page 20): Mochi with a
-/// magnifier, the reason, Clear filters and "Know a clinic? Suggest it".
+/// magnifier, the reason, Clear filters, "Search Google Maps for '…'" (M8)
+/// and "Know a clinic? Suggest it".
 /// [compact] = inside the Vet map list sheet (no page background).
 class EmptyClinicsView extends StatelessWidget {
   const EmptyClinicsView({
@@ -17,6 +19,8 @@ class EmptyClinicsView extends StatelessWidget {
     this.text = defaultText,
     this.onClearFilters,
     this.onSuggest,
+    this.googleQuery,
+    this.onSearchGoogle,
     this.compact = false,
   });
 
@@ -30,9 +34,21 @@ class EmptyClinicsView extends StatelessWidget {
       'No clinic near you matches these filters yet. Try removing a filter.';
   static const String suggestLabel = 'Know a clinic? Suggest it';
 
+  /// "Search Google Maps for 'Bark Clinic'" (M8; long text is shortened).
+  static String googleLabel(String query) {
+    final String q = query.characters.length > 40
+        ? '${query.characters.take(39)}…'
+        : query;
+    return "Search Google Maps for '$q'";
+  }
+
   final String text;
   final VoidCallback? onClearFilters;
   final VoidCallback? onSuggest;
+
+  /// With [onSearchGoogle]: shows "Search Google Maps for '…'" (M8).
+  final String? googleQuery;
+  final VoidCallback? onSearchGoogle;
   final bool compact;
 
   @override
@@ -96,6 +112,14 @@ class EmptyClinicsView extends StatelessWidget {
                 label: 'Clear filters',
                 onPressed: onClearFilters,
               ),
+            ),
+          ],
+          if (googleQuery != null && onSearchGoogle != null) ...[
+            const SizedBox(height: AppSpacing.s8),
+            SecondaryButton(
+              label: googleLabel(googleQuery!),
+              icon: Icons.open_in_new_rounded,
+              onPressed: onSearchGoogle,
             ),
           ],
           if (onSuggest != null)
