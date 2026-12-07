@@ -19,6 +19,27 @@ describe('osm_import overpassQuery', () => {
     assert.ok(q.includes(`nwr["name"~"(^|[^a-z])(vet|veterinary|veterinarian)([^a-z]|$)",i]${BOX};`));
     assert.ok(q.trimEnd().endsWith('out center tags;'));
   });
+  it('davao-region: the bigger bbox (Samal, Panabo, Tagum, Digos), timeout 180', () => {
+    const region = '(6.7,125.2,7.5,125.9)';
+    const q = overpassQuery('davao-region');
+    assert.match(q, /^\[out:json\]\[timeout:180\];/);
+    assert.ok(!q.includes('area['));
+    assert.ok(!q.includes(BOX));
+    assert.equal(q.split(`${region};`).length - 1, 3);
+    assert.ok(q.includes(`nwr["shop"="pet"]${region};`));
+    assert.ok(q.trimEnd().endsWith('out center tags;'));
+  });
+  it('davao-region covers the 5 places and contains the davao box', () => {
+    const [s, w, n, e] = AREAS['davao-region'].bbox;
+    const inside = ([lat, lng]) => lat >= s && lat <= n && lng >= w && lng <= e;
+    const places = {
+      davaoCity: [7.07, 125.61], samal: [7.08, 125.71], panabo: [7.31, 125.68],
+      tagum: [7.45, 125.81], digos: [6.75, 125.36],
+    };
+    for (const [name, p] of Object.entries(places)) assert.ok(inside(p), name);
+    const [ds, dw, dn, de] = AREAS.davao.bbox;
+    assert.ok(ds >= s && dw >= w && dn <= n && de <= e);
+  });
   it('ph (default): the PH area on all 3 filters, timeout 300', () => {
     const q = overpassQuery();
     assert.equal(q, overpassQuery('ph'));
@@ -32,6 +53,8 @@ describe('osm_import overpassQuery', () => {
   it('client timeouts are longer than the server ones', () => {
     assert.equal(AREAS.ph.clientTimeoutMs, 330_000);
     assert.equal(AREAS.davao.clientTimeoutMs, 150_000);
+    assert.equal(AREAS['davao-region'].clientTimeoutMs, 210_000);
+    for (const a of Object.values(AREAS)) assert.ok(a.clientTimeoutMs > a.serverTimeout * 1000);
   });
   it('an unknown area throws', () => {
     assert.throws(() => overpassQuery('cebu'), /Unknown area: cebu/);
@@ -47,6 +70,12 @@ describe('osm_import osmArgs', () => {
     assert.equal(a.area, 'davao');
     assert.equal(a.project, 'furkeeper-dev');
     assert.equal(a.apply, true);
+  });
+  it('--area davao-region is accepted; dry run stays the default', () => {
+    const a = osmArgs(['--project', 'furkeeper-dev', '--area', 'davao-region']);
+    assert.equal(a.area, 'davao-region');
+    assert.equal(a.apply, false);
+    assert.throws(() => osmArgs(['--project', 'furkeeper-dev', '--area', 'davao_region']), /Unknown area: davao_region/);
   });
   it('bad, missing or repeated --area throws', () => {
     assert.throws(() => osmArgs(['--project', 'furkeeper-dev', '--area', 'cebu']), /Unknown area: cebu/);
