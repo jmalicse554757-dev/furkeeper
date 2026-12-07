@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "158368221649-olm9b9tb3tfgienbh32j388rrc1tj0vo.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.joshuamalicse.furkeeper.dev",
+            "certificate_hash": "ed323f4aa54e3f82c9add373690f09869e3baebe"
+          }
+        },
+        {
           "client_id": "158368221649-dv6gf6m5ds2uf9lo4aauklp5jbufv19p.apps.googleusercontent.com",
           "client_type": 3
         }
