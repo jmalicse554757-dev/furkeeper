@@ -18,6 +18,7 @@ import 'package:furkeeper/ui/core/widgets/app_text_field.dart';
 import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
 import 'package:furkeeper/ui/core/widgets/form_bits.dart';
 import 'package:furkeeper/ui/core/widgets/form_widgets.dart';
+import 'package:furkeeper/ui/core/widgets/password_checklist.dart';
 import 'package:furkeeper/ui/core/widgets/primary_button.dart';
 import 'package:furkeeper/ui/profile/edit_profile_viewmodel.dart';
 import 'package:furkeeper/ui/profile/widgets/city_picker_sheet.dart';
@@ -839,7 +840,6 @@ class _PasswordDialogState extends State<_PasswordDialog> {
             label: EditProfileScreen.newPasswordLabel,
             controller: _controller,
             obscure: true,
-            helper: Validators.passwordHelp,
             errorText: _error,
             maxUtf16Units: Validators.maxPasswordLength,
             autofillHints: const [AutofillHints.newPassword],
@@ -848,6 +848,8 @@ class _PasswordDialogState extends State<_PasswordDialog> {
             },
             onSubmitted: (_) => _save(),
           ),
+          // B2: ticks as the owner types.
+          PasswordChecklist(controller: _controller),
           const SizedBox(height: AppSpacing.s8),
           Transform.translate(
             offset: const Offset(-AppSpacing.s8, 0),

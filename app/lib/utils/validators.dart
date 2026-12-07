@@ -26,6 +26,13 @@ abstract final class Validators {
   static bool meetsPasswordPolicy(String value) =>
       value.length >= 8 && _lowercase.hasMatch(value) && _digit.hasMatch(value);
 
+  /// The live checklist under a new password (B2), in the policy's order.
+  static List<({String label, bool met})> passwordChecks(String value) => [
+    (label: '8+ characters', met: value.length >= 8),
+    (label: 'A lowercase letter', met: _lowercase.hasMatch(value)),
+    (label: 'A number', met: _digit.hasMatch(value)),
+  ];
+
   /// Null when fine, otherwise the message to show under the field.
   static String? name(String value) =>
       isBlank(value) ? 'Please enter your name.' : null;

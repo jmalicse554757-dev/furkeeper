@@ -7,6 +7,7 @@ import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/core/widgets/google_button.dart';
+import 'package:furkeeper/ui/core/widgets/password_checklist.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/utils/validators.dart';
 
@@ -61,7 +62,9 @@ void main() {
 
       expect(find.text('Create your account'), findsOneWidget);
       expect(find.text('Step 1 of 2'), findsOneWidget);
-      expect(find.text(Validators.passwordHelp), findsOneWidget);
+      // B2: the live checklist replaces the helper sentence.
+      expect(find.byType(PasswordChecklist), findsOneWidget);
+      expect(find.text(Validators.passwordHelp), findsNothing);
       for (final String label in ['Full name', 'Email', 'Password']) {
         expect(
           _editable(tester, label).controller.text,
@@ -99,9 +102,26 @@ void main() {
 
       expect(find.text('Please enter your name.'), findsOneWidget);
       expect(find.text('Please check your email address.'), findsOneWidget);
-      // The helper is replaced by the same text as an error.
+      // The policy sentence shows as the error under the field.
       expect(find.text(Validators.passwordHelp), findsOneWidget);
       expect(find.text('Create your account'), findsOneWidget);
+    });
+
+    testWidgets('B2: the checklist ticks as you type', (tester) async {
+      await _open(tester, AppPaths.signUp);
+      expect(find.bySemanticsLabel('8+ characters, not yet'), findsOneWidget);
+      expect(find.bySemanticsLabel('A lowercase letter, not yet'), findsOne);
+      expect(find.bySemanticsLabel('A number, not yet'), findsOneWidget);
+      await tester.enterText(_field('Password'), 'abc');
+      await tester.pump();
+      expect(find.bySemanticsLabel('A lowercase letter, done'), findsOne);
+      expect(find.bySemanticsLabel('8+ characters, not yet'), findsOneWidget);
+      await tester.enterText(_field('Password'), 'abcdefg1');
+      await tester.pump();
+      for (final String c in ['8+ characters', 'A lowercase letter', 'A number']) {
+        expect(find.bySemanticsLabel('$c, done'), findsOneWidget, reason: c);
+      }
+      expect(find.text(Validators.passwordHelp), findsNothing);
     });
 
     testWidgets('name is capped at 50 UTF-16 units, like the Rules', (

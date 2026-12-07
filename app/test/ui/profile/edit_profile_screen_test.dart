@@ -9,6 +9,7 @@ import 'package:furkeeper/data/repositories/auth/auth_error.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
 import 'package:furkeeper/data/repositories/user/user_repository_fake.dart';
 import 'package:furkeeper/data/services/pet_photo_service.dart';
+import 'package:furkeeper/ui/core/widgets/password_checklist.dart';
 import 'package:furkeeper/ui/profile/edit_profile_screen.dart';
 import 'package:furkeeper/ui/profile/widgets/city_picker_sheet.dart';
 import 'package:furkeeper/ui/profile/widgets/relogin_sheet.dart';
@@ -245,7 +246,13 @@ void main() {
     await _open(tester, _App());
     await _tap(tester, find.text(EditProfileScreen.passwordRow));
 
+    // B2: the checklist ticks as the owner types.
+    expect(find.byType(PasswordChecklist), findsOneWidget);
+    expect(find.bySemanticsLabel('A number, not yet'), findsOneWidget);
     await tester.enterText(dialogField(), 'short');
+    await tester.pump();
+    expect(find.bySemanticsLabel('A lowercase letter, done'), findsOneWidget);
+    expect(find.bySemanticsLabel('8+ characters, not yet'), findsOneWidget);
     await _tap(tester, find.text(EditProfileScreen.saveLabel).last);
     expect(find.byType(AlertDialog), findsOneWidget); // stays open
     expect(

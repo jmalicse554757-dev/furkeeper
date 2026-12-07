@@ -9,6 +9,7 @@ import 'package:furkeeper/ui/core/widgets/app_text_field.dart';
 import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
 import 'package:furkeeper/ui/core/widgets/form_bits.dart';
 import 'package:furkeeper/ui/core/widgets/google_button.dart';
+import 'package:furkeeper/ui/core/widgets/password_checklist.dart';
 import 'package:furkeeper/ui/core/widgets/primary_button.dart';
 import 'package:furkeeper/utils/validators.dart';
 
@@ -107,12 +108,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     label: 'Password',
                     controller: _password,
                     obscure: true,
-                    helper: Validators.passwordHelp,
                     errorText: _viewModel.passwordError,
                     textInputAction: TextInputAction.done,
                     autofillHints: const [AutofillHints.newPassword],
                     onSubmitted: (_) => _continue(),
                   ),
+                  // B2: ticks as the owner types; the policy sentence shows
+                  // as the error under the field on Continue.
+                  PasswordChecklist(controller: _password),
                 ],
               ),
             ),
