@@ -12,10 +12,6 @@ import 'package:furkeeper/ui/profile/relogin_viewmodel.dart';
 import 'package:furkeeper/utils/command.dart';
 import 'package:furkeeper/utils/result.dart';
 
-/// Placeholder until Joshua sends the real privacy officer address
-/// (M10_screens.md: "Contact our privacy officer" → mailto).
-const String privacyOfficerEmail = 'privacy@furkeeper.example';
-
 /// "Nov 16, 2026".
 String formatAgreedDate(DateTime d) {
   const List<String> months = [

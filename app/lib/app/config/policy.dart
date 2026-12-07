@@ -46,3 +46,8 @@ bool policyAccepted(String stored, [String? app]) {
   final String current = app ?? currentPolicyVersion;
   return stored.isNotEmpty && stored.compareTo(current) >= 0;
 }
+
+/// The privacy officer's address (planner, Dec 6; M10_screens.md: "Contact
+/// our privacy officer" → mailto). The one copy: Privacy and your data
+/// (28), its Download my data note and the Privacy Policy ({privacyEmail}).
+const String privacyOfficerEmail = 'furkeeper6@gmail.com';

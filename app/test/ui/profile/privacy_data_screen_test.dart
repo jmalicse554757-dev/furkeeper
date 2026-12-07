@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:furkeeper/app/config/policy.dart';
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/data/models/app_user.dart';
 import 'package:furkeeper/data/models/user_profile.dart';
@@ -103,6 +104,9 @@ void main() {
     expect(find.text(PrivacyDataScreen.crashRow), findsOneWidget);
     expect(find.text(PrivacyDataScreen.tipsRow), findsOneWidget);
     expect(find.text(PrivacyDataScreen.photosNote), findsOneWidget);
+    // X8: feedback isn't exported; the note gives the one privacy email.
+    expect(find.text(PrivacyDataScreen.feedbackNote), findsOneWidget);
+    expect(PrivacyDataScreen.feedbackNote, contains(privacyOfficerEmail));
 
     final List<Switch> switches = tester
         .widgetList<Switch>(find.byType(Switch))
