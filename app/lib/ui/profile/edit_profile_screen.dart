@@ -136,9 +136,7 @@ class _EditProfileBodyState extends State<_EditProfileBody> {
     final EditProfileViewModel viewModel = _viewModel;
     final Object? result = await showDialog<Object>(
       context: context,
-      builder: (_) => _PasswordDialog(
-        prefill: viewModel.forgotPasswordPrefill,
-      ),
+      builder: (_) => _PasswordDialog(prefill: viewModel.forgotPasswordPrefill),
     );
     if (!mounted) return;
     if (result is ForgotPasswordPrefill) {
@@ -186,7 +184,8 @@ class _EditProfileBodyState extends State<_EditProfileBody> {
 
   @override
   Widget build(BuildContext context) {
-    final EditProfileViewModel viewModel = context.watch<EditProfileViewModel>();
+    final EditProfileViewModel viewModel = context
+        .watch<EditProfileViewModel>();
     _fillOnce(viewModel);
     final String? error = viewModel.error;
     final String? photoError = viewModel.photoError;
@@ -246,10 +245,7 @@ class _EditProfileBodyState extends State<_EditProfileBody> {
                     onChanged: viewModel.changeName,
                   ),
                   const SizedBox(height: AppSpacing.s16),
-                  _EmailField(
-                    viewModel: viewModel,
-                    onChange: _changeEmail,
-                  ),
+                  _EmailField(viewModel: viewModel, onChange: _changeEmail),
                   if (sentTo != null) ...[
                     const SizedBox(height: AppSpacing.s8),
                     Semantics(
@@ -571,9 +567,7 @@ class _EmailField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool googleOnly = viewModel.googleOnly;
-    final String helper = googleOnly
-        ? ''
-        : EditProfileScreen.emailHelper;
+    final String helper = googleOnly ? '' : EditProfileScreen.emailHelper;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -684,7 +678,8 @@ class _CityField extends StatelessWidget {
         const SizedBox(height: AppSpacing.s8),
         Semantics(
           button: true,
-          label: '${EditProfileScreen.cityLabel}, '
+          label:
+              '${EditProfileScreen.cityLabel}, '
               '${value ?? EditProfileScreen.pickCity}',
           onTap: onTap,
           excludeSemantics: true,
@@ -715,10 +710,7 @@ class _CityField extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Icon(
-                    Icons.expand_more_rounded,
-                    color: AppColors.gray,
-                  ),
+                  const Icon(Icons.expand_more_rounded, color: AppColors.gray),
                 ],
               ),
             ),
@@ -745,6 +737,20 @@ class _EmailDialogState extends State<_EmailDialog> {
     text: widget.initial,
   );
 
+  /// Shown under the field; the dialog stays open until it's fixed
+  /// (AUDIT M1).
+  String? _error;
+
+  void _send() {
+    final String email = _controller.text.trim();
+    final String? error = Validators.email(email);
+    if (error != null) {
+      setState(() => _error = error);
+      return;
+    }
+    Navigator.of(context).pop(email);
+  }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -760,6 +766,12 @@ class _EmailDialogState extends State<_EmailDialog> {
         controller: _controller,
         keyboardType: TextInputType.emailAddress,
         autofillHints: const [AutofillHints.email],
+        maxUtf16Units: Validators.maxEmailLength,
+        errorText: _error,
+        onChanged: (_) {
+          if (_error != null) setState(() => _error = null);
+        },
+        onSubmitted: (_) => _send(),
       ),
       actions: [
         TextButton(
@@ -767,7 +779,7 @@ class _EmailDialogState extends State<_EmailDialog> {
           child: const Text(EditProfileScreen.cancelLabel),
         ),
         TextButton(
-          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
+          onPressed: _send,
           child: const Text(EditProfileScreen.sendLink),
         ),
       ],
@@ -789,6 +801,18 @@ class _PasswordDialog extends StatefulWidget {
 class _PasswordDialogState extends State<_PasswordDialog> {
   final TextEditingController _controller = TextEditingController();
 
+  /// The policy message under the field until it's met (AUDIT M1).
+  String? _error;
+
+  void _save() {
+    final String? error = Validators.newPassword(_controller.text);
+    if (error != null) {
+      setState(() => _error = error);
+      return;
+    }
+    Navigator.of(context).pop(_controller.text);
+  }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -808,15 +832,20 @@ class _PasswordDialogState extends State<_PasswordDialog> {
             controller: _controller,
             obscure: true,
             helper: Validators.passwordHelp,
+            errorText: _error,
+            maxUtf16Units: Validators.maxPasswordLength,
             autofillHints: const [AutofillHints.newPassword],
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            onSubmitted: (_) => _save(),
           ),
           const SizedBox(height: AppSpacing.s8),
           Transform.translate(
             offset: const Offset(-AppSpacing.s8, 0),
             child: TextLink(
               label: EditProfileScreen.forgotPassword,
-              onPressed: () =>
-                  Navigator.of(context).pop(widget.prefill),
+              onPressed: () => Navigator.of(context).pop(widget.prefill),
             ),
           ),
         ],
@@ -827,7 +856,7 @@ class _PasswordDialogState extends State<_PasswordDialog> {
           child: const Text(EditProfileScreen.cancelLabel),
         ),
         TextButton(
-          onPressed: () => Navigator.of(context).pop(_controller.text),
+          onPressed: _save,
           child: const Text(EditProfileScreen.saveLabel),
         ),
       ],
@@ -868,10 +897,7 @@ class _PasswordRow extends StatelessWidget {
                   ),
                 ),
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.gray,
-              ),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.gray),
             ],
           ),
         ),
