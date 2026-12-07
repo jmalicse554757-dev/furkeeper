@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/theme/app_colors.dart';
@@ -11,6 +12,7 @@ import 'package:furkeeper/data/models/clinic.dart';
 import 'package:furkeeper/ui/clinics/empty_clinics_view.dart';
 import 'package:furkeeper/ui/clinics/vet_map_viewmodel.dart';
 import 'package:furkeeper/ui/clinics/widgets/clinic_map.dart';
+import 'package:furkeeper/ui/clinics/widgets/clinic_pin.dart';
 import 'package:furkeeper/ui/clinics/widgets/place_picker.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_tip.dart';
 import 'package:furkeeper/utils/ph_places.dart';
@@ -38,6 +40,10 @@ class VetMapScreen extends StatefulWidget {
 
   static const String searchHint = 'Search vets near you';
   static const String myLocationLabel = 'Use my location';
+
+  /// M4: the SOS pill on the map and what TalkBack reads.
+  static const String sosText = 'SOS · 24/7';
+  static const String sosLabel = 'Emergency: show 24/7 clinics';
 
   @override
   State<VetMapScreen> createState() => _VetMapScreenState();
@@ -115,7 +121,7 @@ class _VetMapScreenState extends State<VetMapScreen> {
   /// The map hidden behind the search box/chips (top) and behind the list
   /// sheet + OSM credit (bottom): the centre goes in the space between.
   EdgeInsets get _mapPadding => EdgeInsets.only(
-    top: MediaQuery.paddingOf(context).top + 190,
+    top: MediaQuery.paddingOf(context).top + 236,
     bottom: _bodyHeight * _sheetSize + 56,
   );
 
@@ -137,6 +143,19 @@ class _VetMapScreenState extends State<VetMapScreen> {
     pathParameters: {AppRouteParams.clinicId: c.id},
     extra: km,
   );
+
+  /// M8: Google Maps' own search; nothing is read back.
+  Future<void> _searchGoogle() async {
+    final Uri? url = _vm.googleMapsSearchUrl;
+    if (url == null) return;
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final bool ok = await launchUrl(url, mode: LaunchMode.externalApplication);
+    if (!ok) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text("Couldn't open Google Maps.")),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -161,31 +180,63 @@ class _VetMapScreenState extends State<VetMapScreen> {
                     padding: _mapPadding,
                   ),
                 ),
-                SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.s16,
-                      AppSpacing.s16,
-                      AppSpacing.s16,
-                      0,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _SearchBox(
-                          controller: _search,
-                          onChanged: _vm.setQuery,
+                // M5: a soft white strip so the search box and chips don't
+                // sit on pins. Decoration only: map drags pass through.
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: Stack(
+                    children: [
+                      const Positioned.fill(child: _TopFade()),
+                      SafeArea(
+                        bottom: false,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.s16,
+                            AppSpacing.s16,
+                            AppSpacing.s16,
+                            AppSpacing.s16,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _SearchBox(
+                                controller: _search,
+                                onChanged: _vm.setQuery,
+                              ),
+                              const SizedBox(height: 12),
+                              _Chips(
+                                selected: _vm.filter,
+                                onSelected: _vm.setFilter,
+                              ),
+                              const SizedBox(height: 8),
+                              const MapLegend(),
+                              const SizedBox(height: 8),
+                              // Side by side; the SOS pill goes under the
+                              // area pill when big text needs the room.
+                              Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  _AreaPill(
+                                    label: _vm.centreLabel,
+                                    onTap: _pickPlace,
+                                  ),
+                                  _SosButton(onTap: _vm.applySos),
+                                ],
+                              ),
+                              const BuddyTip(
+                                screen: BuddyTips.vetMap,
+                                padding: EdgeInsets.only(top: 8),
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 12),
-                        _Chips(selected: _vm.filter, onSelected: _vm.setFilter),
-                        const SizedBox(height: 8),
-                        _AreaPill(label: _vm.centreLabel, onTap: _pickPlace),
-                        const BuddyTip(
-                          screen: BuddyTips.vetMap,
-                          padding: EdgeInsets.only(top: 8),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
                 Positioned(
@@ -219,6 +270,7 @@ class _VetMapScreenState extends State<VetMapScreen> {
                       _search.clear();
                       _vm.clearFilters();
                     },
+                    onSearchGoogle: _searchGoogle,
                   ),
                 ),
               ],
@@ -372,6 +424,7 @@ class _ListSheet extends StatelessWidget {
     required this.hits,
     required this.onOpen,
     required this.onClear,
+    required this.onSearchGoogle,
   });
 
   final ScrollController scroll;
@@ -379,6 +432,7 @@ class _ListSheet extends StatelessWidget {
   final List<ClinicHit> hits;
   final void Function(Clinic c, {double? km}) onOpen;
   final VoidCallback onClear;
+  final VoidCallback onSearchGoogle;
 
   @override
   Widget build(BuildContext context) {
@@ -453,6 +507,8 @@ class _ListSheet extends StatelessWidget {
               text: vm.emptyText,
               onClearFilters: onClear,
               onSuggest: () => context.pushNamed(AppRouteNames.sendFeedback),
+              googleQuery: vm.googleMapsQuery,
+              onSearchGoogle: onSearchGoogle,
               compact: true,
             )
           else
@@ -470,6 +526,9 @@ class _ListSheet extends StatelessWidget {
 class _ClinicRow extends StatelessWidget {
   const _ClinicRow({required this.hit, required this.onTap});
 
+  /// M3: the list only marks verified clinics.
+  static const String verifiedBadge = 'Verified ✓';
+
   final ClinicHit hit;
   final VoidCallback onTap;
 
@@ -479,18 +538,12 @@ class _ClinicRow extends StatelessWidget {
     final String line = [
       distanceText(hit.distanceKm),
       if (c.kind == ClinicKind.petshop) 'pet shop',
+      if (c.open247) 'open 24/7',
       if (speciesLine(c).isNotEmpty) speciesLine(c),
     ].join(' · ');
-    final (String badge, bool dark) = c.open247
-        ? ('Open 24/7', true)
-        : c.verified && c.hours != null
-        ? (c.hours!, false)
-        : c.verified
-        ? ('Verified', false)
-        : ('Not verified', false);
     return Semantics(
       button: true,
-      label: '${c.name}, $line, $badge',
+      label: [c.name, line, if (c.verified) 'verified'].join(', '),
       onTap: onTap,
       excludeSemantics: true,
       child: InkWell(
@@ -520,28 +573,92 @@ class _ClinicRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Container(
-                constraints: const BoxConstraints(maxWidth: 150),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: dark ? AppColors.ink : AppColors.buttonGray,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  badge,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: dark ? AppColors.white : AppColors.fieldLabel,
+              if (c.verified) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.veryLightTeal,
+                    border: Border.all(color: AppColors.teal700),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    verifiedBadge,
+                    maxLines: 1,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.teal700,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// M5: white at the top, fading out under the area row. Never takes taps.
+class _TopFade extends StatelessWidget {
+  const _TopFade();
+
+  @override
+  Widget build(BuildContext context) {
+    return const IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xF2FFFFFF), Color(0xD9FFFFFF), Color(0x00FFFFFF)],
+            stops: [0, 0.7, 1],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// M4: the red "SOS · 24/7" pill: Open 24/7 on, verified first (BR-22).
+class _SosButton extends StatelessWidget {
+  const _SosButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: VetMapScreen.sosLabel,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Material(
+        color: AppColors.red,
+        shape: const StadiumBorder(),
+        elevation: 2,
+        shadowColor: const Color(0x22111827),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(
+              minHeight: AppSpacing.minTouchTarget,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            alignment: Alignment.center,
+            child: Text(
+              VetMapScreen.sosText,
+              maxLines: 1,
+              style: AppTextStyles.body.copyWith(
+                fontWeight: FontWeight.w800,
+                color: AppColors.white,
+              ),
+            ),
           ),
         ),
       ),

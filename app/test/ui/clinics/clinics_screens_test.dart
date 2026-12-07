@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:furkeeper/app/router/app_routes.dart';
+import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/data/models/clinic.dart';
 import 'package:furkeeper/data/repositories/clinic/clinic_repository_fake.dart';
 import 'package:furkeeper/data/services/location_service.dart';
@@ -11,6 +12,7 @@ import 'package:furkeeper/ui/clinics/clinic_details_screen.dart';
 import 'package:furkeeper/ui/clinics/empty_clinics_view.dart';
 import 'package:furkeeper/ui/clinics/vet_map_screen.dart';
 import 'package:furkeeper/ui/clinics/widgets/clinic_map.dart';
+import 'package:furkeeper/ui/clinics/widgets/clinic_pin.dart';
 
 import '../../helpers/fake_location_service.dart';
 import '../../helpers/pump_app.dart';
@@ -99,7 +101,13 @@ void main() {
       expect(find.text('3 clinics'), findsOneWidget);
       expect(find.text('Sample Animal Hospital'), findsOneWidget);
       expect(find.text('Open 24/7'), findsWidgets);
-      expect(find.text('Not verified'), findsWidgets);
+      // M3: only verified clinics get a badge; no "Not verified" in the list.
+      expect(find.text('Verified ✓'), findsOneWidget);
+      expect(find.text('Not verified'), findsNothing);
+      expect(find.textContaining('open 24/7'), findsOneWidget);
+      // M2: the map key under the chips.
+      expect(find.byType(MapLegend), findsOneWidget);
+      expect(find.bySemanticsLabel(MapLegend.label), findsOneWidget);
       expect(find.byTooltip(VetMapScreen.myLocationLabel), findsOneWidget);
       // BR-45: the credit is on screen, not under the list sheet.
       expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
@@ -209,6 +217,114 @@ void main() {
         greaterThan(tester.getBottomLeft(find.byType(TextField)).dy),
       );
       expect(c.dy, lessThan(tester.getTopLeft(find.byType(MapCredit)).dy));
+    });
+
+    testWidgets('M4: the red SOS · 24/7 pill turns on Open 24/7 (BR-22)', (
+      tester,
+    ) async {
+      await _vets(
+        tester,
+        clinics: ClinicRepositoryFake(clinics: [_osm, _verified]),
+      );
+      expect(find.text('2 clinics'), findsOneWidget);
+      final Finder sos = find.bySemanticsLabel(VetMapScreen.sosLabel);
+      expect(sos, findsOneWidget);
+      expect(find.text(VetMapScreen.sosText), findsOneWidget);
+      expect(tester.getSize(sos).height, greaterThanOrEqualTo(48));
+      final Material pill = tester.widget<Material>(
+        find
+            .ancestor(
+              of: find.text(VetMapScreen.sosText),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(pill.color, AppColors.red);
+      // The "Open 24/7" chip stays.
+      expect(find.bySemanticsLabel('Open 24/7'), findsOneWidget);
+      await tester.tap(sos);
+      await tester.pumpAndSettle();
+      expect(find.text('1 clinic'), findsOneWidget);
+      expect(find.text('Sample Vet Clinic'), findsNothing);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Open 24/7')),
+        matchesSemantics(
+          label: 'Open 24/7',
+          isButton: true,
+          isSelected: true,
+          isInMutuallyExclusiveGroup: true,
+          hasTapAction: true,
+          hasSelectedState: true,
+        ),
+      );
+    });
+
+    testWidgets('M1/M2: close pins share a count circle; far ones are pins', (
+      tester,
+    ) async {
+      // _verified and _shop are ~150 m apart: one circle at zoom 14.
+      await _vets(tester);
+      expect(find.bySemanticsLabel('2 places here. Zoom in'), findsOneWidget);
+      expect(find.byType(ClusterPin), findsOneWidget);
+      expect(find.byType(ClinicPin), findsWidgets);
+      expect(find.bySemanticsLabel('Sample Vet Clinic'), findsOneWidget);
+      // No black "24/7" bubble on the map any more.
+      expect(find.text('24/7'), findsNothing);
+      // Tap the circle → zooms in until they split.
+      await tester.tap(find.byType(ClusterPin));
+      await tester.pumpAndSettle();
+      // The groups follow 150 ms after the zoom stops (debounced).
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpAndSettle();
+      expect(find.byType(ClusterPin), findsNothing);
+      expect(
+        find.bySemanticsLabel('Sample Animal Hospital, open 24/7'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Sample Pet Shop, pet shop'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('M8: a search that finds nothing offers Google Maps', (
+      tester,
+    ) async {
+      await _vets(tester);
+      expect(find.textContaining('Search Google Maps'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'Bark Clinic');
+      await tester.pumpAndSettle();
+      final Finder google = find.text(
+        EmptyClinicsView.googleLabel('Bark Clinic'),
+      );
+      await tester.ensureVisible(google);
+      expect(google, findsOneWidget);
+      expect(
+        EmptyClinicsView.googleLabel('Bark Clinic'),
+        "Search Google Maps for 'Bark Clinic'",
+      );
+    });
+
+    testWidgets('M8: no clinics at all offers Google Maps for the area', (
+      tester,
+    ) async {
+      await _vets(tester, clinics: ClinicRepositoryFake());
+      final Finder google = find.textContaining('Search Google Maps for');
+      await tester.ensureVisible(google);
+      expect(google, findsOneWidget);
+      expect(
+        find.textContaining("'veterinary clinic Poblacion"),
+        findsOneWidget,
+      );
+    });
+
+    test('M8: long queries are shortened in the label', () {
+      final String q = 'a' * 60;
+      expect(
+        EmptyClinicsView.googleLabel(q),
+        "Search Google Maps for '${'a' * 39}…'",
+      );
+      expect(EmptyClinicsView.googleLabel('🐶' * 41), contains('…'));
     });
 
     testWidgets('SOS from Home: Open 24/7 on (BR-22)', (tester) async {
