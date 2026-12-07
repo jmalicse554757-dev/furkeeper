@@ -76,11 +76,6 @@ const Set<String> _overflowAt200 = {
 
 /// The cases with a precise cause from the audit, keyed by test label.
 const Map<String, String> _knownBugs = {
-  'Welcome (text 100%)':
-      'welcome_screen.dart:198 Row "Have an account? Log in" overflows 60 px '
-      'on the right at 100 % text on 360 dp',
-  'Welcome (text 130%)':
-      'welcome_screen.dart:198 Row overflows 166 px on the right at 130 %',
   'Choose your Buddy (text 130%)':
       'choose_buddy_screen.dart:202 Column overflows 37 px on the bottom at '
       '130 % (Buddy card taller than its box)',

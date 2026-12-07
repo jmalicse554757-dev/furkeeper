@@ -195,11 +195,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             onPressed: () => _goTo(viewModel.slide + 1),
           ),
         const SizedBox(height: AppSpacing.s16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        // Wraps "Log in" to its own line on narrow phones or big text
+        // (AUDIT H2).
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
               'Have an account?',
+              textAlign: TextAlign.center,
               style: AppTextStyles.body.copyWith(color: AppColors.gray),
             ),
             TextButton(
