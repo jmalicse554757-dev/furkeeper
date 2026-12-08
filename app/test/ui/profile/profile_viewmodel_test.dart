@@ -218,4 +218,15 @@ void main() {
     expect(vm.cover!.path, 'c.jpg');
     expect(ProfilePhotoKind.values, hasLength(2));
   });
+
+  test('B7: every reloadPhotos bumps photosVersion (same file path)', () async {
+    final ProfileViewModel vm = make();
+    await pumpEventQueue();
+    final int before = vm.photosVersion;
+    await vm.reloadPhotos();
+    expect(vm.photo!.path, 'p.jpg');
+    expect(vm.photosVersion, before + 1);
+    await vm.reloadPhotos();
+    expect(vm.photosVersion, before + 2);
+  });
 }
