@@ -203,9 +203,8 @@ void main() {
     await _openClinic(tester, router, _osm);
 
     expect(find.text(ClinicDetailsScreen.notCheckedLine), findsOneWidget);
-    // One credit in the small map, one at the bottom.
-    await _scrollTo(tester, find.textContaining('OpenStreetMap').last);
-    expect(find.textContaining('OpenStreetMap'), findsWidgets);
+    // One credit, inside the small map (map cleanup M6).
+    expect(find.textContaining('OpenStreetMap'), findsOneWidget);
     expect(find.text('Call'), findsNothing);
   });
 

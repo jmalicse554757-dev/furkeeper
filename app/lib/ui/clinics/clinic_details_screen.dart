@@ -36,6 +36,7 @@ class ClinicDetailsScreen extends StatelessWidget {
   /// The one line an unverified clinic gets (M6; no extra pills or rows).
   static const String notCheckedLine =
       'Not checked by FurKeeper yet · call before you go';
+  /// BR-45: shown once, inside the small map (M6).
   static const String osmCredit = '© ${MapTiles.credit}';
 
   /// The same words the reports screens use for a write waiting to sync.
@@ -258,36 +259,6 @@ class _Details extends StatelessWidget {
                 ),
               ),
             ),
-            if (vm.showOsmCredit)
-              Center(
-                child: Semantics(
-                  link: true,
-                  label: ClinicDetailsScreen.osmCredit,
-                  excludeSemantics: true,
-                  onTap: () => _launch(context, MapTiles.copyright),
-                  child: InkWell(
-                    onTap: () => _launch(context, MapTiles.copyright),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minHeight: AppSpacing.minTouchTarget,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Center(
-                          widthFactor: 1,
-                          child: Text(
-                            ClinicDetailsScreen.osmCredit,
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.caption.copyWith(
-                              color: AppColors.gray,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
           ],
         ),
       ),

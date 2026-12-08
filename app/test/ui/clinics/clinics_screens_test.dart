@@ -288,46 +288,6 @@ void main() {
       );
     });
 
-    testWidgets('M8: a search that finds nothing offers Google Maps', (
-      tester,
-    ) async {
-      await _vets(tester);
-      expect(find.textContaining('Search Google Maps'), findsNothing);
-      await tester.enterText(find.byType(TextField), 'Bark Clinic');
-      await tester.pumpAndSettle();
-      final Finder google = find.text(
-        EmptyClinicsView.googleLabel('Bark Clinic'),
-      );
-      await tester.ensureVisible(google);
-      expect(google, findsOneWidget);
-      expect(
-        EmptyClinicsView.googleLabel('Bark Clinic'),
-        "Search Google Maps for 'Bark Clinic'",
-      );
-    });
-
-    testWidgets('M8: no clinics at all offers Google Maps for the area', (
-      tester,
-    ) async {
-      await _vets(tester, clinics: ClinicRepositoryFake());
-      final Finder google = find.textContaining('Search Google Maps for');
-      await tester.ensureVisible(google);
-      expect(google, findsOneWidget);
-      expect(
-        find.textContaining("'veterinary clinic Poblacion"),
-        findsOneWidget,
-      );
-    });
-
-    test('M8: long queries are shortened in the label', () {
-      final String q = 'a' * 60;
-      expect(
-        EmptyClinicsView.googleLabel(q),
-        "Search Google Maps for '${'a' * 39}…'",
-      );
-      expect(EmptyClinicsView.googleLabel('🐶' * 41), contains('…'));
-    });
-
     testWidgets('SOS from Home: Open 24/7 on (BR-22)', (tester) async {
       _phoneSize(tester);
       await pumpApp(
@@ -389,12 +349,27 @@ void main() {
       expect(find.text('Rabbits'), findsOneWidget);
       // M7: no "Open in OpenStreetMap" row.
       expect(find.textContaining('Open in OpenStreetMap'), findsNothing);
+      // M6: one OSM credit, inside the small map (BR-45); none at the end.
       await tester.scrollUntilVisible(
-        find.text(ClinicDetailsScreen.osmCredit),
+        find.text(ClinicDetailsScreen.reportLabel),
         200,
       );
-      // One credit in the map, one at the bottom (BR-45).
-      expect(find.text(ClinicDetailsScreen.osmCredit), findsWidgets);
+      expect(find.text(ClinicDetailsScreen.osmCredit), findsNothing);
+    });
+
+    testWidgets('M6: exactly one OSM credit, inside the small map', (
+      tester,
+    ) async {
+      await open(tester, _osm);
+      expect(find.text(ClinicDetailsScreen.osmCredit), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ClipRRect).first,
+          matching: find.byType(MapCredit),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(MapCredit).hitTestable(), findsOneWidget);
     });
 
     testWidgets('M7: a clinic with an OSM id has no OpenStreetMap row', (
@@ -420,7 +395,7 @@ void main() {
       expect(find.text('Not verified'), findsNothing);
       expect(find.text(ClinicDetailsScreen.hoursNotChecked), findsNothing);
       expect(find.text('Call before you go.'), findsNothing);
-      expect(find.text(ClinicDetailsScreen.osmCredit), findsWidgets);
+      expect(find.text(ClinicDetailsScreen.osmCredit), findsOneWidget);
       expect(find.text('PETS THEY TREAT'), findsNothing);
     });
 

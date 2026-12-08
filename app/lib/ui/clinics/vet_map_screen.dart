@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'package:furkeeper/app/router/app_routes.dart';
 import 'package:furkeeper/app/theme/app_colors.dart';
@@ -144,19 +143,6 @@ class _VetMapScreenState extends State<VetMapScreen> {
     extra: km,
   );
 
-  /// M8: Google Maps' own search; nothing is read back.
-  Future<void> _searchGoogle() async {
-    final Uri? url = _vm.googleMapsSearchUrl;
-    if (url == null) return;
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    final bool ok = await launchUrl(url, mode: LaunchMode.externalApplication);
-    if (!ok) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text("Couldn't open Google Maps.")),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -180,15 +166,15 @@ class _VetMapScreenState extends State<VetMapScreen> {
                     padding: _mapPadding,
                   ),
                 ),
-                // M5: a soft white strip so the search box and chips don't
-                // sit on pins. Decoration only: map drags pass through.
+                // M5: a solid white strip so the search box and chips don't
+                // sit on pins. Decoration only: never takes taps.
                 Positioned(
                   top: 0,
                   left: 0,
                   right: 0,
                   child: Stack(
                     children: [
-                      const Positioned.fill(child: _TopFade()),
+                      const Positioned.fill(child: _TopStrip()),
                       SafeArea(
                         bottom: false,
                         child: Padding(
@@ -270,7 +256,6 @@ class _VetMapScreenState extends State<VetMapScreen> {
                       _search.clear();
                       _vm.clearFilters();
                     },
-                    onSearchGoogle: _searchGoogle,
                   ),
                 ),
               ],
@@ -424,7 +409,6 @@ class _ListSheet extends StatelessWidget {
     required this.hits,
     required this.onOpen,
     required this.onClear,
-    required this.onSearchGoogle,
   });
 
   final ScrollController scroll;
@@ -432,7 +416,6 @@ class _ListSheet extends StatelessWidget {
   final List<ClinicHit> hits;
   final void Function(Clinic c, {double? km}) onOpen;
   final VoidCallback onClear;
-  final VoidCallback onSearchGoogle;
 
   @override
   Widget build(BuildContext context) {
@@ -507,8 +490,6 @@ class _ListSheet extends StatelessWidget {
               text: vm.emptyText,
               onClearFilters: onClear,
               onSuggest: () => context.pushNamed(AppRouteNames.sendFeedback),
-              googleQuery: vm.googleMapsQuery,
-              onSearchGoogle: onSearchGoogle,
               compact: true,
             )
           else
@@ -603,21 +584,25 @@ class _ClinicRow extends StatelessWidget {
   }
 }
 
-/// M5: white at the top, fading out under the area row. Never takes taps.
-class _TopFade extends StatelessWidget {
-  const _TopFade();
+/// M5: a solid white strip behind the search box, chips and area row, so
+/// the map doesn't show through. Never takes taps.
+class _TopStrip extends StatelessWidget {
+  const _TopStrip();
 
   @override
   Widget build(BuildContext context) {
     return const IgnorePointer(
       child: DecoratedBox(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xF2FFFFFF), Color(0xD9FFFFFF), Color(0x00FFFFFF)],
-            stops: [0, 0.7, 1],
-          ),
+          color: AppColors.white,
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x1A111827),
+              blurRadius: 10,
+              offset: Offset(0, 2),
+            ),
+          ],
         ),
       ),
     );
