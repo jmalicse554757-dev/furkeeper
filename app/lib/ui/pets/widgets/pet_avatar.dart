@@ -66,8 +66,15 @@ class PetPicture extends StatefulWidget {
 class _PetPictureState extends State<PetPicture> {
   late Future<File?> _photo = _load();
 
-  Future<File?> _load() =>
-      context.read<PetRepository>().photoFor(widget.pet.id);
+  /// Counts loads. Edit pet saves over the same file (and drops it from the
+  /// image cache), but an Image keeps its decoded picture while its
+  /// FileImage path is the same: a new key per load makes it read again.
+  int _loads = 0;
+
+  Future<File?> _load() {
+    _loads++;
+    return context.read<PetRepository>().photoFor(widget.pet.id);
+  }
 
   @override
   void didUpdateWidget(PetPicture oldWidget) {
@@ -94,6 +101,7 @@ class _PetPictureState extends State<PetPicture> {
         if (file == null) return _face;
         return Image.file(
           file,
+          key: ValueKey<int>(_loads),
           fit: BoxFit.cover,
           excludeFromSemantics: true,
           // A missing or broken file falls back to the face.
