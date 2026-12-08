@@ -97,6 +97,32 @@ void main() {
     expect(image.errorBuilder, isNotNull); // a broken file shows the face
   });
 
+  testWidgets('after Edit pet (new updatedAt) the photo is read again', (
+    tester,
+  ) async {
+    final PetRepositoryFake repo = PetRepositoryFake()..withPhoto.add('d1');
+    final Pet before = _dog.copyWith(updatedAt: DateTime(2026, 12, 8, 9));
+    await _pump(tester, PetAvatar(pet: before, size: 96), repo: repo);
+    await tester.pump();
+    final Key? first = tester.widget<Image>(find.byType(Image)).key;
+    final State firstState = tester.state(find.byType(Image));
+
+    // A rebuild with the same pet keeps the picture (no flicker).
+    await _pump(tester, PetAvatar(pet: before, size: 96), repo: repo);
+    await tester.pump();
+    expect(tester.widget<Image>(find.byType(Image)).key, first);
+    expect(identical(tester.state(find.byType(Image)), firstState), isTrue);
+
+    // Saved over the same file: same path, but a new Image reads it again.
+    final Pet after = before.copyWith(updatedAt: DateTime(2026, 12, 8, 10));
+    await _pump(tester, PetAvatar(pet: after, size: 96), repo: repo);
+    await tester.pump();
+    final Image image = tester.widget<Image>(find.byType(Image));
+    expect((image.image as FileImage).file.path, 'pets/d1.jpg');
+    expect(image.key, isNot(first));
+    expect(identical(tester.state(find.byType(Image)), firstState), isFalse);
+  });
+
   testWidgets('My pets tile: 118×132; memorial = greyscale, full opacity', (
     tester,
   ) async {
