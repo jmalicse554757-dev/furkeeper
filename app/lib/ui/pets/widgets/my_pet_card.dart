@@ -99,12 +99,15 @@ class MyPetCard extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                'View details',
-                style: AppTextStyles.bodySmall.copyWith(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.teal700,
+              // Flexible: wraps at 200% text in a narrow card (D6 audit).
+              Flexible(
+                child: Text(
+                  'View details',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.teal700,
+                  ),
                 ),
               ),
               const Icon(

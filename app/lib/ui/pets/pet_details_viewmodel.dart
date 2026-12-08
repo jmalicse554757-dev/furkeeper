@@ -32,6 +32,29 @@ class RecordTabData {
   bool get isEmpty => current.isEmpty && earlier.isEmpty;
 }
 
+/// The Care tab's filter chips (Dec 9). Flea and tick and heartworm show
+/// under All only; Buddy suggestions follow their type.
+enum CareFilter {
+  all('All', null, 'No care records yet.'),
+  vaccines('Vaccines', RecordType.vaccine, 'No vaccine records yet'),
+  deworming('Deworming', RecordType.deworming, 'No deworming records yet');
+
+  const CareFilter(this.label, this.type, this.emptyText);
+
+  final String label;
+
+  /// Null = every Care type.
+  final RecordType? type;
+  final String emptyText;
+
+  /// The empty state's button ("Add vaccine"); null under All.
+  String? get addLabel => switch (this) {
+    CareFilter.all => null,
+    CareFilter.vaccines => 'Add vaccine',
+    CareFilter.deworming => 'Add deworming',
+  };
+}
+
 /// Pet details (screen 7): one pet from the stream, by id.
 class PetDetailsViewModel extends ChangeNotifier {
   PetDetailsViewModel({
@@ -144,12 +167,24 @@ class PetDetailsViewModel extends ChangeNotifier {
     return pet?.weightKg;
   }
 
+  CareFilter _careFilter = CareFilter.all;
+
+  /// The Care tab's chip (All by default; a new screen starts at All).
+  CareFilter get careFilter => _careFilter;
+
+  void setCareFilter(CareFilter filter) {
+    if (filter == _careFilter) return;
+    _careFilter = filter;
+    notifyListeners();
+  }
+
   /// Care and Meds: the newest record of each item, by urgency; older ones
-  /// under "Earlier". Visits: all, newest first.
+  /// under "Earlier". Visits: all, newest first. Care follows [careFilter].
   RecordTabData tab(RecordTab tab) {
+    final RecordType? only = tab == RecordTab.care ? _careFilter.type : null;
     final List<PetRecord> mine = [
       for (final PetRecord r in records)
-        if (r.type.tab == tab) r,
+        if (r.type.tab == tab && (only == null || r.type == only)) r,
     ];
     if (tab == RecordTab.visits || tab == RecordTab.weight) {
       return RecordTabData(
@@ -188,9 +223,10 @@ class PetDetailsViewModel extends ChangeNotifier {
       if (r.weightKg != null) r,
   ];
 
-  /// The type the "Add record" button starts with on each tab (Care and
-  /// Info: the form's default).
+  /// The type the "Add record" button starts with on each tab (Care: the
+  /// chip's type, or the form's default under All; Info: the default).
   RecordType? fabType(RecordTab? tab) => switch (tab) {
+    RecordTab.care => _careFilter.type,
     RecordTab.meds => RecordType.medication,
     RecordTab.visits => RecordType.vetVisit,
     RecordTab.weight => RecordType.weight,

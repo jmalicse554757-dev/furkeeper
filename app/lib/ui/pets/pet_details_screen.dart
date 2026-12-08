@@ -384,6 +384,9 @@ class _Details extends StatelessWidget {
                       emptyText: PetDetailsScreen
                           .emptyTexts[PetDetailsScreen.tabs[i]]!,
                       onOpen: (record) => openRecordDetails(context, record),
+                      onAddType: pet.passedAway
+                          ? null
+                          : (type) => openRecordForm(context, pet, type: type),
                       onAddRabies: pet.passedAway
                           ? null
                           : () => openRecordForm(

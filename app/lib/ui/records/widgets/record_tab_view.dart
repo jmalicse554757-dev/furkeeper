@@ -5,6 +5,8 @@ import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/data/models/pet_record.dart';
 import 'package:furkeeper/data/models/record_type.dart';
+import 'package:furkeeper/ui/core/widgets/form_widgets.dart';
+import 'package:furkeeper/ui/core/widgets/secondary_button.dart';
 import 'package:furkeeper/ui/pets/pet_details_viewmodel.dart';
 import 'package:furkeeper/ui/records/widgets/record_row.dart';
 import 'package:furkeeper/ui/records/widgets/weight_chart.dart';
@@ -13,6 +15,27 @@ import 'package:furkeeper/utils/date_text.dart';
 import 'package:furkeeper/utils/pet_summary.dart';
 
 /// One record tab of Pet details (Care, Meds, Visits or Weight).
+/// Care tab chips: All · Vaccines · Deworming. Single choice, 48 dp tap
+/// areas, one line that scrolls sideways at big text sizes.
+class CareFilterChips extends StatelessWidget {
+  const CareFilterChips({super.key, required this.vm});
+
+  final PetDetailsViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: ChoicePills<CareFilter>(
+        options: CareFilter.values,
+        labelOf: (f) => f.label,
+        selected: vm.careFilter,
+        onSelected: vm.setCareFilter,
+      ),
+    );
+  }
+}
+
 class RecordTabView extends StatelessWidget {
   const RecordTabView({
     super.key,
@@ -21,6 +44,7 @@ class RecordTabView extends StatelessWidget {
     required this.emptyText,
     required this.onOpen,
     required this.onAddRabies,
+    this.onAddType,
   });
 
   static const String rabiesTitle = 'Anti-rabies vaccine';
@@ -33,6 +57,10 @@ class RecordTabView extends StatelessWidget {
 
   /// BR-15 row tap (null hides it, e.g. in the memorial).
   final VoidCallback? onAddRabies;
+
+  /// Care chips' empty state: Add with that type (null hides it, e.g. in
+  /// the memorial).
+  final ValueChanged<RecordType>? onAddType;
 
   @override
   Widget build(BuildContext context) {
@@ -80,8 +108,14 @@ class RecordTabView extends StatelessWidget {
     if (status.isNotEmpty) return status;
     final RecordTabData data = vm.tab(tab);
     final VoidCallback? addRabies = onAddRabies;
+    final bool care = tab == RecordTab.care;
+    final CareFilter filter = care ? vm.careFilter : CareFilter.all;
     return [
-      if (tab == RecordTab.care && vm.needsRabies && addRabies != null)
+      if (care) CareFilterChips(vm: vm),
+      if (care &&
+          filter != CareFilter.deworming &&
+          vm.needsRabies &&
+          addRabies != null)
         RecordRow(
           title: rabiesTitle,
           subtitle: rabiesSubtitle,
@@ -104,7 +138,30 @@ class RecordTabView extends StatelessWidget {
         ),
         for (final RecordRowData row in data.earlier) _row(row),
       ],
-      if (data.isEmpty) _message(emptyText),
+      if (data.isEmpty)
+        if (filter.type case final RecordType type)
+          ..._filterEmpty(filter, type)
+        else
+          _message(emptyText),
+    ];
+  }
+
+  /// "No vaccine records yet" + "Add vaccine" (that type preselected).
+  List<Widget> _filterEmpty(CareFilter filter, RecordType type) {
+    final ValueChanged<RecordType>? add = onAddType;
+    return [
+      _message(filter.emptyText),
+      if (add != null) ...[
+        const SizedBox(height: AppSpacing.s16),
+        Center(
+          child: SecondaryButton(
+            label: filter.addLabel!,
+            icon: Icons.add_rounded,
+            expand: false,
+            onPressed: () => add(type),
+          ),
+        ),
+      ],
     ];
   }
 
