@@ -44,10 +44,11 @@ class ClinicMap extends StatelessWidget {
 
   /// Centres [lat]/[lng] in the part of the map not covered by [padding]
   /// (the search box and chips on top, the list sheet below).
-  static CameraFit focus(double lat, double lng, EdgeInsets padding) =>
+  static CameraFit focus(LatLng at, double zoom, EdgeInsets padding) =>
       CameraFit.coordinates(
-        coordinates: [LatLng(lat, lng)],
+        coordinates: [at],
         padding: padding,
+        minZoom: zoom,
         maxZoom: zoom,
       );
 
@@ -71,7 +72,7 @@ class ClinicMap extends StatelessWidget {
         mapController: controller,
         options: MapOptions(
           // Applied by flutter_map once the map has its size.
-          initialCameraFit: focus(lat, lng, padding),
+          initialCameraFit: focus(LatLng(lat, lng), zoom, padding),
           minZoom: 5,
           maxZoom: pinClusterMaxZoom,
           interactionOptions: const InteractionOptions(
@@ -110,6 +111,9 @@ class ClinicMap extends StatelessWidget {
 class MapCredit extends StatelessWidget {
   const MapCredit({super.key});
 
+  /// The most the credit's text grows with the phone's text size.
+  static const double maxTextScale = 1.3;
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -127,6 +131,11 @@ class MapCredit extends StatelessWidget {
           ),
           child: Text(
             '© ${MapTiles.credit}',
+            // Wraps to the width it gets; grows with the text setting up to
+            // 130 % so it still fits between the strip and the list on a
+            // small phone at 200 % (TalkBack reads the label above).
+            textScaler: MediaQuery.textScalerOf(context)
+                .clamp(maxScaleFactor: MapCredit.maxTextScale),
             style: AppTextStyles.caption.copyWith(color: AppColors.ink),
           ),
         ),
@@ -212,18 +221,19 @@ class _PinLayerState extends State<_PinLayer> {
   }
 
   /// Zooms in until the group's clinics fit (at least one step closer).
+  /// Zooms in on a group: far enough that its pins split (at least one
+  /// step), no further than needed to keep them all in the visible band,
+  /// with the group's middle in the middle of that band.
   void _zoomTo(PinGroup g) {
     final MapController map = MapController.of(context);
     final MapCamera camera = MapCamera.of(context);
-    final MapCamera fitted = CameraFit.coordinates(
-      coordinates: g.points,
-      padding: widget.padding + const EdgeInsets.all(pinClusterRadius),
-      maxZoom: pinClusterMaxZoom,
-    ).fit(camera);
-    final double zoom = fitted.zoom < camera.zoom + 1
-        ? (camera.zoom + 1).clamp(0, pinClusterMaxZoom).toDouble()
-        : fitted.zoom;
-    map.move(fitted.center, zoom);
+    final double zoom = groupZoom(
+      g,
+      zoom: camera.zoom,
+      view: camera.nonRotatedSize,
+      padding: widget.padding,
+    );
+    map.fitCamera(ClinicMap.focus(g.centre, zoom, widget.padding));
   }
 
   @override

@@ -153,6 +153,9 @@ void main() {
     );
     router.go(AppPaths.vets);
     await tester.pumpAndSettle();
+    // The sheet starts low on a short screen: drag it up like a user.
+    await tester.drag(find.byKey(VetMapScreen.sheetKey), const Offset(0, -300));
+    await tester.pumpAndSettle();
 
     expect(find.text('Sample Animal Hospital'), findsWidgets);
     expect(find.text('Sample Vet Clinic'), findsWidgets);
