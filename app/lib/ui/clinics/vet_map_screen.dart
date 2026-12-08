@@ -51,6 +51,11 @@ class VetMapScreen extends StatefulWidget {
   static const Key stripKey = Key('vet-map-strip');
   static const Key sheetKey = Key('vet-map-sheet');
 
+  /// The list sheet's handle + header (tap: Show list / Show map).
+  static const Key sheetHeaderKey = Key('vet-map-sheet-header');
+  static const String showListLabel = 'Show list';
+  static const String showMapLabel = 'Show map';
+
   /// A clinic card in the list sheet (tests).
   static Key rowKey(String clinicId) =>
       ValueKey<String>('clinic-row:$clinicId');
@@ -142,6 +147,11 @@ class _VetMapScreenState extends State<VetMapScreen> {
   /// The sheet's starting size, worked out from the measured strip.
   double _sheetSize = _defaultSheet;
 
+  /// What the sheet starts at: [_sheetSize], or [_maxSheet] after "Show
+  /// list". A new value makes a new sheet ([_sheetGen] in its key).
+  double _sheetTarget = _defaultSheet;
+  int _sheetGen = 0;
+
   /// The sheet's size now (the owner drags it); the credit and the
   /// my-location button ride on top of it.
   final ValueNotifier<double> _liveSheet = ValueNotifier(_defaultSheet);
@@ -190,12 +200,30 @@ class _VetMapScreenState extends State<VetMapScreen> {
     final double size = (free / _bodyHeight).clamp(_minSheet, _defaultSheet);
     if ((size - _sheetSize).abs() > 0.001) {
       // A new starting size makes a new sheet (keyed by its size).
-      setState(() => _sheetSize = size);
-      _liveSheet.value = size;
+      final bool expanded = _sheetTarget == _maxSheet;
+      setState(() {
+        _sheetSize = size;
+        if (!expanded) {
+          _sheetTarget = size;
+          _sheetGen++;
+        }
+      });
+      if (!expanded) _liveSheet.value = size;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _centre();
     });
+  }
+
+  /// Tap on the sheet header (or TalkBack's "Show list"): the list opens
+  /// tall, no drag needed; again ("Show map") back to the start size.
+  void _toggleSheet() {
+    final bool open = _liveSheet.value < _maxSheet - 0.05;
+    setState(() {
+      _sheetTarget = open ? _maxSheet : _sheetSize;
+      _sheetGen++;
+    });
+    _liveSheet.value = _sheetTarget;
   }
 
   void _centre() {
@@ -367,12 +395,14 @@ class _VetMapScreenState extends State<VetMapScreen> {
                     return false;
                   },
                   child: DraggableScrollableSheet(
-                    key: ValueKey<double>(_sheetSize),
-                    initialChildSize: _sheetSize,
+                    key: ValueKey<int>(_sheetGen),
+                    initialChildSize: _sheetTarget,
                     minChildSize: _minSheet,
                     maxChildSize: _maxSheet,
                     builder: (context, scroll) => _ListSheet(
                       scroll: scroll,
+                      expanded: _sheetTarget == _maxSheet,
+                      onToggle: _toggleSheet,
                       vm: _vm,
                       hits: hits,
                       onOpen: _open,
@@ -530,6 +560,8 @@ class _AreaPill extends StatelessWidget {
 class _ListSheet extends StatelessWidget {
   const _ListSheet({
     required this.scroll,
+    required this.expanded,
+    required this.onToggle,
     required this.vm,
     required this.hits,
     required this.onOpen,
@@ -538,6 +570,9 @@ class _ListSheet extends StatelessWidget {
 
   final ScrollController scroll;
 
+  /// Opened tall with "Show list".
+  final bool expanded;
+  final VoidCallback onToggle;
   final VetMapViewModel vm;
   final List<ClinicHit> hits;
   final void Function(Clinic c, {double? km}) onOpen;
@@ -564,40 +599,63 @@ class _ListSheet extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: AppColors.dotGray,
-                    borderRadius: BorderRadius.circular(3),
+              // Tap the handle or the header to open the list (TalkBack:
+              // "Show list"), so nobody needs a drag gesture.
+              Semantics(
+                button: true,
+                label: expanded
+                    ? VetMapScreen.showMapLabel
+                    : VetMapScreen.showListLabel,
+                onTap: onToggle,
+                child: GestureDetector(
+                  key: VetMapScreen.sheetHeaderKey,
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onToggle,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 44,
+                          height: 5,
+                          decoration: BoxDecoration(
+                            color: AppColors.dotGray,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.s8),
+                      // Title, then the count: side by side when they fit,
+                      // the count under the title at big text (Dec 9).
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: AppSpacing.s8,
+                        runSpacing: 4,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              vm.listTitle,
+                              style: AppTextStyles.headline.copyWith(
+                                fontSize: 24,
+                              ),
+                            ),
+                          ),
+                          if (!vm.loading && error == null)
+                            Text(
+                              vm.countText,
+                              style: AppTextStyles.body.copyWith(
+                                color: AppColors.gray,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(height: AppSpacing.s16),
-              // Title, then the count: side by side when they fit,
-              // the count under the title at big text (Dec 9).
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: AppSpacing.s8,
-                runSpacing: 4,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      vm.listTitle,
-                      style: AppTextStyles.headline.copyWith(fontSize: 24),
-                    ),
-                  ),
-                  if (!vm.loading && error == null)
-                    Text(
-                      vm.countText,
-                      style: AppTextStyles.body.copyWith(color: AppColors.gray),
-                    ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.s8),
+              const SizedBox(height: 4),
               if (!vm.loading && error == null && hits.isNotEmpty)
                 _ClinicRow(
                   hit: hits.first,
@@ -675,24 +733,10 @@ class _ClinicRow extends StatelessWidget {
       if (c.open247) 'open 24/7',
       if (speciesLine(c).isNotEmpty) speciesLine(c),
     ].join(' · ');
-    // Big text: the badge goes under the words, so the name keeps the
-    // card's width (Dec 9).
-    final bool big = MediaQuery.textScalerOf(context).scale(10) > 13;
-    final Widget text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          c.name,
-          style: AppTextStyles.title.copyWith(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        Text(line, style: AppTextStyles.body.copyWith(color: AppColors.gray)),
-      ],
-    );
+    // Compact (Dec 9): name, the Verified badge under it, then the
+    // distance line in at most 2 lines.
     final Widget badge = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: AppColors.veryLightTeal,
         border: Border.all(color: AppColors.teal700),
@@ -716,24 +760,30 @@ class _ClinicRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: const BoxDecoration(
             border: Border(bottom: BorderSide(color: AppColors.divider)),
           ),
-          child: big
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    text,
-                    if (c.verified) ...[const SizedBox(height: 8), badge],
-                  ],
-                )
-              : Row(
-                  children: [
-                    Expanded(child: text),
-                    if (c.verified) ...[const SizedBox(width: 8), badge],
-                  ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                c.name,
+                style: AppTextStyles.title.copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
                 ),
+              ),
+              if (c.verified) ...[const SizedBox(height: 4), badge],
+              const SizedBox(height: 4),
+              Text(
+                line,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.body.copyWith(color: AppColors.gray),
+              ),
+            ],
+          ),
         ),
       ),
     );
