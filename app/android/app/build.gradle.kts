@@ -62,7 +62,9 @@ android {
         create("dev") {
             dimension = "env"
             applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "FurKeeper Dev")
+            // B3 (Dec 8): the short name under the icon. The ".dev" app ID still
+            // keeps it apart from a future prod install.
+            resValue("string", "app_name", "FurKeeper")
         }
     }
 
