@@ -4,18 +4,20 @@ import 'package:flutter/foundation.dart';
 
 import 'package:furkeeper/data/models/clinic.dart';
 import 'package:furkeeper/data/repositories/clinic/clinic_repository.dart';
+import 'package:furkeeper/data/services/file_share_service.dart';
 import 'package:furkeeper/utils/command.dart';
 import 'package:furkeeper/utils/result.dart';
 
 /// What Report wrong info sends.
 typedef ReportInput = ({FlagReason reason, String? note});
 
-/// Clinic details (screen 10): one clinic, its badges (BR-21) and Report
-/// wrong info (BR-24).
+/// Clinic details (screen 10): one clinic, its badges (BR-21), Share and
+/// Report wrong info (BR-24).
 class ClinicDetailsViewModel extends ChangeNotifier {
   ClinicDetailsViewModel({
     required this.clinicId,
     required this._clinics,
+    required this._share,
     this.distanceKm,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now {
@@ -25,6 +27,7 @@ class ClinicDetailsViewModel extends ChangeNotifier {
 
   final String clinicId;
   final ClinicRepository _clinics;
+  final FileShareService _share;
   final DateTime Function() _now;
 
   /// From the map list (null when opened another way).
@@ -64,15 +67,43 @@ class ClinicDetailsViewModel extends ChangeNotifier {
   /// BR-21: "may be outdated" for verified info older than 6 months.
   bool get mayBeOutdated => _clinic?.mayBeOutdated(_now()) ?? false;
 
-  /// BR-45: every clinic shows "© OpenStreetMap contributors", verified
-  /// ones too (their place and many details start from OSM).
-  bool get showOsmCredit => _clinic != null;
-
-  /// "Not verified" for anything FurKeeper hasn't confirmed (BR-21).
+  /// "Not checked by FurKeeper yet" for anything FurKeeper hasn't
+  /// confirmed (BR-21).
   bool get notVerified => !(_clinic?.verified ?? true);
 
-  /// "Open in OpenStreetMap" (only with a valid OSM id).
-  Uri? get osmUrl => _clinic?.osmUrl;
+  /// A Google Maps link to the clinic's spot (opens the map; no API key).
+  Uri? get mapUrl {
+    final Clinic? c = _clinic;
+    if (c == null) return null;
+    return Uri.https('www.google.com', '/maps/search/', {
+      'api': '1',
+      'query': '${c.lat},${c.lng}',
+    });
+  }
+
+  /// What Share sends: name, address, phone (when known) and the map link.
+  String? get shareText {
+    final Clinic? c = _clinic;
+    if (c == null) return null;
+    return [
+      c.name,
+      if (c.address != null) c.address!,
+      if (c.phone != null) c.phone!,
+      mapUrl.toString(),
+    ].join('\n');
+  }
+
+  /// Opens the share sheet; false when it couldn't open.
+  Future<bool> share() async {
+    final String? text = shareText;
+    if (text == null) return false;
+    try {
+      await _share.shareMessage(text: text, subject: _clinic!.name);
+      return true;
+    } on Object {
+      return false;
+    }
+  }
 
   /// The Google Maps directions link (free, no API key; never scraping).
   Uri? get directionsUrl {

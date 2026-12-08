@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:furkeeper/app/router/app_routes.dart';
+import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/data/models/clinic.dart';
 import 'package:furkeeper/data/repositories/clinic/clinic_repository_fake.dart';
 import 'package:furkeeper/data/services/location_service.dart';
@@ -11,7 +12,9 @@ import 'package:furkeeper/ui/clinics/clinic_details_screen.dart';
 import 'package:furkeeper/ui/clinics/empty_clinics_view.dart';
 import 'package:furkeeper/ui/clinics/vet_map_screen.dart';
 import 'package:furkeeper/ui/clinics/widgets/clinic_map.dart';
+import 'package:furkeeper/ui/clinics/widgets/clinic_pin.dart';
 
+import '../../helpers/fake_export_service.dart';
 import '../../helpers/fake_location_service.dart';
 import '../../helpers/pump_app.dart';
 
@@ -99,7 +102,13 @@ void main() {
       expect(find.text('3 clinics'), findsOneWidget);
       expect(find.text('Sample Animal Hospital'), findsOneWidget);
       expect(find.text('Open 24/7'), findsWidgets);
-      expect(find.text('Not verified'), findsWidgets);
+      // M3: only verified clinics get a badge; no "Not verified" in the list.
+      expect(find.text('Verified ✓'), findsOneWidget);
+      expect(find.text('Not verified'), findsNothing);
+      expect(find.textContaining('open 24/7'), findsOneWidget);
+      // M2: the map key under the chips.
+      expect(find.byType(MapLegend), findsOneWidget);
+      expect(find.bySemanticsLabel(MapLegend.label), findsOneWidget);
       expect(find.byTooltip(VetMapScreen.myLocationLabel), findsOneWidget);
       // BR-45: the credit is on screen, not under the list sheet.
       expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
@@ -211,6 +220,74 @@ void main() {
       expect(c.dy, lessThan(tester.getTopLeft(find.byType(MapCredit)).dy));
     });
 
+    testWidgets('M4: the red SOS · 24/7 pill turns on Open 24/7 (BR-22)', (
+      tester,
+    ) async {
+      await _vets(
+        tester,
+        clinics: ClinicRepositoryFake(clinics: [_osm, _verified]),
+      );
+      expect(find.text('2 clinics'), findsOneWidget);
+      final Finder sos = find.bySemanticsLabel(VetMapScreen.sosLabel);
+      expect(sos, findsOneWidget);
+      expect(find.text(VetMapScreen.sosText), findsOneWidget);
+      expect(tester.getSize(sos).height, greaterThanOrEqualTo(48));
+      final Material pill = tester.widget<Material>(
+        find
+            .ancestor(
+              of: find.text(VetMapScreen.sosText),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(pill.color, AppColors.red);
+      // The "Open 24/7" chip stays.
+      expect(find.bySemanticsLabel('Open 24/7'), findsOneWidget);
+      await tester.tap(sos);
+      await tester.pumpAndSettle();
+      expect(find.text('1 clinic'), findsOneWidget);
+      expect(find.text('Sample Vet Clinic'), findsNothing);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Open 24/7')),
+        matchesSemantics(
+          label: 'Open 24/7',
+          isButton: true,
+          isSelected: true,
+          isInMutuallyExclusiveGroup: true,
+          hasTapAction: true,
+          hasSelectedState: true,
+        ),
+      );
+    });
+
+    testWidgets('M1/M2: close pins share a count circle; far ones are pins', (
+      tester,
+    ) async {
+      // _verified and _shop are ~150 m apart: one circle at zoom 14.
+      await _vets(tester);
+      expect(find.bySemanticsLabel('2 places here. Zoom in'), findsOneWidget);
+      expect(find.byType(ClusterPin), findsOneWidget);
+      expect(find.byType(ClinicPin), findsWidgets);
+      expect(find.bySemanticsLabel('Sample Vet Clinic'), findsOneWidget);
+      // No black "24/7" bubble on the map any more.
+      expect(find.text('24/7'), findsNothing);
+      // Tap the circle → zooms in until they split.
+      await tester.tap(find.byType(ClusterPin));
+      await tester.pumpAndSettle();
+      // The groups follow 150 ms after the zoom stops (debounced).
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpAndSettle();
+      expect(find.byType(ClusterPin), findsNothing);
+      expect(
+        find.bySemanticsLabel('Sample Animal Hospital, open 24/7'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Sample Pet Shop, pet shop'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('SOS from Home: Open 24/7 on (BR-22)', (tester) async {
       _phoneSize(tester);
       await pumpApp(
@@ -239,77 +316,126 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('verified 24/7: badges, actions, details, pets', (
+    testWidgets('verified 24/7: mini map, badges, actions, details, pets', (
       tester,
     ) async {
       await open(tester, _verified);
+      // M6: a small map with the clinic pin and the OSM credit inside.
+      expect(
+        find.bySemanticsLabel(
+          'Small map showing where Sample Animal Hospital is',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(ClinicPin), findsOneWidget);
+      expect(find.byType(MapCredit), findsOneWidget);
+      expect(find.byIcon(Icons.local_hospital_rounded), findsNothing);
       expect(find.text('Open 24/7'), findsOneWidget);
       expect(find.text(ClinicDetailsScreen.verifiedLabel), findsOneWidget);
       expect(find.text(ClinicDetailsScreen.mayBeOutdated), findsNothing);
+      expect(find.text(ClinicDetailsScreen.notCheckedLine), findsNothing);
       expect(find.text('Sample Animal Hospital'), findsOneWidget);
-      for (final String a in ['Call', 'Directions', 'Copy no.']) {
-        expect(find.bySemanticsLabel(a), findsOneWidget);
-      }
+      // Directions · Call · Share, in that order; no Copy no.
+      final List<double> xs = [
+        for (final String a in ['Directions', 'Call', 'Share'])
+          tester.getCenter(find.bySemanticsLabel(a)).dx,
+      ];
+      expect(xs, orderedEquals([...xs]..sort()));
+      expect(find.bySemanticsLabel('Copy no.'), findsNothing);
       expect(find.text('Street, Davao City'), findsOneWidget);
       expect(find.text('Near the mall'), findsOneWidget);
       expect(find.text('Open 24 hours'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Rabbits'), 200);
       expect(find.text('Rabbits'), findsOneWidget);
-      expect(find.text(ClinicDetailsScreen.notVerifiedLabel), findsNothing);
-      // No OSM id → no OSM link; the credit still shows (BR-45).
-      expect(find.text(ClinicDetailsScreen.openInOsm), findsNothing);
+      // M7: no "Open in OpenStreetMap" row.
+      expect(find.textContaining('Open in OpenStreetMap'), findsNothing);
+      // M6: one OSM credit, inside the small map (BR-45); none at the end.
       await tester.scrollUntilVisible(
-        find.text(ClinicDetailsScreen.osmCredit),
+        find.text(ClinicDetailsScreen.reportLabel),
         200,
       );
-      expect(find.text(ClinicDetailsScreen.osmCredit), findsOneWidget);
+      expect(find.text(ClinicDetailsScreen.osmCredit), findsNothing);
     });
 
-    testWidgets('verified clinic from OSM: link to its OSM page + credit', (
+    testWidgets('M6: exactly one OSM credit, inside the small map', (
       tester,
     ) async {
-      await open(tester, _verified.copyWith(osmId: 'w45'));
-      await tester.scrollUntilVisible(
-        find.text(ClinicDetailsScreen.openInOsm),
-        200,
-      );
-      expect(find.bySemanticsLabel(ClinicDetailsScreen.openInOsm), findsOne);
-      expect(find.text(ClinicDetailsScreen.notVerifiedLabel), findsNothing);
-      await tester.scrollUntilVisible(
-        find.text(ClinicDetailsScreen.osmCredit),
-        200,
-      );
+      await open(tester, _osm);
       expect(find.text(ClinicDetailsScreen.osmCredit), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ClipRRect).first,
+          matching: find.byType(MapCredit),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(MapCredit).hitTestable(), findsOneWidget);
     });
 
-    testWidgets('OSM clinic: no phone actions, hours not checked, credit', (
+    testWidgets('M7: a clinic with an OSM id has no OpenStreetMap row', (
+      tester,
+    ) async {
+      await open(tester, _osm.copyWith(osmId: 'n123'));
+      await tester.scrollUntilVisible(
+        find.text(ClinicDetailsScreen.reportLabel),
+        200,
+      );
+      expect(find.textContaining('Open in OpenStreetMap'), findsNothing);
+    });
+
+    testWidgets('OSM clinic: one "not checked" line, no phone actions', (
       tester,
     ) async {
       await open(tester, _osm);
       expect(find.bySemanticsLabel('Call'), findsNothing);
-      expect(find.bySemanticsLabel('Copy no.'), findsNothing);
       expect(find.bySemanticsLabel('Directions'), findsOneWidget);
-      expect(find.text(ClinicDetailsScreen.hoursNotChecked), findsWidgets);
-      expect(find.text(ClinicDetailsScreen.notVerifiedLabel), findsOneWidget);
-      // No osmId on this one → no link.
-      expect(find.text(ClinicDetailsScreen.openInOsm), findsNothing);
-      expect(find.text('Data © OpenStreetMap contributors'), findsOneWidget);
+      expect(find.bySemanticsLabel('Share'), findsOneWidget);
+      // M6: one line; no Not verified / Hours not checked pills or rows.
+      expect(find.text(ClinicDetailsScreen.notCheckedLine), findsOneWidget);
+      expect(find.text('Not verified'), findsNothing);
+      expect(find.text(ClinicDetailsScreen.hoursNotChecked), findsNothing);
+      expect(find.text('Call before you go.'), findsNothing);
+      expect(find.text(ClinicDetailsScreen.osmCredit), findsOneWidget);
       expect(find.text('PETS THEY TREAT'), findsNothing);
     });
 
-    testWidgets('OSM clinic with an OSM id: Open in OpenStreetMap link', (
+    testWidgets('verified with no hours: the Hours not checked row stays', (
       tester,
     ) async {
-      await open(tester, _osm.copyWith(osmId: 'n123'));
-      expect(find.text(ClinicDetailsScreen.notVerifiedLabel), findsOneWidget);
-      expect(find.bySemanticsLabel(ClinicDetailsScreen.openInOsm), findsOne);
-      // Link rows keep the 48 dp touch target (X6).
-      expect(
-        tester
-            .getSize(find.bySemanticsLabel(ClinicDetailsScreen.openInOsm))
-            .height,
-        greaterThanOrEqualTo(48),
+      await open(tester, _verified.copyWith(open247: false, hours: null));
+      expect(find.text(ClinicDetailsScreen.hoursNotChecked), findsOneWidget);
+      expect(find.text(ClinicDetailsScreen.notCheckedLine), findsNothing);
+    });
+
+    testWidgets('Share sends the name, address, phone and map link', (
+      tester,
+    ) async {
+      _phoneSize(tester);
+      final FakeFileShareService share = FakeFileShareService();
+      final GoRouter router = await pumpApp(
+        tester,
+        clinicRepository: ClinicRepositoryFake(clinics: [_verified]),
+        fileShareService: share,
       );
+      router.pushNamed(
+        AppRouteNames.clinicDetails,
+        pathParameters: {AppRouteParams.clinicId: _verified.id},
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Share'));
+      await tester.pumpAndSettle();
+      expect(share.messages.single.subject, 'Sample Animal Hospital');
+      expect(
+        share.messages.single.text,
+        'Sample Animal Hospital\n'
+        'Street, Davao City\n'
+        '(082) 000 0000\n'
+        'https://www.google.com/maps/search/?api=1&query=7.075%2C125.613',
+      );
+      share.failNext = true;
+      await tester.tap(find.bySemanticsLabel('Share'));
+      await tester.pumpAndSettle();
+      expect(find.text("Couldn't open sharing on this phone."), findsOneWidget);
     });
 
     testWidgets('verified but not checked for 6+ months: May be outdated', (

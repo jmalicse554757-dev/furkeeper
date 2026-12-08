@@ -385,6 +385,7 @@ GoRouter createAppRouter({
           create: (context) => ClinicDetailsViewModel(
             clinicId: state.pathParameters[AppRouteParams.clinicId]!,
             clinics: context.read<ClinicRepository>(),
+            share: context.read<FileShareService>(),
             // The distance from the map list (in `extra`, never the URL).
             distanceKm: state.extra is double ? state.extra! as double : null,
           ),

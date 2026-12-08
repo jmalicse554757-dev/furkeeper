@@ -157,7 +157,9 @@ void main() {
     expect(find.text('Sample Animal Hospital'), findsWidgets);
     expect(find.text('Sample Vet Clinic'), findsWidgets);
     expect(find.textContaining('Open 24'), findsWidgets);
-    expect(find.text('Not verified'), findsWidgets);
+    // Only verified clinics get a badge (map cleanup M3).
+    expect(find.text('Verified ✓'), findsOneWidget);
+    expect(find.text('Not verified'), findsNothing);
   });
 
   testWidgets('M6-B4 the Open 24/7 filter keeps only 24/7 clinics', (
@@ -188,20 +190,21 @@ void main() {
     expect(find.text('Open 24/7'), findsWidgets);
     expect(find.text('Call'), findsOneWidget);
     expect(find.text('Directions'), findsOneWidget);
-    expect(find.text('Copy no.'), findsOneWidget);
+    expect(find.text('Share'), findsOneWidget);
+    expect(find.text('Copy no.'), findsNothing);
     await _scrollTo(tester, find.text('PETS THEY TREAT'));
     expect(find.text('PETS THEY TREAT'), findsOneWidget);
   });
 
-  testWidgets('M6-C2 an OSM clinic says Hours not checked and shows credit', (
+  testWidgets('M6-C2 an OSM clinic says not checked yet and shows credit', (
     tester,
   ) async {
     final GoRouter router = await _vets(tester, clinics: [_osm]);
     await _openClinic(tester, router, _osm);
 
-    expect(find.text(ClinicDetailsScreen.hoursNotChecked), findsWidgets);
-    await _scrollTo(tester, find.textContaining('OpenStreetMap'));
-    expect(find.textContaining('OpenStreetMap'), findsWidgets);
+    expect(find.text(ClinicDetailsScreen.notCheckedLine), findsOneWidget);
+    // One credit, inside the small map (map cleanup M6).
+    expect(find.textContaining('OpenStreetMap'), findsOneWidget);
     expect(find.text('Call'), findsNothing);
   });
 

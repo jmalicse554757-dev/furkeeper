@@ -24,6 +24,9 @@ abstract interface class FileShareService {
     String? subject,
   });
 
+  /// Shares a short text (no file), e.g. a clinic's name and map link.
+  Future<void> shareMessage({required String text, String? subject});
+
   /// Deletes what earlier shares left in the app's cache.
   Future<void> clearLeftovers();
 }
@@ -65,6 +68,10 @@ class SharePlusFileShareService implements FileShareService {
     mimeType: mimeType,
     subject: subject,
   );
+
+  @override
+  Future<void> shareMessage({required String text, String? subject}) =>
+      _send(ShareParams(text: text, subject: subject));
 
   Future<void> _shareFile({
     required String fileName,

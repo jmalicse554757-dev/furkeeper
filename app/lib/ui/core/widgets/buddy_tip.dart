@@ -24,7 +24,7 @@ abstract final class BuddyTips {
     home:
         "Hi! I'm {buddy}. Tap a pet to see its records. I'll remind you before "
         'anything is due.',
-    vetMap: 'In an emergency, tap SOS on Home: 24/7 vets show first.',
+    vetMap: 'In an emergency, tap SOS · 24/7: 24/7 vets show first.',
     addRecord:
         "Not sure of the next date? I suggest one, but your vet's date always "
         'wins.',

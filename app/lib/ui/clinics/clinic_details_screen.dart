@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -14,12 +15,14 @@ import 'package:furkeeper/data/repositories/clinic/clinic_repository.dart';
 import 'package:furkeeper/ui/clinics/clinic_details_viewmodel.dart';
 import 'package:furkeeper/ui/clinics/vet_map_screen.dart';
 import 'package:furkeeper/ui/clinics/widgets/clinic_map.dart';
+import 'package:furkeeper/ui/clinics/widgets/clinic_pin.dart';
 import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
 import 'package:furkeeper/utils/result.dart';
 import 'package:furkeeper/utils/text_limits.dart';
 
-/// Clinic details (screen 10, prototype v2 page 12). Missing fields are
-/// hidden (no blanks, no "N/A"). Share and photos come later.
+/// Clinic details (screen 10, prototype v2 page 12): a small map, badges,
+/// Directions · Call · Share, details. Missing fields are hidden (no
+/// blanks, no "N/A"). Photos come later.
 class ClinicDetailsScreen extends StatelessWidget {
   const ClinicDetailsScreen({super.key});
 
@@ -29,9 +32,12 @@ class ClinicDetailsScreen extends StatelessWidget {
   static const String mayBeOutdated = 'May be outdated';
   static const String verifiedLabel = 'Verified by FurKeeper';
   static const String reportThanks = 'Thanks! We will check this clinic.';
-  static const String notVerifiedLabel = 'Not verified';
-  static const String openInOsm = 'Open in OpenStreetMap';
-  static const String osmCredit = 'Data © ${MapTiles.credit}';
+
+  /// The one line an unverified clinic gets (M6; no extra pills or rows).
+  static const String notCheckedLine =
+      'Not checked by FurKeeper yet · call before you go';
+  /// BR-45: shown once, inside the small map (M6).
+  static const String osmCredit = '© ${MapTiles.credit}';
 
   /// The same words the reports screens use for a write waiting to sync.
   static const String savedOnPhone =
@@ -100,13 +106,12 @@ class _Details extends StatelessWidget {
     }
   }
 
-  Future<void> _copy(BuildContext context) async {
-    final String? phone = clinic.phone;
-    if (phone == null) return;
-    await Clipboard.setData(ClipboardData(text: phone));
-    if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Number copied.')));
+  Future<void> _shareClinic(BuildContext context) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    if (!await vm.share()) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text("Couldn't open sharing on this phone.")),
+      );
     }
   }
 
@@ -130,7 +135,7 @@ class _Details extends StatelessWidget {
           children: [
             Row(children: [RoundBackButton(onPressed: onBack)]),
             const SizedBox(height: AppSpacing.s16),
-            const _Banner(),
+            _MiniMap(clinic: clinic),
             const SizedBox(height: AppSpacing.s16),
             Wrap(
               spacing: 8,
@@ -148,17 +153,6 @@ class _Details extends StatelessWidget {
                     icon: Icons.verified_user_outlined,
                     color: AppColors.teal700,
                   ),
-                if (vm.notVerified) ...[
-                  const _Badge(
-                    ClinicDetailsScreen.notVerifiedLabel,
-                    icon: Icons.info_outline_rounded,
-                    color: AppColors.gray,
-                  ),
-                  const _Badge(
-                    ClinicDetailsScreen.hoursNotChecked,
-                    color: AppColors.gray,
-                  ),
-                ],
                 if (vm.mayBeOutdated)
                   const _Badge(
                     ClinicDetailsScreen.mayBeOutdated,
@@ -179,28 +173,39 @@ class _Details extends StatelessWidget {
               kindLine,
               style: AppTextStyles.body.copyWith(color: AppColors.gray),
             ),
+            if (vm.notVerified) ...[
+              const SizedBox(height: AppSpacing.s8),
+              const _NotCheckedLine(),
+            ],
             const SizedBox(height: AppSpacing.s24),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (vm.callUrl != null)
-                  _Action(
-                    icon: Icons.call_outlined,
-                    label: 'Call',
-                    filled: true,
-                    onTap: () => _launch(context, vm.callUrl),
+                Expanded(
+                  child: _Action(
+                    icon: Icons.near_me_outlined,
+                    label: 'Directions',
+                    filled: vm.callUrl == null,
+                    onTap: () => _launch(context, vm.directionsUrl),
                   ),
-                _Action(
-                  icon: Icons.near_me_outlined,
-                  label: 'Directions',
-                  onTap: () => _launch(context, vm.directionsUrl),
                 ),
-                if (clinic.phone != null)
-                  _Action(
-                    icon: Icons.copy_rounded,
-                    label: 'Copy no.',
-                    onTap: () => _copy(context),
+                if (vm.callUrl != null)
+                  Expanded(
+                    child: _Action(
+                      icon: Icons.call_outlined,
+                      label: 'Call',
+                      filled: true,
+                      onTap: () => _launch(context, vm.callUrl),
+                    ),
                   ),
+                Expanded(
+                  child: _Action(
+                    icon: Icons.share_outlined,
+                    label: 'Share',
+                    onTap: () => _shareClinic(context),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.s32),
@@ -217,17 +222,12 @@ class _Details extends StatelessWidget {
               const _Row(icon: Icons.schedule_rounded, text: 'Open 24 hours')
             else if (clinic.verified && clinic.hours != null)
               _Row(icon: Icons.schedule_rounded, text: clinic.hours!)
-            else
+            // Unverified: the line under the name already says it.
+            else if (clinic.verified)
               const _Row(
                 icon: Icons.schedule_rounded,
                 text: ClinicDetailsScreen.hoursNotChecked,
                 sub: 'Call before you go.',
-              ),
-            if (vm.osmUrl != null)
-              _LinkRow(
-                icon: Icons.map_outlined,
-                text: ClinicDetailsScreen.openInOsm,
-                onTap: () => _launch(context, vm.osmUrl),
               ),
             if (clinic.species.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.s24),
@@ -259,36 +259,6 @@ class _Details extends StatelessWidget {
                 ),
               ),
             ),
-            if (vm.showOsmCredit)
-              Center(
-                child: Semantics(
-                  link: true,
-                  label: ClinicDetailsScreen.osmCredit,
-                  excludeSemantics: true,
-                  onTap: () => _launch(context, MapTiles.copyright),
-                  child: InkWell(
-                    onTap: () => _launch(context, MapTiles.copyright),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minHeight: AppSpacing.minTouchTarget,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Center(
-                          widthFactor: 1,
-                          child: Text(
-                            ClinicDetailsScreen.osmCredit,
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.caption.copyWith(
-                              color: AppColors.gray,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
           ],
         ),
       ),
@@ -416,25 +386,97 @@ class _ReportSheetState extends State<_ReportSheet> {
   }
 }
 
-class _Banner extends StatelessWidget {
-  const _Banner();
+/// A small map of the clinic's spot (M6): OSM tiles, its pin, the OSM
+/// credit inside. Doesn't move; Directions opens the real map.
+class _MiniMap extends StatelessWidget {
+  const _MiniMap({required this.clinic});
+
+  final Clinic clinic;
 
   @override
   Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: Container(
-        height: 120,
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFFCCFBF1), Color(0xFFE0F2FE)],
+    final LatLng at = LatLng(clinic.lat, clinic.lng);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: SizedBox(
+        height: 160,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Semantics(
+                label: 'Small map showing where ${clinic.name} is',
+                image: true,
+                excludeSemantics: true,
+                child: IgnorePointer(
+                  child: FlutterMap(
+                    options: MapOptions(
+                      initialCenter: at,
+                      initialZoom: 16,
+                      interactionOptions: const InteractionOptions(
+                        flags: InteractiveFlag.none,
+                      ),
+                    ),
+                    children: [
+                      if (MapTiles.enabled)
+                        TileLayer(
+                          urlTemplate: MapTiles.url,
+                          userAgentPackageName: MapTiles.userAgentPackage,
+                          maxNativeZoom: 19,
+                        )
+                      else
+                        const ColoredBox(color: Color(0xFFF3F4F6)),
+                      MarkerLayer(
+                        markers: [
+                          Marker(
+                            point: at,
+                            width: 40,
+                            height: 40,
+                            child: ClinicPin(kind: clinic.kind, size: 36),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const Positioned(right: 8, bottom: 8, child: MapCredit()),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Not checked by FurKeeper yet · call before you go" (unverified only).
+class _NotCheckedLine extends StatelessWidget {
+  const _NotCheckedLine();
+
+  @override
+  Widget build(BuildContext context) {
+    return MergeSemantics(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 2),
+            child: Icon(
+              Icons.info_outline_rounded,
+              size: 18,
+              color: AppColors.gray,
+            ),
           ),
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: const Icon(
-          Icons.local_hospital_rounded,
-          size: 56,
-          color: AppColors.coral,
-        ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              ClinicDetailsScreen.notCheckedLine,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.gray,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -554,58 +596,6 @@ class _Section extends StatelessWidget {
           color: AppColors.gray,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.8,
-        ),
-      ),
-    );
-  }
-}
-
-/// A details row that opens a link (48 dp tall at least).
-class _LinkRow extends StatelessWidget {
-  const _LinkRow({required this.icon, required this.text, required this.onTap});
-
-  final IconData icon;
-  final String text;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      link: true,
-      label: text,
-      onTap: onTap,
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(
-            minHeight: AppSpacing.minTouchTarget,
-          ),
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: AppColors.divider)),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, color: AppColors.teal),
-              const SizedBox(width: AppSpacing.s16),
-              Expanded(
-                child: Text(
-                  text,
-                  style: AppTextStyles.body.copyWith(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.teal700,
-                  ),
-                ),
-              ),
-              const Icon(
-                Icons.open_in_new_rounded,
-                size: 18,
-                color: AppColors.gray,
-              ),
-            ],
-          ),
         ),
       ),
     );
