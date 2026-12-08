@@ -129,9 +129,10 @@ void main() {
     testWidgets('page 8: Care rows with colored lines, % and FAB', (
       tester,
     ) async {
-      // The prototype's phone size (390 × 844 pt).
+      // The prototype's phone width (390 pt); taller since the Care chips
+      // (Dec 9) push the last row down.
       tester.view
-        ..physicalSize = const Size(1170, 2532)
+        ..physicalSize = const Size(1170, 3000)
         ..devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       await open(
