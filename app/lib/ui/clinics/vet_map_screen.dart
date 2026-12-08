@@ -50,6 +50,10 @@ class VetMapScreen extends StatefulWidget {
   /// Test handles for the layout checks (strip, list sheet).
   static const Key stripKey = Key('vet-map-strip');
   static const Key sheetKey = Key('vet-map-sheet');
+
+  /// A clinic card in the list sheet (tests).
+  static Key rowKey(String clinicId) =>
+      ValueKey<String>('clinic-row:$clinicId');
   static const String sosLabel = 'Emergency: show 24/7 clinics';
 
   @override
@@ -124,6 +128,10 @@ class _VetMapScreenState extends State<VetMapScreen> {
   /// screen; less when big text makes the top strip tall.
   static const double _defaultSheet = 0.42;
   static const double _minSheet = 0.18;
+  static const double _maxSheet = 0.9;
+
+  /// The list's top padding (above the handle).
+  static const double _sheetTopPad = 12;
 
   /// Room the focused pin needs between the strip and the credit.
   static const double _pinRoom = 48 + 16;
@@ -362,7 +370,7 @@ class _VetMapScreenState extends State<VetMapScreen> {
                     key: ValueKey<double>(_sheetSize),
                     initialChildSize: _sheetSize,
                     minChildSize: _minSheet,
-                    maxChildSize: 0.9,
+                    maxChildSize: _maxSheet,
                     builder: (context, scroll) => _ListSheet(
                       scroll: scroll,
                       vm: _vm,
@@ -529,6 +537,7 @@ class _ListSheet extends StatelessWidget {
   });
 
   final ScrollController scroll;
+
   final VetMapViewModel vm;
   final List<ClinicHit> hits;
   final void Function(Clinic c, {double? km}) onOpen;
@@ -546,50 +555,57 @@ class _ListSheet extends StatelessWidget {
         controller: scroll,
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.gutter,
-          12,
+          _VetMapScreenState._sheetTopPad,
           AppSpacing.gutter,
           AppSpacing.s24,
         ),
         children: [
-          Center(
-            child: Container(
-              width: 44,
-              height: 5,
-              decoration: BoxDecoration(
-                color: AppColors.dotGray,
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
-          ),
-          // Big text: the map key and the tip live here (see the strip).
-          if (_VetMapScreenState._bigText(context)) ...[
-            const SizedBox(height: AppSpacing.s16),
-            const MapLegend(),
-            const BuddyTip(
-              screen: BuddyTips.vetMap,
-              padding: EdgeInsets.only(top: AppSpacing.s8),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.s16),
-          Row(
+          // The handle, the header and the first card (Dec 9).
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    vm.listTitle,
-                    style: AppTextStyles.headline.copyWith(fontSize: 24),
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: AppColors.dotGray,
+                    borderRadius: BorderRadius.circular(3),
                   ),
                 ),
               ),
-              if (!vm.loading && error == null)
-                Text(
-                  vm.countText,
-                  style: AppTextStyles.body.copyWith(color: AppColors.gray),
+              const SizedBox(height: AppSpacing.s16),
+              // Title, then the count: side by side when they fit,
+              // the count under the title at big text (Dec 9).
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.s8,
+                runSpacing: 4,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      vm.listTitle,
+                      style: AppTextStyles.headline.copyWith(fontSize: 24),
+                    ),
+                  ),
+                  if (!vm.loading && error == null)
+                    Text(
+                      vm.countText,
+                      style: AppTextStyles.body.copyWith(color: AppColors.gray),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.s8),
+              if (!vm.loading && error == null && hits.isNotEmpty)
+                _ClinicRow(
+                  hit: hits.first,
+                  onTap: () =>
+                      onOpen(hits.first.clinic, km: hits.first.distanceKm),
                 ),
             ],
           ),
-          const SizedBox(height: AppSpacing.s8),
           if (vm.loading)
             const Padding(
               padding: EdgeInsets.all(AppSpacing.s24),
@@ -620,11 +636,21 @@ class _ListSheet extends StatelessWidget {
               compact: true,
             )
           else
-            for (final ClinicHit h in hits)
+            for (final ClinicHit h in hits.skip(1))
               _ClinicRow(
                 hit: h,
                 onTap: () => onOpen(h.clinic, km: h.distanceKm),
               ),
+          // Big text: the map key and the tip live here, after the list
+          // (see the strip), so the first card shows at the start.
+          if (_VetMapScreenState._bigText(context)) ...[
+            const SizedBox(height: AppSpacing.s16),
+            const MapLegend(),
+            const BuddyTip(
+              screen: BuddyTips.vetMap,
+              padding: EdgeInsets.only(top: AppSpacing.s8),
+            ),
+          ],
         ],
       ),
     );
@@ -649,7 +675,40 @@ class _ClinicRow extends StatelessWidget {
       if (c.open247) 'open 24/7',
       if (speciesLine(c).isNotEmpty) speciesLine(c),
     ].join(' · ');
+    // Big text: the badge goes under the words, so the name keeps the
+    // card's width (Dec 9).
+    final bool big = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final Widget text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          c.name,
+          style: AppTextStyles.title.copyWith(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        Text(line, style: AppTextStyles.body.copyWith(color: AppColors.gray)),
+      ],
+    );
+    final Widget badge = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.veryLightTeal,
+        border: Border.all(color: AppColors.teal700),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        verifiedBadge,
+        maxLines: 1,
+        style: AppTextStyles.bodySmall.copyWith(
+          fontWeight: FontWeight.w700,
+          color: AppColors.teal700,
+        ),
+      ),
+    );
     return Semantics(
+      key: VetMapScreen.rowKey(hit.clinic.id),
       button: true,
       label: [c.name, line, if (c.verified) 'verified'].join(', '),
       onTap: onTap,
@@ -661,50 +720,20 @@ class _ClinicRow extends StatelessWidget {
           decoration: const BoxDecoration(
             border: Border(bottom: BorderSide(color: AppColors.divider)),
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
+          child: big
+              ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      c.name,
-                      style: AppTextStyles.title.copyWith(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      line,
-                      style: AppTextStyles.body.copyWith(color: AppColors.gray),
-                    ),
+                    text,
+                    if (c.verified) ...[const SizedBox(height: 8), badge],
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: text),
+                    if (c.verified) ...[const SizedBox(width: 8), badge],
                   ],
                 ),
-              ),
-              if (c.verified) ...[
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.veryLightTeal,
-                    border: Border.all(color: AppColors.teal700),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    verifiedBadge,
-                    maxLines: 1,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.teal700,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
         ),
       ),
     );
