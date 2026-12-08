@@ -53,6 +53,19 @@ class HomeScreen extends StatelessWidget {
             }
           });
         }
+        // D8: today's birthday celebrations, one after another.
+        final String? birthdayPet = vm.takeBirthday();
+        if (birthdayPet != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) async {
+            if (context.mounted) {
+              await context.pushNamed(
+                AppRouteNames.petBirthday,
+                pathParameters: {AppRouteParams.petId: birthdayPet},
+              );
+            }
+            vm.birthdayClosed();
+          });
+        }
         if (vm.loading) return const LoadingSkeletonView();
         if (vm.error != null) {
           return _LoadError(onRetry: vm.retry);

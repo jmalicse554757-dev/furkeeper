@@ -156,15 +156,25 @@ class ReminderRepositoryLocal implements ReminderRepository {
     final List<Pet>? living = _living;
     final Map<String, List<PetRecord>>? byPet = _byPet;
     if (_uid == null || living == null || byPet == null) return;
+    final ReminderTimes times = ReminderTimes.from(_settings);
     final List<PlannedReminder> plan = ReminderPlanner.plan(
       living,
       byPet,
-      ReminderTimes.from(_settings),
+      times,
       _now(),
     );
-    final String signature = plan
-        .map((p) => '${p.id}@${p.at.toIso8601String()}|${p.title}|${p.body}')
-        .join('\n');
+    // D8: birthday mornings (living pets only; neutral text).
+    final List<PlannedBirthday> birthdays = ReminderPlanner.birthdays(
+      living,
+      times,
+      _now(),
+    );
+    final String signature = [
+      for (final PlannedReminder p in plan)
+        '${p.id}@${p.at.toIso8601String()}|${p.title}|${p.body}',
+      for (final PlannedBirthday b in birthdays)
+        '${b.id}@${b.at.toIso8601String()}|birthday',
+    ].join('\n');
     if (!force && signature == _applied) return;
     try {
       await _notifications.replaceAll([
@@ -176,9 +186,17 @@ class ReminderRepositoryLocal implements ReminderRepository {
             at: p.at,
             payload: ReminderTap(petId: p.petId, recordId: p.recordId).payload,
           ),
+        for (final PlannedBirthday b in birthdays)
+          ScheduledNotice(
+            id: b.id,
+            title: birthdayNoticeTitle,
+            body: birthdayNoticeBody,
+            at: b.at,
+            payload: ReminderTap.birthday(b.petId).payload,
+          ),
       ]);
       _applied = signature;
-      _log('Reminders scheduled: ${plan.length}');
+      _log('Reminders scheduled: ${plan.length} + ${birthdays.length}');
     } on Object catch (error) {
       _log('Reminders schedule failed (${error.runtimeType})');
     }

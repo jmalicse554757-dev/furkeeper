@@ -5,6 +5,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
+import 'package:furkeeper/data/repositories/birthday/birthday_repository.dart';
+import 'package:furkeeper/data/repositories/birthday/birthday_repository_local.dart';
 import 'package:furkeeper/data/repositories/buddy/buddy_tips_repository.dart';
 import 'package:furkeeper/data/repositories/buddy/buddy_voice_repository.dart';
 import 'package:furkeeper/data/repositories/guide/draft_guides.dart';
@@ -144,6 +146,11 @@ List<SingleChildWidget> appProviders({
   ),
 
   // Repositories.
+  // D8: birthday celebrations already shown on this phone.
+  Provider<BirthdayRepository>(
+    create: (context) =>
+        BirthdayRepositoryLocal(prefs: context.read<LocalPrefsService>()),
+  ),
   Provider<OnboardingRepository>(
     create: (context) =>
         OnboardingRepositoryLocal(prefs: context.read<LocalPrefsService>()),

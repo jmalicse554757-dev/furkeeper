@@ -11,6 +11,7 @@ import 'package:furkeeper/data/repositories/notification/notification_repository
 import 'package:furkeeper/data/repositories/onboarding/onboarding_repository.dart';
 import 'package:furkeeper/data/models/record_type.dart';
 import 'package:furkeeper/data/models/report.dart';
+import 'package:furkeeper/data/repositories/birthday/birthday_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
@@ -34,6 +35,8 @@ import 'package:furkeeper/ui/auth/forgot_password_screen.dart';
 import 'package:furkeeper/ui/auth/log_in_screen.dart';
 import 'package:furkeeper/ui/auth/sign_up_draft.dart';
 import 'package:furkeeper/ui/auth/sign_up_screen.dart';
+import 'package:furkeeper/ui/birthday/birthday_screen.dart';
+import 'package:furkeeper/ui/birthday/birthday_viewmodel.dart';
 import 'package:furkeeper/ui/buddy/buddy_playground_screen.dart';
 import 'package:furkeeper/ui/buddy/buddy_playground_viewmodel.dart';
 import 'package:furkeeper/ui/buddy/choose_buddy_screen.dart';
@@ -117,6 +120,9 @@ GoRouter createAppRouter({
   /// Debug builds log route changes (paths only; they hold no user data).
   bool logRoutes = false,
   Duration splashMinDisplay = SplashViewModel.defaultMinDisplay,
+
+  /// Tests pin the date (D8 birthdays on Home and the celebration page).
+  DateTime Function()? clock,
 }) {
   // The redirect reads the router's own current pages (see guardLocation).
   GoRouter? self;
@@ -155,6 +161,8 @@ GoRouter createAppRouter({
                   create: (context) => HomeViewModel(
                     feed: _feed(context),
                     reminders: context.read<ReminderRepository>(),
+                    birthdays: context.read<BirthdayRepository>(),
+                    clock: clock,
                     petRepository: context.read<PetRepository>(),
                     recordRepository: context.read<RecordRepository>(),
                     deleteQueue: context.read<PetDeleteQueue>(),
@@ -358,6 +366,20 @@ GoRouter createAppRouter({
             _ => false,
           },
           settings: () => session.settings,
+        ),
+      ),
+      GoRoute(
+        path: AppPaths.petBirthday,
+        name: AppRouteNames.petBirthday,
+        builder: (_, state) => ChangeNotifierProvider(
+          create: (context) => BirthdayViewModel(
+            petId: state.pathParameters[AppRouteParams.petId]!,
+            petRepository: context.read<PetRepository>(),
+            recordRepository: context.read<RecordRepository>(),
+            birthdays: context.read<BirthdayRepository>(),
+            clock: clock,
+          ),
+          child: const BirthdayScreen(),
         ),
       ),
       GoRoute(

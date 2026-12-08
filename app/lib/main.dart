@@ -81,17 +81,23 @@ class _FurKeeperAppState extends State<FurKeeperApp>
         SnackBar(content: Text(failure.message)),
       ),
     );
-    // A reminder tap opens its record (ids only in the payload).
+    // A reminder tap opens its record, or (D8) the pet's birthday
+    // celebration (ids only in the payload).
     _reminderTaps = _reminders.taps.listen(
-      (ReminderTap tap) => _router.pushNamed(
-        AppRouteNames.recordDetails,
-        pathParameters: {
-          AppRouteParams.petId: tap.petId,
-          AppRouteParams.recordId: tap.recordId,
-        },
-        // P1d: the Buddy may read the reminder out (in front only).
-        extra: const RecordDetailsArgs(fromReminder: true),
-      ),
+      (ReminderTap tap) => tap.birthday
+          ? _router.pushNamed(
+              AppRouteNames.petBirthday,
+              pathParameters: {AppRouteParams.petId: tap.petId},
+            )
+          : _router.pushNamed(
+              AppRouteNames.recordDetails,
+              pathParameters: {
+                AppRouteParams.petId: tap.petId,
+                AppRouteParams.recordId: tap.recordId,
+              },
+              // P1d: the Buddy may read the reminder out (in front only).
+              extra: const RecordDetailsArgs(fromReminder: true),
+            ),
     );
     // M10: one-time account messages (Welcome back, signed out on a 4th
     // device, deletion scheduled…), each when the session allows it.

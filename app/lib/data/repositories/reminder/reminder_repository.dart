@@ -1,17 +1,27 @@
 import 'dart:async';
 
-/// What a reminder tap opens: Record details of [petId]/[recordId].
+/// What a reminder tap opens: Record details of [petId]/[recordId], or
+/// (D8) the birthday celebration of [petId].
 class ReminderTap {
-  const ReminderTap({required this.petId, required this.recordId});
+  const ReminderTap({required this.petId, required this.recordId})
+    : birthday = false;
+
+  /// D8: a birthday reminder (no record).
+  const ReminderTap.birthday(this.petId) : recordId = '', birthday = true;
 
   final String petId;
   final String recordId;
+  final bool birthday;
 
-  /// "record|petId|recordId" (ids only).
-  String get payload => 'record|$petId|$recordId';
+  /// "record|petId|recordId" or "birthday|petId" (ids only).
+  String get payload =>
+      birthday ? 'birthday|$petId' : 'record|$petId|$recordId';
 
   static ReminderTap? parse(String payload) {
     final List<String> parts = payload.split('|');
+    if (parts.length == 2 && parts[0] == 'birthday' && parts[1].isNotEmpty) {
+      return ReminderTap.birthday(parts[1]);
+    }
     if (parts.length != 3 || parts[0] != 'record') return null;
     if (parts[1].isEmpty || parts[2].isEmpty) return null;
     return ReminderTap(petId: parts[1], recordId: parts[2]);
