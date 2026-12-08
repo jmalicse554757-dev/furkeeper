@@ -188,53 +188,59 @@ class NextUpCard extends StatelessWidget {
 
   Widget _item(BuildContext context, CareItem item) {
     final Color lineColor = statusTextColor(item.status);
-    return Row(
-      children: [
-        Expanded(
-          child: Semantics(
-            button: true,
-            label: '${_itemTitle(item)}, ${_itemLine(item, vm.today)}',
-            onTap: () => openCareItem(context, item),
-            excludeSemantics: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => openCareItem(context, item),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _itemTitle(item),
-                    style: AppTextStyles.title.copyWith(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    _itemLine(item, vm.today),
-                    style: AppTextStyles.bodySmall.copyWith(
-                      fontSize: 15,
-                      color: lineColor,
-                    ),
-                  ),
-                ],
+    final Widget text = Semantics(
+      button: true,
+      label: '${_itemTitle(item)}, ${_itemLine(item, vm.today)}',
+      onTap: () => openCareItem(context, item),
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => openCareItem(context, item),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _itemTitle(item),
+              style: AppTextStyles.title.copyWith(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
               ),
             ),
-          ),
+            const SizedBox(height: 2),
+            Text(
+              _itemLine(item, vm.today),
+              style: AppTextStyles.bodySmall.copyWith(
+                fontSize: 15,
+                color: lineColor,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: AppSpacing.s16),
-        if (item.isRabiesPrompt)
-          _PillButton(
+      ),
+    );
+    final Widget button = item.isRabiesPrompt
+        ? _PillButton(
             label: 'Add record',
             onPressed: () => openCareItem(context, item),
           )
-        else
-          _PillButton(
+        : _PillButton(
             label: 'Done',
             busy: vm.markDone.running,
             semanticsLabel: 'Done: ${item.title} for ${item.pet.name}',
             onPressed: () => markItemDone(context, vm, item),
-          ),
+          );
+    // Big text: the button goes under the words (no overflow at 200%).
+    if (MediaQuery.textScalerOf(context).scale(10) > 13) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [text, const SizedBox(height: 12), button],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: text),
+        const SizedBox(width: AppSpacing.s16),
+        button,
       ],
     );
   }

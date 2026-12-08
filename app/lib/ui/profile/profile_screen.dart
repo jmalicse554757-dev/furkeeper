@@ -25,6 +25,8 @@ import 'package:furkeeper/ui/reminders/notification_feed.dart';
 import 'package:furkeeper/ui/profile/profile_viewmodel.dart';
 import 'package:furkeeper/ui/profile/widgets/photo_cache.dart';
 import 'package:furkeeper/ui/profile/widgets/reminder_times_sheet.dart';
+import 'package:furkeeper/utils/buddy_help.dart';
+import 'package:furkeeper/ui/core/widgets/buddy_help_button.dart';
 
 /// Profile (screen 11), the Profile tab.
 class ProfileScreen extends StatelessWidget {
@@ -198,8 +200,7 @@ class _ProfileBody extends StatelessWidget {
                       icon: Icons.sentiment_satisfied_alt_outlined,
                       label: ProfileScreen.buddyRow,
                       value: viewModel.buddyLabel,
-                      onTap: () =>
-                          context.pushNamed(AppRouteNames.chooseBuddy),
+                      onTap: () => context.pushNamed(AppRouteNames.chooseBuddy),
                     ),
                     _Row(
                       icon: Icons.shield_outlined,
@@ -230,7 +231,8 @@ class _ProfileBody extends StatelessWidget {
                     _Row(
                       icon: Icons.chat_bubble_outline_rounded,
                       label: ProfileScreen.feedbackRow,
-                      onTap: () => context.pushNamed(AppRouteNames.sendFeedback),
+                      onTap: () =>
+                          context.pushNamed(AppRouteNames.sendFeedback),
                     ),
                   ],
                 ),
@@ -379,6 +381,8 @@ class _TopBar extends StatelessWidget {
             ),
           ),
         ),
+        const BuddyHelpButton(screen: HelpScreen.profile, onDark: true),
+        const SizedBox(width: 4),
         Semantics(
           button: true,
           label: unread ? 'Notifications, unread' : 'Notifications',
@@ -573,11 +577,8 @@ class _StatDivider extends StatelessWidget {
   const _StatDivider();
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: 1,
-    height: 36,
-    color: AppColors.divider,
-  );
+  Widget build(BuildContext context) =>
+      Container(width: 1, height: 36, color: AppColors.divider);
 }
 
 class _VerifyCard extends StatelessWidget {
@@ -605,9 +606,7 @@ class _VerifyCard extends StatelessWidget {
               children: [
                 Text(
                   ProfileScreen.verifyText,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.ink,
-                  ),
+                  style: AppTextStyles.bodySmall.copyWith(color: AppColors.ink),
                 ),
                 Transform.translate(
                   offset: const Offset(-AppSpacing.s8, 0),
@@ -729,10 +728,7 @@ class _Row extends StatelessWidget {
               if (trailing != null)
                 Container(
                   padding: isPill
-                      ? const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        )
+                      ? const EdgeInsets.symmetric(horizontal: 10, vertical: 4)
                       : EdgeInsets.zero,
                   decoration: isPill
                       ? BoxDecoration(
@@ -749,10 +745,7 @@ class _Row extends StatelessWidget {
                   ),
                 ),
               const SizedBox(width: AppSpacing.s8),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.gray,
-              ),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.gray),
               const SizedBox(width: AppSpacing.s8),
             ],
           ),

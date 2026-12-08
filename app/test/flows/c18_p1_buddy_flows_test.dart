@@ -282,12 +282,16 @@ void main() {
     );
 
     expect(find.text('Done'), findsOneWidget);
-    final BuddyImage buddyBefore = tester.widget(find.byType(BuddyImage));
+    final BuddyImage buddyBefore = tester.widget(
+      find.byKey(const Key('homeBuddy')),
+    );
     expect(buddyBefore.state, BuddyState.remind);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
 
-    final BuddyImage buddyAfter = tester.widget(find.byType(BuddyImage));
+    final BuddyImage buddyAfter = tester.widget(
+      find.byKey(const Key('homeBuddy')),
+    );
     expect(buddyAfter.state, BuddyState.remind);
     expect(find.textContaining('All done'), findsNothing);
     expect(find.textContaining('All caught up'), findsNothing);
