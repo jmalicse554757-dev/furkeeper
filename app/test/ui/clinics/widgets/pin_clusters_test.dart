@@ -1,3 +1,4 @@
+import 'package:flutter/painting.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
@@ -128,5 +129,51 @@ void main() {
         expect(_dp(p.hits.first, h, 15), lessThan(pinClusterRadius));
       }
     }
+  });
+
+  group('groupZoom (tap on a count circle)', () {
+    const Size view = Size(393, 774);
+    const EdgeInsets padding = EdgeInsets.only(top: 296, bottom: 385);
+    // East-west neighbours ~110 m apart.
+    final PinGroup ew = PinGroup([
+      _hit('w', 7.07, 125.6095),
+      _hit('e', 7.07, 125.6105),
+    ]);
+
+    double spreadAt(PinGroup g, double z) => _dp(g.hits[0], g.hits[1], z);
+
+    test('at least one step in, and the pins split', () {
+      final double z = groupZoom(ew, zoom: 14, view: view, padding: padding);
+      expect(z, greaterThanOrEqualTo(15));
+      expect(spreadAt(ew, z), greaterThanOrEqualTo(pinClusterRadius));
+      expect(groupPins(ew.hits, z), hasLength(2));
+    });
+
+    test('with room, the whole group (plus half a pin) fits the band', () {
+      final double z = groupZoom(ew, zoom: 14, view: view, padding: padding);
+      final double bandW = view.width - padding.horizontal - 2 * 28;
+      expect(spreadAt(ew, z), lessThanOrEqualTo(bandW + 0.5));
+    });
+
+    test('never past the most zoom', () {
+      final PinGroup same = PinGroup([
+        _hit('a', 7.07, 125.61),
+        _hit('b', 7.07, 125.61),
+      ]);
+      expect(
+        groupZoom(same, zoom: 17.5, view: view, padding: padding),
+        pinClusterMaxZoom,
+      );
+    });
+
+    test('a short band still splits a tall group', () {
+      final PinGroup ns = PinGroup([
+        _hit('s', 7.0695, 125.61),
+        _hit('n', 7.0705, 125.61),
+      ]);
+      const EdgeInsets tight = EdgeInsets.only(top: 400, bottom: 330);
+      final double z = groupZoom(ns, zoom: 14, view: view, padding: tight);
+      expect(groupPins(ns.hits, z), hasLength(2));
+    });
   });
 }

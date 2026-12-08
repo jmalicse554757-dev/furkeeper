@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 
 import 'package:furkeeper/app/router/app_routes.dart';
@@ -42,6 +44,10 @@ class VetMapScreen extends StatefulWidget {
 
   /// M4: the SOS pill on the map and what TalkBack reads.
   static const String sosText = 'SOS · 24/7';
+
+  /// Test handles for the layout checks (strip, list sheet).
+  static const Key stripKey = Key('vet-map-strip');
+  static const Key sheetKey = Key('vet-map-sheet');
   static const String sosLabel = 'Emergency: show 24/7 clinics';
 
   @override
@@ -85,6 +91,7 @@ class _VetMapScreenState extends State<VetMapScreen> {
   void dispose() {
     _vm.removeListener(_onChange);
     _search.dispose();
+    _liveSheet.dispose();
     _map.dispose();
     super.dispose();
   }
@@ -111,22 +118,81 @@ class _VetMapScreenState extends State<VetMapScreen> {
     }
   }
 
-  /// The list sheet's starting height (part of the body).
-  static const double _sheetSize = 0.42;
+  /// The list sheet's starting height (part of the body) on a roomy
+  /// screen; less when big text makes the top strip tall.
+  static const double _defaultSheet = 0.42;
+  static const double _minSheet = 0.18;
+
+  /// Room the focused pin needs between the strip and the credit.
+  static const double _pinRoom = 48 + 16;
+
+  /// Space between the credit / my-location button and the sheet.
+  static const double _aboveSheet = 12;
+
+  /// The sheet's starting size, worked out from the measured strip.
+  double _sheetSize = _defaultSheet;
+
+  /// The sheet's size now (the owner drags it); the credit and the
+  /// my-location button ride on top of it.
+  final ValueNotifier<double> _liveSheet = ValueNotifier(_defaultSheet);
 
   /// Height of the body (the map area), from the last build.
   double _bodyHeight = 0;
 
-  /// The map hidden behind the search box/chips (top) and behind the list
-  /// sheet + OSM credit (bottom): the centre goes in the space between.
+  /// Measured heights of the top strip (with the status bar) and of the
+  /// OSM credit (it wraps at big text). 0 until the first layout.
+  double _stripHeight = 0;
+  double _creditHeight = 0;
+
+  /// The map hidden behind the strip (top) and behind the list sheet +
+  /// OSM credit (bottom): the centre goes in the visible band between.
   EdgeInsets get _mapPadding => EdgeInsets.only(
-    top: MediaQuery.paddingOf(context).top + 236,
-    bottom: _bodyHeight * _sheetSize + 56,
+    top: _stripHeight > 0
+        ? _stripHeight + 8
+        : MediaQuery.paddingOf(context).top + 236,
+    bottom: _bodyHeight * _sheetSize + _aboveSheet + _creditHeight + 8,
   );
+
+  /// Text at 150 % or more (the phone's font size setting): the map key
+  /// and the Buddy tip move from the strip into the list sheet.
+  static bool _bigText(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(10) >= 15;
+
+  void _onStripSize(Size size) {
+    if (size.height == _stripHeight) return;
+    _stripHeight = size.height;
+    _fitSheet();
+  }
+
+  void _onCreditSize(Size size) {
+    if (size.height == _creditHeight) return;
+    _creditHeight = size.height;
+    _fitSheet();
+  }
+
+  /// Big text makes the strip tall: start the sheet lower so the pin and
+  /// the credit still have a visible band (never above 42 %, never below
+  /// the sheet's smallest size).
+  void _fitSheet() {
+    if (!mounted || _bodyHeight <= 0 || _stripHeight <= 0) return;
+    final double free =
+        _bodyHeight - _stripHeight - _pinRoom - _creditHeight - _aboveSheet;
+    final double size = (free / _bodyHeight).clamp(_minSheet, _defaultSheet);
+    if ((size - _sheetSize).abs() > 0.001) {
+      // A new starting size makes a new sheet (keyed by its size).
+      setState(() => _sheetSize = size);
+      _liveSheet.value = size;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _centre();
+    });
+  }
 
   void _centre() {
     try {
-      _map.fitCamera(ClinicMap.focus(_vm.lat, _vm.lng, _mapPadding));
+      _map.fitCamera(
+        ClinicMap.focus(LatLng(_vm.lat, _vm.lng), ClinicMap.zoom, _mapPadding),
+      );
     } on Object {
       // Not laid out yet: the map's initial fit centres it.
     }
@@ -150,8 +216,10 @@ class _VetMapScreenState extends State<VetMapScreen> {
         builder: (context, box) => ListenableBuilder(
           listenable: _vm,
           builder: (context, _) {
-            _bodyHeight = box.maxHeight;
-            final double sheetTop = _bodyHeight * _sheetSize;
+            if (box.maxHeight != _bodyHeight) {
+              _bodyHeight = box.maxHeight;
+              WidgetsBinding.instance.addPostFrameCallback((_) => _fitSheet());
+            }
             final List<ClinicHit> hits = _vm.visible;
             return Stack(
               children: [
@@ -172,90 +240,127 @@ class _VetMapScreenState extends State<VetMapScreen> {
                   top: 0,
                   left: 0,
                   right: 0,
-                  child: Stack(
-                    children: [
-                      const Positioned.fill(child: _TopStrip()),
-                      SafeArea(
-                        bottom: false,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppSpacing.s16,
-                            AppSpacing.s16,
-                            AppSpacing.s16,
-                            AppSpacing.s16,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _SearchBox(
-                                controller: _search,
-                                onChanged: _vm.setQuery,
-                              ),
-                              const SizedBox(height: 12),
-                              _Chips(
-                                selected: _vm.filter,
-                                onSelected: _vm.setFilter,
-                              ),
-                              const SizedBox(height: 8),
-                              const MapLegend(),
-                              const SizedBox(height: 8),
-                              // Side by side; the SOS pill goes under the
-                              // area pill when big text needs the room.
-                              Wrap(
-                                alignment: WrapAlignment.spaceBetween,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  _AreaPill(
-                                    label: _vm.centreLabel,
-                                    onTap: _pickPlace,
-                                  ),
-                                  _SosButton(onTap: _vm.applySos),
+                  child: _MeasureSize(
+                    onChange: _onStripSize,
+                    child: Stack(
+                      key: VetMapScreen.stripKey,
+                      children: [
+                        const Positioned.fill(child: _TopStrip()),
+                        SafeArea(
+                          bottom: false,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.s16,
+                              AppSpacing.s16,
+                              AppSpacing.s16,
+                              AppSpacing.s16,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _SearchBox(
+                                  controller: _search,
+                                  onChanged: _vm.setQuery,
+                                ),
+                                const SizedBox(height: 12),
+                                _Chips(
+                                  selected: _vm.filter,
+                                  onSelected: _vm.setFilter,
+                                ),
+                                const SizedBox(height: 8),
+                                // At big text the map key and the tip move into the list
+                                // sheet so the map keeps a visible band.
+                                if (!_bigText(context)) ...[
+                                  const MapLegend(),
+                                  const SizedBox(height: 8),
                                 ],
-                              ),
-                              const BuddyTip(
-                                screen: BuddyTips.vetMap,
-                                padding: EdgeInsets.only(top: 8),
-                              ),
-                            ],
+                                // Side by side; the SOS pill goes under the
+                                // area pill when big text needs the room.
+                                Wrap(
+                                  alignment: WrapAlignment.spaceBetween,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    _AreaPill(
+                                      label: _vm.centreLabel,
+                                      onTap: _pickPlace,
+                                    ),
+                                    _SosButton(onTap: _vm.applySos),
+                                  ],
+                                ),
+                                if (!_bigText(context))
+                                  const BuddyTip(
+                                    screen: BuddyTips.vetMap,
+                                    padding: EdgeInsets.only(top: 8),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-                Positioned(
-                  right: AppSpacing.s16,
-                  bottom: sheetTop + 12,
-                  child: FloatingActionButton.small(
-                    heroTag: 'my-location',
-                    tooltip: VetMapScreen.myLocationLabel,
-                    backgroundColor: AppColors.white,
-                    foregroundColor: AppColors.teal700,
-                    onPressed: _vm.useMyLocation,
-                    child: const Icon(Icons.my_location_rounded),
-                  ),
+                // The my-location button and the OSM credit (BR-45) ride
+                // just above the sheet, wherever the owner drags it.
+                ValueListenableBuilder<double>(
+                  valueListenable: _liveSheet,
+                  builder: (context, sheet, _) {
+                    final double sheetTop = _bodyHeight * sheet + _aboveSheet;
+                    return Stack(
+                      children: [
+                        Positioned(
+                          right: AppSpacing.s16,
+                          bottom: sheetTop,
+                          child: FloatingActionButton.small(
+                            heroTag: 'my-location',
+                            tooltip: VetMapScreen.myLocationLabel,
+                            backgroundColor: AppColors.white,
+                            foregroundColor: AppColors.teal700,
+                            onPressed: _vm.useMyLocation,
+                            child: const Icon(Icons.my_location_rounded),
+                          ),
+                        ),
+                        // BR-45: the credit stays on screen: as wide as the space
+                        // left of the button, wrapping at big text.
+                        Positioned(
+                          left: AppSpacing.s16,
+                          right: AppSpacing.s16 + 40 + AppSpacing.s8,
+                          bottom: sheetTop,
+                          child: Align(
+                            alignment: Alignment.bottomLeft,
+                            heightFactor: 1,
+                            child: _MeasureSize(
+                              onChange: _onCreditSize,
+                              child: const MapCredit(),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
-                // BR-45: the OSM credit stays visible above the sheet.
-                Positioned(
-                  left: AppSpacing.s16,
-                  bottom: sheetTop + 16,
-                  child: const MapCredit(),
-                ),
-                DraggableScrollableSheet(
-                  initialChildSize: _sheetSize,
-                  minChildSize: 0.18,
-                  maxChildSize: 0.9,
-                  builder: (context, scroll) => _ListSheet(
-                    scroll: scroll,
-                    vm: _vm,
-                    hits: hits,
-                    onOpen: _open,
-                    onClear: () {
-                      _search.clear();
-                      _vm.clearFilters();
-                    },
+                NotificationListener<DraggableScrollableNotification>(
+                  onNotification: (n) {
+                    _liveSheet.value = n.extent;
+                    return false;
+                  },
+                  child: DraggableScrollableSheet(
+                    key: ValueKey<double>(_sheetSize),
+                    initialChildSize: _sheetSize,
+                    minChildSize: _minSheet,
+                    maxChildSize: 0.9,
+                    builder: (context, scroll) => _ListSheet(
+                      scroll: scroll,
+                      vm: _vm,
+                      hits: hits,
+                      onOpen: _open,
+                      onClear: () {
+                        _search.clear();
+                        _vm.clearFilters();
+                      },
+                    ),
                   ),
                 ),
               ],
@@ -421,6 +526,7 @@ class _ListSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final error = vm.error;
     return Material(
+      key: VetMapScreen.sheetKey,
       color: AppColors.white,
       elevation: 8,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
@@ -443,6 +549,15 @@ class _ListSheet extends StatelessWidget {
               ),
             ),
           ),
+          // Big text: the map key and the tip live here (see the strip).
+          if (_VetMapScreenState._bigText(context)) ...[
+            const SizedBox(height: AppSpacing.s16),
+            const MapLegend(),
+            const BuddyTip(
+              screen: BuddyTips.vetMap,
+              padding: EdgeInsets.only(top: AppSpacing.s8),
+            ),
+          ],
           const SizedBox(height: AppSpacing.s16),
           Row(
             children: [
@@ -648,5 +763,38 @@ class _SosButton extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Reports its child's size after each layout that changes it.
+class _MeasureSize extends SingleChildRenderObjectWidget {
+  const _MeasureSize({required this.onChange, required super.child});
+
+  final ValueChanged<Size> onChange;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMeasureSize(onChange);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderMeasureSize renderObject,
+  ) => renderObject.onChange = onChange;
+}
+
+class _RenderMeasureSize extends RenderProxyBox {
+  _RenderMeasureSize(this.onChange);
+
+  ValueChanged<Size> onChange;
+  Size? _last;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (size == _last) return;
+    _last = size;
+    final Size now = size;
+    WidgetsBinding.instance.addPostFrameCallback((_) => onChange(now));
   }
 }

@@ -36,6 +36,7 @@ class ClinicDetailsScreen extends StatelessWidget {
   /// The one line an unverified clinic gets (M6; no extra pills or rows).
   static const String notCheckedLine =
       'Not checked by FurKeeper yet · call before you go';
+
   /// BR-45: shown once, inside the small map (M6).
   static const String osmCredit = '© ${MapTiles.credit}';
 
@@ -410,8 +411,13 @@ class _MiniMap extends StatelessWidget {
                 child: IgnorePointer(
                   child: FlutterMap(
                     options: MapOptions(
-                      initialCenter: at,
-                      initialZoom: 16,
+                      // The pin sits in the upper part, clear of the
+                      // credit along the bottom (even when it wraps).
+                      initialCameraFit: CameraFit.coordinates(
+                        coordinates: [at],
+                        padding: const EdgeInsets.only(bottom: 64),
+                        maxZoom: 16,
+                      ),
                       interactionOptions: const InteractionOptions(
                         flags: InteractiveFlag.none,
                       ),
@@ -440,7 +446,18 @@ class _MiniMap extends StatelessWidget {
                 ),
               ),
             ),
-            const Positioned(right: 8, bottom: 8, child: MapCredit()),
+            // BR-45: on screen at any text size (wraps instead of running
+            // off the card).
+            const Positioned(
+              left: 8,
+              right: 8,
+              bottom: 8,
+              child: Align(
+                alignment: Alignment.bottomRight,
+                heightFactor: 1,
+                child: MapCredit(),
+              ),
+            ),
           ],
         ),
       ),
