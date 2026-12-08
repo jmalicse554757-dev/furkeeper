@@ -9,6 +9,8 @@ import 'package:furkeeper/data/repositories/account/account_repository.dart';
 import 'package:furkeeper/data/repositories/account/account_repository_fake.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository.dart';
 import 'package:furkeeper/data/repositories/auth/auth_repository_fake.dart';
+import 'package:furkeeper/data/repositories/birthday/birthday_repository.dart';
+import 'package:furkeeper/data/repositories/birthday/birthday_repository_fake.dart';
 import 'package:furkeeper/data/repositories/clinic/clinic_repository.dart';
 import 'package:furkeeper/data/repositories/clinic/clinic_repository_fake.dart';
 import 'package:furkeeper/data/repositories/location/location_repository.dart';
@@ -96,6 +98,8 @@ Future<GoRouter> pumpApp(
   ProfilePhotoService? profilePhotoService,
   SharePdfRenderer? sharePdfRenderer,
   FileShareService? fileShareService,
+  BirthdayRepository? birthdayRepository,
+  DateTime Function()? clock,
   bool settle = true,
 }) async {
   final SignUpDraft draft = signUpDraft ?? SignUpDraft();
@@ -109,6 +113,7 @@ Future<GoRouter> pumpApp(
     signUpDraft: draft,
     includeDevRoutes: includeDevRoutes,
     splashMinDisplay: Duration.zero,
+    clock: clock,
   );
   addTearDown(router.dispose);
 
@@ -168,6 +173,10 @@ Future<GoRouter> pumpApp(
         Provider<ReminderRepository>.value(
           // Explainer already shown: flows that add a pet go on as before.
           value: reminderRepository ?? ReminderRepositoryFake(shown: true),
+        ),
+        // D8: every birthday card already seen unless a test passes one.
+        Provider<BirthdayRepository>.value(
+          value: birthdayRepository ?? BirthdayRepositoryFake(seenAll: true),
         ),
         Provider<PetPhotoService>.value(
           value: petPhotoService ?? FakePetPhotoService([]),

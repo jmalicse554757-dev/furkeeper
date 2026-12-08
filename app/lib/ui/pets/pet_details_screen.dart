@@ -20,6 +20,7 @@ import 'package:furkeeper/ui/pets/pet_form_viewmodel.dart';
 import 'package:furkeeper/ui/records/add_record_screen.dart';
 import 'package:furkeeper/ui/records/record_details_screen.dart';
 import 'package:furkeeper/ui/records/widgets/record_tab_view.dart';
+import 'package:furkeeper/utils/birthday.dart';
 import 'package:furkeeper/utils/command.dart';
 import 'package:furkeeper/utils/date_text.dart';
 import 'package:furkeeper/utils/pet_summary.dart';
@@ -45,6 +46,9 @@ class PetDetailsScreen extends StatelessWidget {
   ];
 
   static const String addRecordLabel = 'Add record';
+
+  /// D8: "Birthday in N days" / "Birthday today 🎉" under the age.
+  static const Key birthdayKey = Key('petBirthdayLine');
 
   /// The empty text of each record tab.
   static const Map<String, String> emptyTexts = {
@@ -308,6 +312,19 @@ class _Details extends StatelessWidget {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
+                      // D8: hidden for memorial pets and unknown birthdays.
+                      if (birthdayLine(pet, now) case final String line) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          line,
+                          key: PetDetailsScreen.birthdayKey,
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: AppColors.teal700,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: AppSpacing.s24),
                       _Stats(
                         weightKg: vm.latestWeight,

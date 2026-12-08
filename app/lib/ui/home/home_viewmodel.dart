@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:furkeeper/data/models/pet.dart';
 import 'package:furkeeper/data/models/pet_record.dart';
+import 'package:furkeeper/data/repositories/birthday/birthday_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
@@ -12,6 +13,7 @@ import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/records/care_watcher.dart';
 import 'package:furkeeper/ui/reminders/notification_feed.dart';
+import 'package:furkeeper/utils/birthday.dart';
 import 'package:furkeeper/utils/buddy_mood.dart';
 import 'package:furkeeper/utils/care_schedule.dart';
 import 'package:furkeeper/utils/care_status.dart';
@@ -30,6 +32,7 @@ class HomeViewModel extends ChangeNotifier {
     required this._session,
     this.feed,
     this._reminders,
+    this._birthdays,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now,
        _recordRepository = recordRepository {
@@ -58,6 +61,7 @@ class HomeViewModel extends ChangeNotifier {
     if (_state is PetsReady) {
       _care.follow(pets);
       unawaited(_checkReminderPrompt());
+      unawaited(_checkBirthdays());
     }
     notifyListeners();
   }
@@ -83,6 +87,53 @@ class HomeViewModel extends ChangeNotifier {
     if (shown || _disposed) return;
     _askReminders = true;
     notifyListeners();
+  }
+
+  // ---------- D8 birthdays ----------
+
+  /// Birthday celebrations already shown (on this phone).
+  final BirthdayRepository? _birthdays;
+  final List<String> _birthdayQueue = [];
+  final Set<String> _birthdayChecked = {};
+  bool _birthdayOpen = false;
+
+  /// Living pets with a birthday today whose card hasn't shown this year
+  /// join the queue (once per pet per birthday).
+  Future<void> _checkBirthdays() async {
+    final BirthdayRepository? birthdays = _birthdays;
+    if (birthdays == null) return;
+    final DateTime now = _clock();
+    for (final Pet pet in birthdayPets(pets, now)) {
+      if (!_birthdayChecked.add('${pet.id}|${now.year}')) continue;
+      bool seen = true;
+      try {
+        seen = await birthdays.seen(pet.id, now.year);
+      } on Object {
+        seen = true;
+      }
+      if (seen || _disposed) continue;
+      _birthdayQueue.add(pet.id);
+      notifyListeners();
+    }
+  }
+
+  /// The pet whose celebration the screen should open now, or null. One at
+  /// a time: the next waits for [birthdayClosed]. Not over the Allow
+  /// notifications prompt.
+  String? takeBirthday() {
+    if (_birthdayOpen || _askReminders || _birthdayQueue.isEmpty) return null;
+    _birthdayOpen = true;
+    final String petId = _birthdayQueue.removeAt(0);
+    final DateTime now = _clock();
+    unawaited(_birthdays?.markSeen(petId, now.year).catchError((Object _) {}));
+    return petId;
+  }
+
+  /// The celebration page was closed: the next one may open.
+  void birthdayClosed() {
+    if (_disposed) return;
+    _birthdayOpen = false;
+    if (_birthdayQueue.isNotEmpty) notifyListeners();
   }
 
   /// True once: the screen should open Allow notifications now.
@@ -273,6 +324,8 @@ class HomeViewModel extends ChangeNotifier {
       now.hour + 1,
     );
     _hourTimer = Timer(nextHour.difference(now), () {
+      // D8: the app left open past midnight still celebrates.
+      unawaited(_checkBirthdays());
       notifyListeners();
       _scheduleGreetingChange();
     });

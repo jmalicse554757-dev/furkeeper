@@ -2,6 +2,7 @@ import 'package:furkeeper/data/models/pet.dart';
 import 'package:furkeeper/data/models/pet_record.dart';
 import 'package:furkeeper/data/models/user_settings.dart';
 import 'package:furkeeper/data/repositories/pet/pet_firestore_mapping.dart';
+import 'package:furkeeper/utils/birthday.dart';
 import 'package:furkeeper/utils/care_status.dart';
 import 'package:furkeeper/utils/date_text.dart';
 import 'package:furkeeper/utils/buddy_mood.dart';
@@ -93,6 +94,25 @@ class PlannedReminder {
   final String title;
   final String body;
 }
+
+/// D8: the morning reminder on a living pet's birthday. The phone text never
+/// names the pet ([birthdayNoticeTitle], [birthdayNoticeBody]).
+class PlannedBirthday {
+  const PlannedBirthday({
+    required this.id,
+    required this.at,
+    required this.petId,
+  });
+
+  /// The OS notification id, from "birthday|petId|year".
+  final int id;
+  final DateTime at;
+  final String petId;
+}
+
+/// D8 lock screen text (F11: no pet name, no record).
+const String birthdayNoticeTitle = 'A pet milestone today 🎉';
+const String birthdayNoticeBody = 'Open FurKeeper to celebrate.';
 
 /// BR-17–20 as a pure plan: what to schedule, and which reminders have
 /// already gone out (for the Notifications list). Never doses (BR-42).
@@ -265,6 +285,33 @@ abstract final class ReminderPlanner {
       ...upcoming.take(maxScheduled),
       ...overdue.take(maxScheduled - upcoming.length.clamp(0, maxScheduled)),
     ]..sort(byTime);
+    return out;
+  }
+
+  /// D8: each living pet's next birthday at the reminder time (BR-18 quiet
+  /// hours), when that time is still ahead. Memorial pets and unknown
+  /// birthdays get none. At most one per pet (20 pets, BR-07), on top of
+  /// [maxScheduled].
+  static List<PlannedBirthday> birthdays(
+    Iterable<Pet> pets,
+    ReminderTimes times,
+    DateTime now,
+  ) {
+    final List<PlannedBirthday> out = [];
+    for (final Pet pet in pets) {
+      final DateTime? day = nextBirthday(pet, now);
+      if (day == null) continue;
+      final DateTime at = times.at(day);
+      if (!at.isAfter(now)) continue;
+      out.add(
+        PlannedBirthday(
+          id: idFor('birthday|${pet.id}|${day.year}'),
+          at: at,
+          petId: pet.id,
+        ),
+      );
+    }
+    out.sort((a, b) => a.at.compareTo(b.at));
     return out;
   }
 

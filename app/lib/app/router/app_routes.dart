@@ -23,6 +23,9 @@ abstract final class AppPaths {
   static const String recordDetails =
       '/records/:${AppRouteParams.petId}/:${AppRouteParams.recordId}';
   static const String shareRecord = '$recordDetails/share';
+
+  /// D8: a pet's birthday celebration (from Home or the reminder).
+  static const String petBirthday = '/birthday/:${AppRouteParams.petId}';
   static const String clinicDetails = '/clinics/:${AppRouteParams.clinicId}';
   static const String allowNotifications = '/allow-notifications';
   static const String allowLocation = '/allow-location';
@@ -63,6 +66,7 @@ abstract final class AppRouteNames {
   static const String addRecord = 'addRecord';
   static const String recordDetails = 'recordDetails';
   static const String shareRecord = 'shareRecord';
+  static const String petBirthday = 'petBirthday';
   static const String clinicDetails = 'clinicDetails';
   static const String allowNotifications = 'allowNotifications';
   static const String allowLocation = 'allowLocation';

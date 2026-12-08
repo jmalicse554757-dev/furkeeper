@@ -62,6 +62,10 @@ void main() {
     testWidgets('avatar with ring, name, line, stats, tabs, FAB; no Share', (
       tester,
     ) async {
+      // D8 added the birthday line: a taller page keeps the tab text in view.
+      tester.view.physicalSize = const Size(800, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await _open(tester, PetRepositoryFake(pets: [_bantay]));
 
       expect(find.bySemanticsLabel('Back'), findsOneWidget);
