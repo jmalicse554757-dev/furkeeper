@@ -133,6 +133,11 @@ class ProfileViewModel extends ChangeNotifier {
   File? get photo => _photo;
   File? get cover => _cover;
 
+  /// Goes up on every [reloadPhotos]: the screen keys its images with it,
+  /// so a photo saved over the same file shows at once (B7).
+  int get photosVersion => _photosVersion;
+  int _photosVersion = 0;
+
   /// Stats: "86%" or "—" (same rule as Home and Pet details).
   String get upToDateLabel {
     final int? p = upToDatePercent(_care.allItems);
@@ -223,6 +228,7 @@ class ProfileViewModel extends ChangeNotifier {
     } on Object {
       _photo = _cover = null;
     }
+    _photosVersion++;
     _notify();
   }
 

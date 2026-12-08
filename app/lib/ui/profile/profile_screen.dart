@@ -23,6 +23,7 @@ import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
 import 'package:furkeeper/ui/core/widgets/form_bits.dart';
 import 'package:furkeeper/ui/reminders/notification_feed.dart';
 import 'package:furkeeper/ui/profile/profile_viewmodel.dart';
+import 'package:furkeeper/ui/profile/widgets/photo_cache.dart';
 import 'package:furkeeper/ui/profile/widgets/reminder_times_sheet.dart';
 
 /// Profile (screen 11), the Profile tab.
@@ -92,6 +93,10 @@ class _ProfileBody extends StatelessWidget {
   Future<void> _openProfile(BuildContext context) async {
     final ProfileViewModel viewModel = context.read<ProfileViewModel>();
     await context.pushNamed(AppRouteNames.editProfile);
+    if (!context.mounted) return;
+    // B7: Edit profile saves over the same files, and Flutter keeps decoded
+    // images by path: drop them so the new photos show right away.
+    await evictPhotoCache([viewModel.photo, viewModel.cover]);
     if (context.mounted) unawaited(viewModel.reloadPhotos());
   }
 
@@ -144,12 +149,15 @@ class _ProfileBody extends StatelessWidget {
       backgroundColor: AppColors.cardGray,
       body: Stack(
         children: [
-          const Positioned(
+          Positioned(
             top: 0,
             left: 0,
             right: 0,
             height: 220,
-            child: _HeaderBand(),
+            child: _HeaderBand(
+              cover: viewModel.cover,
+              version: viewModel.photosVersion,
+            ),
           ),
           SafeArea(
             bottom: false,
@@ -264,9 +272,48 @@ class _ProfileBody extends StatelessWidget {
   }
 }
 
-/// Teal band with paw marks and the coral circle (prototype 11).
+/// Teal band with paw marks and the coral circle (prototype 11), or the
+/// owner's cover photo (B5) under a dark shade so the white title and bell
+/// stay readable.
 class _HeaderBand extends StatelessWidget {
-  const _HeaderBand();
+  const _HeaderBand({required this.cover, required this.version});
+
+  final File? cover;
+  final int version;
+
+  @override
+  Widget build(BuildContext context) {
+    final File? photo = cover;
+    if (photo != null) {
+      return ExcludeSemantics(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.file(
+              photo,
+              key: ValueKey('cover-$version'),
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const _PlainBand(),
+            ),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x99000000), Color(0x33000000)],
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return const _PlainBand();
+  }
+}
+
+class _PlainBand extends StatelessWidget {
+  const _PlainBand();
 
   @override
   Widget build(BuildContext context) {
@@ -419,6 +466,7 @@ class _ProfileCard extends StatelessWidget {
                     )
                   : Image.file(
                       photo,
+                      key: ValueKey('photo-${viewModel.photosVersion}'),
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => const ColoredBox(
                         color: AppColors.veryLightTeal,
