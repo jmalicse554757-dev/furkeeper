@@ -253,30 +253,6 @@ class VetMapViewModel extends ChangeNotifier {
     };
   }
 
-  /// What "Search Google Maps for …" looks up (M8): the search text when it
-  /// found nothing, or vets/pet shops in the area when there are none at
-  /// all. Null otherwise (filters only: Clear filters is the fix).
-  String? get googleMapsQuery {
-    if (_loading || _error != null || visible.isNotEmpty) return null;
-    final String q = _query.trim();
-    if (q.isNotEmpty) return q;
-    if (_hits.isNotEmpty) return null;
-    final String what = _filter == ClinicFilter.petShops
-        ? 'pet shop'
-        : 'veterinary clinic';
-    return _nearMe ? '$what near me' : '$what $_centreLabel';
-  }
-
-  /// Opens Google Maps' own search (no data is read back; never scraped).
-  Uri? get googleMapsSearchUrl {
-    final String? q = googleMapsQuery;
-    if (q == null) return null;
-    return Uri.https('www.google.com', '/maps/search/', {
-      'api': '1',
-      'query': q,
-    });
-  }
-
   @override
   void dispose() {
     _disposed = true;
