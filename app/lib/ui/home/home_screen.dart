@@ -21,6 +21,9 @@ import 'package:furkeeper/ui/pets/my_pets_viewmodel.dart';
 import 'package:furkeeper/ui/pets/no_pets_view.dart';
 import 'package:furkeeper/utils/pet_summary.dart';
 import 'package:furkeeper/ui/home/widgets/home_header_buttons.dart';
+import 'package:furkeeper/utils/buddy_help.dart';
+import 'package:furkeeper/ui/core/widgets/buddy_help_button.dart';
+import 'package:furkeeper/ui/buddy/buddy_help_sheet.dart';
 
 /// Home (screen 6, prototype v2 page 6) with its Loading (19) and No pets
 /// yet (17) states.
@@ -114,12 +117,20 @@ class _HomeWithPets extends StatelessWidget {
         Positioned(
           right: AppSpacing.s16,
           bottom: AppSpacing.s8,
-          child: BuddyImage(
-            key: const Key('homeBuddy'),
-            height: 96,
-            state: vm.buddyState,
-            animated: true,
-            announce: true,
+          // D6: tapping the Buddy opens its help sheet.
+          child: Semantics(
+            button: true,
+            hint: 'Opens help',
+            child: GestureDetector(
+              onTap: () => showBuddyHelp(context, HelpScreen.home),
+              child: BuddyImage(
+                key: const Key('homeBuddy'),
+                height: 96,
+                state: vm.buddyState,
+                animated: true,
+                announce: true,
+              ),
+            ),
           ),
         ),
       ],
@@ -181,6 +192,7 @@ class _NoPetsHome extends StatelessWidget {
                       icon: const Icon(Icons.grid_view, size: 20),
                       onPressed: () => context.pushNamed(AppRouteNames.gallery),
                     ),
+                  const BuddyHelpButton(screen: HelpScreen.home),
                   const SosPill(height: 44),
                 ],
               ),
@@ -227,58 +239,86 @@ class _Header extends StatelessWidget {
   final String greeting;
   final String name;
 
+  /// Above this text size the name gets its own line (D6: room for the
+  /// help button at 200%).
+  static const double stackAbove = 1.3;
+
   @override
   Widget build(BuildContext context) {
+    final Widget title = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          greeting,
+          style: AppTextStyles.bodySmall.copyWith(
+            fontSize: 13,
+            color: AppColors.gray,
+          ),
+        ),
+        Semantics(
+          header: true,
+          child: Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.display.copyWith(fontSize: 28),
+          ),
+        ),
+      ],
+    );
+    final List<Widget> buttons = [
+      if (kDebugMode)
+        IconButton(
+          tooltip: 'Screen gallery',
+          icon: const Icon(Icons.grid_view, size: 20),
+          onPressed: () => context.pushNamed(AppRouteNames.gallery),
+        ),
+      const BuddyHelpButton(screen: HelpScreen.home),
+      HeaderCircleButton(
+        label: 'Pet care guide',
+        icon: Icons.menu_book_outlined,
+        background: AppColors.veryLightTeal,
+        color: AppColors.teal,
+        onTap: () => context.pushNamed(AppRouteNames.guide),
+      ),
+      HeaderCircleButton(
+        label: 'Notifications',
+        icon: Icons.notifications_none_rounded,
+        background: AppColors.buttonGray,
+        color: AppColors.ink,
+        dot: unread,
+        onTap: () => context.pushNamed(AppRouteNames.notifications),
+      ),
+      const SosPill(),
+    ];
+    if (MediaQuery.textScalerOf(context).scale(10) > 10 * stackAbove) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          title,
+          const SizedBox(height: AppSpacing.s8),
+          Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 4,
+            runSpacing: 4,
+            children: buttons,
+          ),
+        ],
+      );
+    }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                greeting,
-                style: AppTextStyles.bodySmall.copyWith(
-                  fontSize: 13,
-                  color: AppColors.gray,
-                ),
-              ),
-              Semantics(
-                header: true,
-                child: Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.display.copyWith(fontSize: 28),
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (kDebugMode)
-          IconButton(
-            tooltip: 'Screen gallery',
-            icon: const Icon(Icons.grid_view, size: 20),
-            onPressed: () => context.pushNamed(AppRouteNames.gallery),
-          ),
-        HeaderCircleButton(
-          label: 'Pet care guide',
-          icon: Icons.menu_book_outlined,
-          background: AppColors.veryLightTeal,
-          color: AppColors.teal,
-          onTap: () => context.pushNamed(AppRouteNames.guide),
-        ),
-        const SizedBox(width: 4),
-        HeaderCircleButton(
-          label: 'Notifications',
-          icon: Icons.notifications_none_rounded,
-          background: AppColors.buttonGray,
-          color: AppColors.ink,
-          dot: unread,
-          onTap: () => context.pushNamed(AppRouteNames.notifications),
-        ),
-        const SizedBox(width: 4),
-        const SosPill(),
+        Expanded(child: title),
+        for (int i = 0; i < buttons.length; i++) ...[
+          // 4 px between the guide, bell and SOS (as before).
+          if (i > 0 &&
+              buttons[i - 1] is! BuddyHelpButton &&
+              buttons[i - 1] is! IconButton)
+            const SizedBox(width: 4),
+          buttons[i],
+        ],
       ],
     );
   }

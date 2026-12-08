@@ -17,6 +17,8 @@ import 'package:furkeeper/ui/clinics/widgets/clinic_pin.dart';
 import 'package:furkeeper/ui/clinics/widgets/place_picker.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_tip.dart';
 import 'package:furkeeper/utils/ph_places.dart';
+import 'package:furkeeper/utils/buddy_help.dart';
+import 'package:furkeeper/ui/core/widgets/buddy_help_button.dart';
 
 /// "dogs, cats, exotics" (page 11 list line).
 String speciesLine(Clinic c) {
@@ -258,9 +260,19 @@ class _VetMapScreenState extends State<VetMapScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                _SearchBox(
-                                  controller: _search,
-                                  onChanged: _vm.setQuery,
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _SearchBox(
+                                        controller: _search,
+                                        onChanged: _vm.setQuery,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    const BuddyHelpButton(
+                                      screen: HelpScreen.vets,
+                                    ),
+                                  ],
                                 ),
                                 const SizedBox(height: 12),
                                 _Chips(

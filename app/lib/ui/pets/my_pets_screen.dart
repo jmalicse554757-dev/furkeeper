@@ -14,6 +14,8 @@ import 'package:furkeeper/ui/pets/my_pets_viewmodel.dart';
 import 'package:furkeeper/ui/pets/no_pets_view.dart';
 import 'package:furkeeper/ui/pets/widgets/memorial.dart';
 import 'package:furkeeper/ui/pets/widgets/my_pet_card.dart';
+import 'package:furkeeper/utils/buddy_help.dart';
+import 'package:furkeeper/ui/core/widgets/buddy_help_button.dart';
 
 /// My pets (screen 33, prototype v2 page 7): the Pets tab.
 class MyPetsScreen extends StatelessWidget {
@@ -152,6 +154,8 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
+        const BuddyHelpButton(screen: HelpScreen.pets),
+        const SizedBox(width: 4),
         // "+ Add" pill: Teal 700, ~40 px (48 px tap area, padded).
         FilledButton.icon(
           onPressed: onAdd,

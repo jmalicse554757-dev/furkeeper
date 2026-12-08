@@ -8,7 +8,6 @@ import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
 import 'package:furkeeper/ui/core/widgets/app_background.dart';
-import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/ui/pets/widgets/pet_avatar.dart';
 import 'package:furkeeper/ui/home/home_screen.dart';
 import 'package:furkeeper/ui/home/home_viewmodel.dart';
@@ -128,7 +127,8 @@ void main() {
   testWidgets('P1a: TalkBack reads "Mochi, your Buddy" once', (tester) async {
     final SemanticsHandle semantics = tester.ensureSemantics();
     await _home(tester, pets: [_kaido]);
-    expect(find.byType(BuddyImage), findsOneWidget);
+    // D6: the help button shows a small Buddy too (no label of its own).
+    expect(find.byKey(const Key('homeBuddy')), findsOneWidget);
     expect(find.bySemanticsLabel('Mochi, your Buddy'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('Mochi')), findsOneWidget);
     semantics.dispose();

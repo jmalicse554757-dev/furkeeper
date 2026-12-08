@@ -80,6 +80,23 @@ class BuddyVoiceRepository {
     }
   }
 
+  /// D6 Read aloud: the user asked, so only an offline voice is needed
+  /// (no switch, no network). [stillWanted] is asked right before speaking:
+  /// false (the sheet closed or the app left the front) → nothing is said.
+  Future<VoiceOutcome> speakText(
+    String text, {
+    bool Function()? stillWanted,
+  }) async {
+    try {
+      if (!await _tts.hasOfflineVoice()) return VoiceOutcome.noVoice;
+      if (stillWanted != null && !stillWanted()) return VoiceOutcome.cancelled;
+      await _tts.speak(text);
+      return VoiceOutcome.spoken;
+    } on Object {
+      return VoiceOutcome.failed;
+    }
+  }
+
   Future<void> stop() async {
     try {
       await _tts.stop();
