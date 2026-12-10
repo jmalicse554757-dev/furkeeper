@@ -101,11 +101,16 @@ class _RecordFormScreenState extends State<RecordFormScreen> {
     if (!mounted) return;
     final Result<RecordWrite>? result = _vm.save.result;
     if (result is! Ok<RecordWrite>) return;
-    if (result.value.pendingSync) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(RecordFormViewModel.pendingSyncMessage)),
-      );
-    }
+    // Offline shows the pending-sync note instead; never both.
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result.value.pendingSync
+              ? RecordFormViewModel.pendingSyncMessage
+              : RecordFormViewModel.savedMessage,
+        ),
+      ),
+    );
     _exit();
   }
 

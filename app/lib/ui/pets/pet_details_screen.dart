@@ -112,7 +112,11 @@ class _Details extends StatelessWidget {
         );
       case _MenuAction.moveToMemorial:
         if (await _confirmPassedAway(context) && context.mounted) {
-          await _run(context, vm.markPassedAway);
+          await _run(
+            context,
+            vm.markPassedAway,
+            done: '${pet.name} is now in loving memory.',
+          );
         }
       case _MenuAction.removeFromMemorial:
         // Restoring needs no dialog (planner, Nov 17).
