@@ -15,7 +15,8 @@ import 'package:furkeeper/ui/core/widgets/secondary_button.dart';
 import 'package:furkeeper/ui/pets/widgets/pet_avatar.dart';
 import 'package:furkeeper/utils/birthday.dart';
 
-/// D8: the birthday celebration card, with a short confetti fall on top.
+/// D8: the birthday (or monthly, months 1-11) celebration card, with a short
+/// confetti fall on top.
 class BirthdayScreen extends StatefulWidget {
   const BirthdayScreen({super.key});
 
@@ -23,6 +24,14 @@ class BirthdayScreen extends StatefulWidget {
   static const String noVaccineDue = 'No vaccine due yet';
 
   static String titleFor(Pet pet, int age) => '${pet.name} turns $age today 🎉';
+
+  /// "🎉 Mochi is 1 month old today!" / "… is 5 months old today!"
+  static String monthTitleFor(Pet pet, int months) =>
+      '🎉 ${pet.name} is $months ${months == 1 ? 'month' : 'months'} '
+      'old today!';
+
+  static String title(Pet pet, Milestone m) =>
+      m.monthly ? monthTitleFor(pet, m.count) : titleFor(pet, m.count);
   static String viewLabel(Pet pet) => 'View ${pet.name}';
 
   @override
@@ -77,7 +86,7 @@ class _BirthdayScreenState extends State<BirthdayScreen> {
                 padding: const EdgeInsets.all(AppSpacing.gutter),
                 child: BirthdayCard(
                   pet: pet,
-                  age: vm.age,
+                  milestone: vm.milestone!,
                   stats: vm.stats,
                   onClose: _close,
                   onView: () => _openPet(pet.id),
@@ -92,19 +101,20 @@ class _BirthdayScreenState extends State<BirthdayScreen> {
   }
 }
 
-/// The card: photo, "`Name` turns `N` today 🎉", 3 rows and 2 buttons.
+/// The card: photo, "`Name` turns `N` today 🎉" (or "🎉 `Name` is `N` months
+/// old today!"), 3 rows and 2 buttons.
 class BirthdayCard extends StatelessWidget {
   const BirthdayCard({
     super.key,
     required this.pet,
-    required this.age,
+    required this.milestone,
     required this.stats,
     required this.onClose,
     required this.onView,
   });
 
   final Pet pet;
-  final int age;
+  final Milestone milestone;
 
   /// Null while the records load (rows hidden).
   final BirthdayStats? stats;
@@ -137,7 +147,7 @@ class BirthdayCard extends StatelessWidget {
           Semantics(
             header: true,
             child: Text(
-              BirthdayScreen.titleFor(pet, age),
+              BirthdayScreen.title(pet, milestone),
               textAlign: TextAlign.center,
               style: AppTextStyles.headline,
             ),
@@ -151,7 +161,9 @@ class BirthdayCard extends StatelessWidget {
             if (weight != null)
               _Row(
                 icon: Icons.monitor_weight_outlined,
-                text: 'Since last birthday: $weight',
+                text: milestone.monthly
+                    ? 'Since last month: $weight'
+                    : 'Since last birthday: $weight',
               ),
             _Row(
               icon: Icons.event_outlined,

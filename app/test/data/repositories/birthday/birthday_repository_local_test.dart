@@ -31,6 +31,24 @@ void main() {
     expect(prefs.values[BirthdayRepositoryLocal.seenKey], ['b|2032', 'c|2033']);
   });
 
+  test('monthly: once per pet per month, apart from the birthday', () async {
+    final FakeLocalPrefsService prefs = FakeLocalPrefsService();
+    final BirthdayRepositoryLocal repo = BirthdayRepositoryLocal(prefs: prefs);
+    await repo.markSeen('a', 2033, month: 5);
+    expect(await repo.seen('a', 2033, month: 5), isTrue);
+    expect(await repo.seen('a', 2033, month: 6), isFalse);
+    expect(await repo.seen('a', 2034, month: 5), isFalse);
+    expect(await repo.seen('a', 2033), isFalse);
+    expect(await repo.seen('b', 2033, month: 5), isFalse);
+    await repo.markSeen('a', 2034, month: 1);
+    await repo.markSeen('a', 2035, month: 1);
+    // 2033 is older than last year: dropped.
+    expect(prefs.values[BirthdayRepositoryLocal.seenKey], [
+      'a|2034|1',
+      'a|2035|1',
+    ]);
+  });
+
   test('clearing app data resets it', () async {
     final FakeLocalPrefsService prefs = FakeLocalPrefsService();
     await BirthdayRepositoryLocal(prefs: prefs).markSeen('a', 2033);

@@ -79,6 +79,19 @@ void main() {
     expect(tap.petId, 'p1');
   });
 
+  test(
+    'monthly milestones get no notification: only the 1st birthday',
+    () async {
+      // 4 months old on Jun 1; months 5-11 fall on Jun 15 … Dec 15.
+      final FakeLocalNotificationService n = await _start([
+        _pet('p1', 'Mochi', birthday: DateTime(2033, 1, 15)),
+      ]);
+      final ScheduledNotice notice = n.scheduled.values.single;
+      expect(notice.at, DateTime(2034, 1, 15, 8));
+      expect(notice.payload, 'birthday|p1');
+    },
+  );
+
   test('memorial and no-birthday pets: no reminder', () async {
     final FakeLocalNotificationService n = await _start([
       _pet('p1', 'Mochi', birthday: DateTime(2030, 6, 15), passed: true),

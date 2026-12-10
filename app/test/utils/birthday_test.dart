@@ -202,7 +202,7 @@ void main() {
           title: 'Deworming',
         ),
       ], now);
-      expect(s.nextVaccineText, 'Anti-rabies, Jul 1, 2033');
+      expect(s.nextVaccineText, 'Anti-rabies · Jul 1, 2033');
       final BirthdayStats done = BirthdayStats.of(pet, [
         _record(
           'v1',

@@ -94,7 +94,7 @@ void main() {
     expect(find.text('Vaccines so far: 2'), findsOneWidget);
     expect(find.text('Since last birthday: +1.2 kg'), findsOneWidget);
     expect(
-      find.text('Next vaccine due: Anti-rabies, Jul 1, 2033'),
+      find.text('Next vaccine due: Anti-rabies · Jul 1, 2033'),
       findsOneWidget,
     );
     expect(find.text('View Mochi'), findsOneWidget);
@@ -110,6 +110,46 @@ void main() {
     );
     expect(find.text('Vaccines so far: 1'), findsOneWidget);
     expect(find.textContaining('Since last birthday'), findsNothing);
+    expect(find.text(BirthdayScreen.noVaccineDue), findsOneWidget);
+  });
+
+  testWidgets('monthly card: N months, since last month, neutral "was due"', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      pet: _mochi.copyWith(birthday: DateTime(2033, 1, 15)),
+      records: [
+        _rec(
+          'v1',
+          RecordType.vaccine,
+          DateTime(2033, 3, 1),
+          due: DateTime(2033, 6, 1),
+        ),
+        _rec('w1', RecordType.weight, DateTime(2033, 5, 14), kg: 2.1),
+        _rec('w2', RecordType.weight, DateTime(2033, 6, 15), kg: 2.6),
+      ],
+    );
+    expect(find.text('🎉 Mochi is 5 months old today!'), findsOneWidget);
+    expect(find.text('Vaccines so far: 1'), findsOneWidget);
+    expect(find.text('Since last month: +0.5 kg'), findsOneWidget);
+    expect(find.textContaining('Since last birthday'), findsNothing);
+    expect(
+      find.text('Next vaccine due: Anti-rabies · was due Jun 1, 2033'),
+      findsOneWidget,
+    );
+    expect(find.text('View Mochi'), findsOneWidget);
+  });
+
+  testWidgets('"1 month" is singular; "Since last month" hides with no '
+      'weights', (tester) async {
+    await _open(
+      tester,
+      pet: _mochi.copyWith(birthday: DateTime(2033, 5, 15)),
+      records: const [],
+    );
+    expect(find.text('🎉 Mochi is 1 month old today!'), findsOneWidget);
+    expect(find.textContaining('Since last'), findsNothing);
     expect(find.text(BirthdayScreen.noVaccineDue), findsOneWidget);
   });
 
@@ -170,7 +210,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.bySemanticsLabel('Next vaccine due: Anti-rabies, Jul 1, 2033'),
+      find.bySemanticsLabel('Next vaccine due: Anti-rabies · Jul 1, 2033'),
       findsOneWidget,
     );
     expect(

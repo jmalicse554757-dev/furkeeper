@@ -9,8 +9,8 @@ import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/utils/birthday.dart';
 
-/// D8: the birthday celebration of one pet (from Home on the first open of
-/// the day, or from the birthday reminder).
+/// D8: the birthday or monthly (months 1-11) celebration of one pet (from
+/// Home on the first open of the day, or from the birthday reminder).
 class BirthdayViewModel extends ChangeNotifier {
   BirthdayViewModel({
     required this.petId,
@@ -41,22 +41,23 @@ class BirthdayViewModel extends ChangeNotifier {
 
   Pet? get pet => _pet;
 
-  /// True when there's a birthday to celebrate today (living pet, birth
-  /// date saved). Otherwise the screen opens Pet details instead.
-  bool get celebrate {
+  /// Today's birthday or monthly milestone (months 1-11), or null.
+  Milestone? get milestone {
     final Pet? p = _pet;
-    return p != null && isBirthdayToday(p, _clock());
+    return p == null ? null : milestoneToday(p, _clock());
   }
 
-  /// The age the pet turns today.
-  int get age => turnsAge(_pet!, _clock().year);
+  /// True when there's a milestone to celebrate today (living pet, birth
+  /// date saved). Otherwise the screen opens Pet details instead.
+  bool get celebrate => milestone != null;
 
   /// The card rows; null until the records are in (rows hidden).
   BirthdayStats? get stats {
     final Pet? p = _pet;
     final List<PetRecord>? records = _petRecords;
-    if (p == null || records == null || !celebrate) return null;
-    return BirthdayStats.of(p, records, _clock());
+    final Milestone? m = milestone;
+    if (p == null || records == null || m == null) return null;
+    return BirthdayStats.of(p, records, _clock(), monthly: m.monthly);
   }
 
   void _onPets(PetsState state) {
@@ -84,8 +85,13 @@ class BirthdayViewModel extends ChangeNotifier {
   }
 
   Future<void> _markSeen() async {
+    final DateTime now = _clock();
     try {
-      await _birthdays.markSeen(petId, _clock().year);
+      await _birthdays.markSeen(
+        petId,
+        now.year,
+        month: milestone?.monthly == true ? now.month : null,
+      );
     } on Object {
       // A missed flag only means the card may show once more.
     }
