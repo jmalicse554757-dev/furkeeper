@@ -77,21 +77,23 @@ class BirthdayViewModel extends ChangeNotifier {
         }
       });
     }
-    if (celebrate && !_marked) {
-      _marked = true;
-      unawaited(_markSeen());
+    if (!_marked && _pet != null) {
+      // One clock read: the key matches the milestone on screen even if
+      // midnight passes before the write.
+      final DateTime now = _clock();
+      final Milestone? m = milestoneToday(_pet!, now);
+      if (m != null) {
+        _marked = true;
+        unawaited(_markSeen(now.year, m.monthly ? now.month : null));
+      }
     }
     notifyListeners();
   }
 
-  Future<void> _markSeen() async {
-    final DateTime now = _clock();
+  /// [month] null = the birthday key, else that month's monthly key.
+  Future<void> _markSeen(int year, int? month) async {
     try {
-      await _birthdays.markSeen(
-        petId,
-        now.year,
-        month: milestone?.monthly == true ? now.month : null,
-      );
+      await _birthdays.markSeen(petId, year, month: month);
     } on Object {
       // A missed flag only means the card may show once more.
     }
