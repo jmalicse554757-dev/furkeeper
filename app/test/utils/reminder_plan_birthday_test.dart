@@ -69,6 +69,18 @@ void main() {
     );
   });
 
+  test('monthly milestone day: no reminder for it, only the next birthday', () {
+    // Jun 15 2033: 5 months old.
+    expect(
+      ReminderPlanner.birthdays(
+        [_pet('a', birthday: DateTime(2033, 1, 15))],
+        const ReminderTimes(),
+        DateTime(2033, 6, 15, 6),
+      ).single.at,
+      DateTime(2034, 1, 15, 8),
+    );
+  });
+
   test('memorial and no-birthday pets: none', () {
     expect(
       ReminderPlanner.birthdays(

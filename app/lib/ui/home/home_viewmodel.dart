@@ -93,26 +93,33 @@ class HomeViewModel extends ChangeNotifier {
 
   /// Birthday celebrations already shown (on this phone).
   final BirthdayRepository? _birthdays;
-  final List<String> _birthdayQueue = [];
+
+  /// Waiting cards: [month] null = a birthday, else a monthly card.
+  final List<({String petId, int? month})> _birthdayQueue = [];
   final Set<String> _birthdayChecked = {};
   bool _birthdayOpen = false;
 
-  /// Living pets with a birthday today whose card hasn't shown this year
-  /// join the queue (once per pet per birthday).
+  /// Living pets with a birthday (once per pet per year) or a monthly
+  /// milestone (months 1-11, once per pet per month) today join the queue
+  /// unless their card already showed.
   Future<void> _checkBirthdays() async {
     final BirthdayRepository? birthdays = _birthdays;
     if (birthdays == null) return;
     final DateTime now = _clock();
-    for (final Pet pet in birthdayPets(pets, now)) {
-      if (!_birthdayChecked.add('${pet.id}|${now.year}')) continue;
+    for (final Pet pet in pets) {
+      final Milestone? m = milestoneToday(pet, now);
+      if (m == null) continue;
+      final int? month = m.monthly ? now.month : null;
+      final String key = birthdaySeenEntry(pet.id, now.year, month: month);
+      if (!_birthdayChecked.add(key)) continue;
       bool seen = true;
       try {
-        seen = await birthdays.seen(pet.id, now.year);
+        seen = await birthdays.seen(pet.id, now.year, month: month);
       } on Object {
         seen = true;
       }
       if (seen || _disposed) continue;
-      _birthdayQueue.add(pet.id);
+      _birthdayQueue.add((petId: pet.id, month: month));
       notifyListeners();
     }
   }
@@ -123,9 +130,13 @@ class HomeViewModel extends ChangeNotifier {
   String? takeBirthday() {
     if (_birthdayOpen || _askReminders || _birthdayQueue.isEmpty) return null;
     _birthdayOpen = true;
-    final String petId = _birthdayQueue.removeAt(0);
+    final (:String petId, :int? month) = _birthdayQueue.removeAt(0);
     final DateTime now = _clock();
-    unawaited(_birthdays?.markSeen(petId, now.year).catchError((Object _) {}));
+    unawaited(
+      _birthdays
+          ?.markSeen(petId, now.year, month: month)
+          .catchError((Object _) {}),
+    );
     return petId;
   }
 

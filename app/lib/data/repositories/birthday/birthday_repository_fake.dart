@@ -7,14 +7,15 @@ class BirthdayRepositoryFake implements BirthdayRepository {
 
   final bool seenAll;
 
-  /// "petId|year" entries marked seen.
+  /// "petId|year" (birthday) and "petId|year|month" (monthly) entries
+  /// marked seen.
   final Set<String> marked = {};
 
   @override
-  Future<bool> seen(String petId, int year) async =>
-      seenAll || marked.contains('$petId|$year');
+  Future<bool> seen(String petId, int year, {int? month}) async =>
+      seenAll || marked.contains(birthdaySeenEntry(petId, year, month: month));
 
   @override
-  Future<void> markSeen(String petId, int year) async =>
-      marked.add('$petId|$year');
+  Future<void> markSeen(String petId, int year, {int? month}) async =>
+      marked.add(birthdaySeenEntry(petId, year, month: month));
 }
