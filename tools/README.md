@@ -102,6 +102,27 @@ update the tracker, and load it again with script 2.
 npm run clinic-flags -- --project furkeeper-dev
 ```
 
+## Demo seed — `demo_seed/seed.mjs`
+Fills a **test account** with sample pets and records for the Monday CRUD check and the demo video.
+Only ever touches `furkeeper-dev` (it refuses any other project) and only the test account's own
+pets at fixed `demo-*` ids, so `--reset` removes exactly what it added and nothing a person entered.
+No photos (they stay on the phone). Dry run unless `--apply`; every write is logged in `adminLog`.
+
+Get the test account's uid from the Firebase console (Authentication → the test user → User UID).
+`--today` sets the day the data is built around (defaults to the laptop's date); use the demo day so
+one pet shows its birthday card and another its monthly card. It seeds three pets: Rex (dog, birthday
+= that day two years ago → birthday card), Luna (cat, born five months before → monthly card), and
+Max (dog) with a full history — one record of every type, one due that day, one in 3 days, one
+overdue, one "suggested", plus weights for the charts.
+```
+# see what it would write (nothing is saved):
+npm run demo-seed -- --project furkeeper-dev --uid <uid>
+# write it, built around the demo day:
+npm run demo-seed -- --project furkeeper-dev --uid <uid> --today 2026-12-14 --apply
+# remove only the demo data again:
+npm run demo-seed -- --project furkeeper-dev --uid <uid> --reset --apply
+```
+
 ## Tests
 `npm test` (no login, no network). `load_verified_clinics` and `clinic_flags` were also run end to
 end against the Firestore emulator with the sample CSV (dry run, `--apply`, adminLog check).
