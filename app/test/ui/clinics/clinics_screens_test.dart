@@ -354,7 +354,16 @@ void main() {
         find.text(ClinicDetailsScreen.reportLabel),
         200,
       );
-      expect(find.text(ClinicDetailsScreen.osmCredit), findsNothing);
+      // M6: the credit still exists only once and only inside the mini map's
+      // MapCredit (BR-45) — never a second copy near the report at the end.
+      expect(find.text(ClinicDetailsScreen.osmCredit), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(MapCredit),
+          matching: find.text(ClinicDetailsScreen.osmCredit),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('M6: exactly one OSM credit, inside the small map', (

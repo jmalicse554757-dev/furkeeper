@@ -17,6 +17,7 @@ import 'package:furkeeper/ui/clinics/vet_map_screen.dart';
 import 'package:furkeeper/ui/clinics/widgets/clinic_map.dart';
 import 'package:furkeeper/ui/clinics/widgets/clinic_pin.dart';
 import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
+import 'package:furkeeper/ui/core/widgets/responsive_text.dart';
 import 'package:furkeeper/utils/result.dart';
 import 'package:furkeeper/utils/text_limits.dart';
 
@@ -164,9 +165,11 @@ class _Details extends StatelessWidget {
             const SizedBox(height: AppSpacing.s16),
             Semantics(
               header: true,
-              child: Text(
-                clinic.name,
-                style: AppTextStyles.display.copyWith(fontSize: 28),
+              child: MaxTextScale(
+                child: Text(
+                  clinic.name,
+                  style: AppTextStyles.display.copyWith(fontSize: 28),
+                ),
               ),
             ),
             const SizedBox(height: 4),
@@ -584,8 +587,11 @@ class _Action extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 6),
-            Text(
+            // One word in a third of the width; scale down so it can't
+            // overflow at big text (fix/small-screen-text).
+            FittedTitle(
               label,
+              alignment: Alignment.center,
               style: AppTextStyles.bodySmall.copyWith(
                 fontWeight: FontWeight.w700,
                 color: AppColors.ink,

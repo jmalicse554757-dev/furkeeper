@@ -8,6 +8,7 @@ import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/ui/core/widgets/primary_button.dart';
+import 'package:furkeeper/ui/core/widgets/responsive_text.dart';
 import 'package:furkeeper/ui/onboarding/welcome_viewmodel.dart';
 
 class _Slide {
@@ -115,8 +116,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       // everything else keeps the 24 px gutter.
       body: SafeArea(
         child: Padding(
+          // Skip sat flush against the top edge and looked clipped on a short
+          // screen; give it clearance (fix/small-screen-text).
           padding: const EdgeInsets.only(
-            top: AppSpacing.s8,
+            top: AppSpacing.s16,
             bottom: AppSpacing.s24,
           ),
           child: Column(
@@ -270,9 +273,11 @@ class _SlideView extends StatelessWidget {
               const SizedBox(height: AppSpacing.s8),
               Semantics(
                 header: true,
-                child: Text(
-                  slide.title,
-                  style: AppTextStyles.display.copyWith(letterSpacing: -0.64),
+                child: MaxTextScale(
+                  child: Text(
+                    slide.title,
+                    style: AppTextStyles.display.copyWith(letterSpacing: -0.64),
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.s8),

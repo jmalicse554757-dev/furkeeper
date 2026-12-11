@@ -10,6 +10,7 @@ import 'package:furkeeper/data/models/record_type.dart';
 import 'package:furkeeper/ui/core/widgets/app_background.dart';
 import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
+import 'package:furkeeper/ui/core/widgets/responsive_text.dart';
 import 'package:furkeeper/ui/records/widgets/record_visuals.dart';
 import 'package:furkeeper/ui/reminders/notification_feed.dart';
 import 'package:furkeeper/ui/reminders/notifications_viewmodel.dart';
@@ -89,27 +90,16 @@ class NotificationsScreen extends StatelessWidget {
                 AppSpacing.s32,
               ),
               children: [
-                Row(
-                  children: [
-                    RoundBackButton(onPressed: () => _back(context)),
-                    const SizedBox(width: AppSpacing.s16),
-                    Expanded(
-                      child: Semantics(
-                        header: true,
-                        child: Text(
-                          'Notifications',
-                          style: AppTextStyles.display.copyWith(fontSize: 28),
-                        ),
-                      ),
-                    ),
-                    if (vm.hasUnread)
-                      TextLink(
-                        label: markAllLabel,
-                        onPressed: vm.markAllRead.running
-                            ? null
-                            : () => vm.markAllRead.execute(),
-                      ),
-                  ],
+                _Header(
+                  onBack: () => _back(context),
+                  action: vm.hasUnread
+                      ? TextLink(
+                          label: markAllLabel,
+                          onPressed: vm.markAllRead.running
+                              ? null
+                              : () => vm.markAllRead.execute(),
+                        )
+                      : null,
                 ),
                 const SizedBox(height: AppSpacing.s24),
                 // B8: the caught-up empty state carries its own Buddy, so the
@@ -160,6 +150,44 @@ class NotificationsScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Back button + "Notifications" + optional action. The one-word title scales
+/// down instead of breaking a letter per line; when the font is large the
+/// action stacks under the title instead of overlapping it.
+class _Header extends StatelessWidget {
+  const _Header({required this.onBack, this.action});
+
+  final VoidCallback onBack;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final double scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+    final Widget title = Expanded(
+      child: Semantics(
+        header: true,
+        child: FittedTitle(
+          'Notifications',
+          style: AppTextStyles.display.copyWith(fontSize: 28),
+        ),
+      ),
+    );
+    final Widget back = RoundBackButton(onPressed: onBack);
+    const SizedBox gap = SizedBox(width: AppSpacing.s16);
+    final Widget? act = action;
+    if (act == null) return Row(children: [back, gap, title]);
+    if (scale > 1.3) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [back, gap, title]),
+          Align(alignment: Alignment.centerRight, child: act),
+        ],
+      );
+    }
+    return Row(children: [back, gap, title, act]);
   }
 }
 
