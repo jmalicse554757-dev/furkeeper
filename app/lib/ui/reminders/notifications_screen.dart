@@ -472,11 +472,15 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final double scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+    // At big text, trim the Buddy and top space so the "caught up" title stays
+    // in view instead of being pushed below the fold (fix/small-screen-text).
+    final bool big = scale > 1.3;
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.s32),
+      padding: EdgeInsets.only(top: big ? AppSpacing.s16 : AppSpacing.s32),
       child: Column(
         children: [
-          const ExcludeSemantics(child: BuddyImage(height: 96)),
+          ExcludeSemantics(child: BuddyImage(height: big ? 64 : 96)),
           const SizedBox(height: AppSpacing.s16),
           Text(
             NotificationsScreen.emptyTitle,
