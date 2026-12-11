@@ -13,7 +13,7 @@ import {
   describe,
   parseToday,
 } from '../demo_seed/plan.mjs';
-import { parseArgs } from '../demo_seed/seed.mjs';
+import { ensureCanSeed, parseArgs } from '../demo_seed/seed.mjs';
 
 const TODAY = new Date(2026, 11, 14); // Dec 14, 2026 (local midnight)
 
@@ -158,4 +158,22 @@ test('parseArgs requires a uid and reads the flags', () => {
 
 test('parseArgs rejects unknown options', () => {
   assert.throws(() => parseArgs(['--project', 'furkeeper-dev', '--uid', 'u1', '--nope']), /Unknown option/);
+});
+
+test('ensureCanSeed refuses a second seed when demo pets already exist', () => {
+  // Running --apply twice would otherwise add another copy and bump petCount
+  // again; refuse so the user resets first.
+  assert.throws(
+    () => ensureCanSeed({ demoPetsExist: true, currentPetCount: 3, adding: 3 }),
+    /Demo pets already exist, run --reset first\./,
+  );
+});
+
+test('ensureCanSeed allows a clean seed and keeps the 20-pet limit (BR-07)', () => {
+  assert.doesNotThrow(() => ensureCanSeed({ demoPetsExist: false, currentPetCount: 0, adding: 3 }));
+  assert.doesNotThrow(() => ensureCanSeed({ demoPetsExist: false, currentPetCount: 17, adding: 3 }));
+  assert.throws(
+    () => ensureCanSeed({ demoPetsExist: false, currentPetCount: 18, adding: 3 }),
+    /20-pet limit \(BR-07\)/,
+  );
 });

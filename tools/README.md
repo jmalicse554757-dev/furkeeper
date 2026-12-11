@@ -110,7 +110,9 @@ field, so the data still passes `validPet`), so `--reset` removes exactly what i
 person entered. Like the app's add-pet batch (BR-07), it moves `users.petCount`/`lastPetId` so
 Profile shows the right count and the app can delete a demo pet; `--reset` moves them back. The test
 account must already exist (sign in once in the app first). No photos (they stay on the phone). Dry
-run unless `--apply`; every write is logged in `adminLog`.
+run unless `--apply`; every write is logged in `adminLog`. If the demo pets are already there,
+`--apply` refuses ("Demo pets already exist, run --reset first.") so it can't add a second copy and
+push `petCount` up again — run `--reset --apply` first, then seed.
 
 Get the test account's uid from the Firebase console (Authentication → the test user → User UID).
 `--today` sets the day the data is built around (defaults to the laptop's date); use the demo day so

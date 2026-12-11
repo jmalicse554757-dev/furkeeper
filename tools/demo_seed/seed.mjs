@@ -34,6 +34,23 @@ import {
 const PROJECT = 'furkeeper-dev';
 const MAX_PETS = 20; // BR-07
 
+/**
+ * Guards a seed write. Refuses when the demo pets are already there so a
+ * second --apply can't add another copy and push petCount up again (run
+ * --reset first). Also keeps the account within the 20-pet limit (BR-07).
+ */
+export function ensureCanSeed({ demoPetsExist, currentPetCount, adding, max = MAX_PETS }) {
+  if (demoPetsExist) {
+    throw new Error('Demo pets already exist, run --reset first.');
+  }
+  if (currentPetCount + adding > max) {
+    throw new Error(
+      `The account already has ${currentPetCount} pet(s); adding ${adding} would pass the ` +
+        `${max}-pet limit (BR-07). Remove some pets, or use a fresh test account.`,
+    );
+  }
+}
+
 export function parseArgs(argv) {
   const args = { apply: false, project: null, uid: null, today: null, reset: false, list: false };
   for (let i = 0; i < argv.length; i++) {
@@ -201,13 +218,12 @@ async function runSeed(db, args, by) {
     return;
   }
   const user = await requireUser(db, args.uid);
-  const current = user.get('petCount') ?? 0;
-  if (current + docs.pets.length > MAX_PETS) {
-    throw new Error(
-      `The account already has ${current} pet(s); adding ${docs.pets.length} would pass the ` +
-        `${MAX_PETS}-pet limit (BR-07). Remove some pets, or use a fresh test account.`,
-    );
-  }
+  const existing = await findDemo(db, args.uid);
+  ensureCanSeed({
+    demoPetsExist: existing.petRefs.length > 0,
+    currentPetCount: user.get('petCount') ?? 0,
+    adding: docs.pets.length,
+  });
   await commitSets(db, seedOps(db, args.uid, docs, by, todayText));
   console.log('Done.');
 }
