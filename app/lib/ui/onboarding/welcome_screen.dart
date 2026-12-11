@@ -240,58 +240,75 @@ class _SlideView extends StatelessWidget {
   Widget build(BuildContext context) {
     // Scrolls only when the text is very large or the screen very small.
     // The gutter is inside the slide, so the slide itself is full width.
+    final double scale = MediaQuery.textScalerOf(context).scale(16) / 16;
     return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 220,
-                  height: 220,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: slide.circleColor,
-                    shape: BoxShape.circle,
+      builder: (context, constraints) {
+        // The headline and body come first. The illustration takes the room
+        // left over: on a short slide (large text or a small screen) it
+        // shrinks, then drops out, so the whole headline stays in the visible
+        // slide instead of being pushed below the fold (fix/small-screen-text).
+        final double avail = constraints.maxHeight;
+        double art = 220;
+        if (scale > 1.3 || avail < 480) {
+          art = (avail * 0.30).clamp(0, 180);
+          if (art < 90) art = 0;
+        }
+        return SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: avail),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (art > 0) ...[
+                  Center(
+                    child: Container(
+                      width: art,
+                      height: art,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: slide.circleColor,
+                        shape: BoxShape.circle,
+                      ),
+                      child: FittedBox(fit: BoxFit.scaleDown, child: slide.art),
+                    ),
                   ),
-                  child: slide.art,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.s40),
-              // Teal 700, not Teal: 14 px text needs 4.5:1 contrast.
-              Text(
-                slide.eyebrow,
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.teal700,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.s8),
-              Semantics(
-                header: true,
-                child: MaxTextScale(
-                  child: Text(
-                    slide.title,
-                    style: AppTextStyles.display.copyWith(letterSpacing: -0.64),
+                  SizedBox(height: art < 220 ? AppSpacing.s24 : AppSpacing.s40),
+                ],
+                // Teal 700, not Teal: 14 px text needs 4.5:1 contrast.
+                Text(
+                  slide.eyebrow,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.teal700,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.s8),
-              Text(
-                slide.body,
-                style: AppTextStyles.body.copyWith(
-                  color: AppColors.gray,
-                  height: 1.55,
+                const SizedBox(height: AppSpacing.s8),
+                Semantics(
+                  header: true,
+                  child: MaxTextScale(
+                    child: Text(
+                      slide.title,
+                      style: AppTextStyles.display.copyWith(
+                        letterSpacing: -0.64,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: AppSpacing.s8),
+                Text(
+                  slide.body,
+                  style: AppTextStyles.body.copyWith(
+                    color: AppColors.gray,
+                    height: 1.55,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

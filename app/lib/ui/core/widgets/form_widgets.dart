@@ -4,7 +4,6 @@ import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/ui/core/widgets/app_text_field.dart';
-import 'package:furkeeper/ui/core/widgets/responsive_text.dart';
 import 'package:furkeeper/utils/date_text.dart';
 
 // Shared form parts (Add/Edit pet, Add/Edit record): choice pills, toggle,
@@ -339,10 +338,13 @@ class DateField extends StatelessWidget {
                       height: AppSpacing.buttonHeight,
                       padding: const EdgeInsets.only(left: AppSpacing.s16),
                       alignment: Alignment.centerLeft,
-                      // Scale down to fit this half-width field instead of
-                      // clipping the date to "Dec 10, 2…" (fix/small-screen-text).
-                      child: FittedTitle(
+                      // A field value is never scaled down; it shows at full
+                      // size. When the text is large the caller stacks this
+                      // field full width so the date fits (fix/small-screen-text).
+                      child: Text(
                         date == null ? placeholder : textOf(date),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.body.copyWith(
                           color: date == null ? AppColors.gray : AppColors.ink,
                         ),

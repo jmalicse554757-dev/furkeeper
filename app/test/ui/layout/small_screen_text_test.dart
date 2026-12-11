@@ -3,6 +3,7 @@
 // "No overflow" catches the 200% overlaps/off-edge; the shared FittedTitle /
 // MaxTextScale fixes are unit-tested for the 100% clipping.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -138,6 +139,20 @@ void main() {
           ),
         );
         expectNoOverflow(tester);
+        // The first slide's whole headline must sit inside the visible slide
+        // (a parent clip wouldn't throw, so check the rect, not just overflow).
+        const String headline = "Your pet's vet booklet, now in your pocket";
+        final Finder title = find.text(headline);
+        expect(title, findsOneWidget);
+        final Rect titleRect = tester.getRect(title);
+        final Rect slide = tester.getRect(
+          find.ancestor(
+            of: title,
+            matching: find.byType(SingleChildScrollView),
+          ),
+        );
+        expect(titleRect.top, greaterThanOrEqualTo(slide.top - 0.5));
+        expect(titleRect.bottom, lessThanOrEqualTo(slide.bottom + 0.5));
       });
 
       testWidgets('Log in at $at', (tester) async {
@@ -270,5 +285,34 @@ void main() {
         expectNoOverflow(tester);
       });
     }
+  });
+
+  testWidgets('Edit pet birthday shows at full size (not shrunk) at 200%', (
+    tester,
+  ) async {
+    const String date = 'Aug 12, 2024';
+    Future<double> dateHeightAt(double scale) async {
+      await useScreen(tester, textScale: scale);
+      final GoRouter router = await pumpApp(
+        tester,
+        petRepository: PetRepositoryFake(pets: [_pet]),
+      );
+      router.goNamed(
+        AppRouteNames.editPet,
+        pathParameters: {AppRouteParams.petId: _pet.id},
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(date), findsOneWidget);
+      return tester.getRect(find.text(date)).height;
+    }
+
+    final double h100 = await dateHeightAt(1.0);
+    final double h200 = await dateHeightAt(2.0);
+    // The date is never scaled down: at 200% it paints at least as tall as at
+    // 100% (the old FittedBox shrank it to ~0.43).
+    expect(h200, greaterThanOrEqualTo(h100));
+    // And it is not clipped to "Aug 12, 2…": the stacked full-width field fits.
+    final RenderParagraph paragraph = tester.renderObject(find.text(date));
+    expect(paragraph.didExceedMaxLines, isFalse);
   });
 }
