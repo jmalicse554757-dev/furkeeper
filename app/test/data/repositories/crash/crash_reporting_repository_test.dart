@@ -22,6 +22,7 @@ UserProfile _profile({required bool crash}) => UserProfile(
 class _FakeCrashService implements CrashReportingService {
   final List<bool> enabledCalls = [];
   final List<Object> sent = [];
+  final List<Object> nonFatal = [];
 
   @override
   Future<void> setEnabled(bool enabled) async => enabledCalls.add(enabled);
@@ -33,6 +34,10 @@ class _FakeCrashService implements CrashReportingService {
   @override
   Future<void> recordError(Object error, StackTrace stack) async =>
       sent.add(error);
+
+  @override
+  Future<void> recordNonFatalError(Object error, StackTrace stack) async =>
+      nonFatal.add(error);
 }
 
 Future<void> _settle() async {
@@ -150,4 +155,46 @@ void main() {
       s.repo.dispose();
     },
   );
+
+  test('non-fatal errors follow the same consent as crashes', () async {
+    final _Setup off = _Setup(crash: false);
+    await off.start();
+    off.repo.recordNonFatal(StateError('caught'), StackTrace.empty);
+    expect(off.service.nonFatal, isEmpty);
+    off.repo.dispose();
+
+    final _Setup on = _Setup(crash: true);
+    await on.start();
+    final StateError error = StateError('caught');
+    on.repo.recordNonFatal(error, StackTrace.empty);
+    expect(on.service.nonFatal, [error]);
+    expect(on.service.sent, isEmpty, reason: 'non-fatal is separate from crashes');
+    on.repo.dispose();
+  });
+
+  test('the platform error handler records then chains to the previous one', () async {
+    final FlutterExceptionHandler? savedFlutter = FlutterError.onError;
+    final bool Function(Object, StackTrace)? savedPlatform =
+        PlatformDispatcher.instance.onError;
+    final List<Object> previousSaw = [];
+    PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+      previousSaw.add(error);
+      return true; // the earlier handler says it handled it
+    };
+
+    final _Setup s = _Setup(crash: true);
+    try {
+      s.repo.start(); // installs the chaining handlers
+      await _settle();
+      final StateError error = StateError('platform boom');
+      final bool handled = PlatformDispatcher.instance.onError!(error, StackTrace.empty);
+      expect(s.service.sent, [error], reason: 'recorded while consent is on');
+      expect(previousSaw, [error], reason: 'the previous handler still runs');
+      expect(handled, isTrue, reason: 'the previous handler\'s result is returned');
+    } finally {
+      FlutterError.onError = savedFlutter;
+      PlatformDispatcher.instance.onError = savedPlatform;
+      s.repo.dispose();
+    }
+  });
 }

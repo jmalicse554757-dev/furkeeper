@@ -13,6 +13,7 @@ import 'package:furkeeper/data/repositories/reminder/reminder_repository.dart';
 import 'package:furkeeper/data/repositories/user/user_repository.dart';
 import 'package:furkeeper/data/services/local_notification_service.dart';
 import 'package:furkeeper/data/services/local_prefs_service.dart';
+import 'package:furkeeper/utils/non_fatal.dart';
 import 'package:furkeeper/utils/reminder_plan.dart';
 
 /// F11 (A1 audit, planner pick A): the phone notification never names the
@@ -33,6 +34,7 @@ class ReminderRepositoryLocal implements ReminderRepository {
     DateTime Function()? now,
     this.debounce = const Duration(milliseconds: 300),
     void Function(String message)? log,
+    this.reportError,
   }) : _now = now ?? DateTime.now,
        _log = log ?? _debugLog;
 
@@ -53,6 +55,10 @@ class ReminderRepositoryLocal implements ReminderRepository {
 
   /// Counts and error types only, never titles or names (15.7).
   final void Function(String message) _log;
+
+  /// Reports a caught background error as non-fatal (null in tests and when
+  /// crash reporting is off). Given a PII-free error only.
+  final void Function(Object error, StackTrace stack)? reportError;
 
   final StreamController<ReminderTap> _taps = StreamController.broadcast();
   StreamSubscription<AppUser?>? _userSub;
@@ -79,6 +85,14 @@ class ReminderRepositoryLocal implements ReminderRepository {
     if (tap != null) _taps.add(tap);
   }
 
+  /// Logs a caught background error and, when wired, reports it as non-fatal
+  /// (BR: reminders keep working either way). The report carries only the
+  /// [operation] label and the error type, never names or record text.
+  void _swallow(String operation, Object error, StackTrace stack) {
+    _log('Reminders $operation failed (${error.runtimeType})');
+    reportError?.call(NonFatalReport(operation, error), stack);
+  }
+
   @override
   Future<void> start() async {
     if (_started) return;
@@ -90,8 +104,8 @@ class ReminderRepositoryLocal implements ReminderRepository {
         // Sent after the first frame has a listener.
         scheduleMicrotask(() => _onTap(launch));
       }
-    } on Object catch (error) {
-      _log('Reminders init failed (${error.runtimeType})');
+    } on Object catch (error, stack) {
+      _swallow('init', error, stack);
     }
     _userSub = _auth.watchUser().listen(
       (AppUser? user) => _follow(user?.uid),
@@ -197,16 +211,16 @@ class ReminderRepositoryLocal implements ReminderRepository {
       ]);
       _applied = signature;
       _log('Reminders scheduled: ${plan.length} + ${birthdays.length}');
-    } on Object catch (error) {
-      _log('Reminders schedule failed (${error.runtimeType})');
+    } on Object catch (error, stack) {
+      _swallow('schedule', error, stack);
     }
   }
 
   Future<void> _cancelAll() async {
     try {
       await _notifications.cancelAll();
-    } on Object catch (error) {
-      _log('Reminders cancel failed (${error.runtimeType})');
+    } on Object catch (error, stack) {
+      _swallow('cancel', error, stack);
     }
   }
 

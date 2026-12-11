@@ -40,10 +40,13 @@ class CrashReportingRepository {
         previous?.call(details);
         recordFlutterError(details);
       };
+      final bool Function(Object, StackTrace)? previousPlatform =
+          PlatformDispatcher.instance.onError;
       PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
         recordError(error, stack);
-        // Not handled here: the default handler still prints it.
-        return false;
+        // Let any handler that was already set decide; if there was none,
+        // return false so the default handler still prints it.
+        return previousPlatform?.call(error, stack) ?? false;
       };
     }
     _userSub = _auth.watchUser().listen(
@@ -60,6 +63,13 @@ class CrashReportingRepository {
   /// Sent only while [enabled].
   void recordError(Object error, StackTrace stack) {
     if (enabled) unawaited(_service.recordError(error, stack));
+  }
+
+  /// A caught error a repository recovered from, recorded as non-fatal.
+  /// Sent only while [enabled]. Pass a PII-free error (type and operation,
+  /// never names, emails or record text); the user's data is never sent.
+  void recordNonFatal(Object error, StackTrace stack) {
+    if (enabled) unawaited(_service.recordNonFatalError(error, stack));
   }
 
   void _follow(String? uid) {

@@ -12,6 +12,10 @@ abstract interface class CrashReportingService {
   Future<void> recordFlutterError(FlutterErrorDetails details);
 
   Future<void> recordError(Object error, StackTrace stack);
+
+  /// A caught error the app recovered from (Crashlytics "non-fatal"): it
+  /// shows up separately from crashes and never ends the app.
+  Future<void> recordNonFatalError(Object error, StackTrace stack);
 }
 
 class FirebaseCrashReportingService implements CrashReportingService {
@@ -32,4 +36,8 @@ class FirebaseCrashReportingService implements CrashReportingService {
   @override
   Future<void> recordError(Object error, StackTrace stack) =>
       _crashlytics.recordError(error, stack, fatal: true);
+
+  @override
+  Future<void> recordNonFatalError(Object error, StackTrace stack) =>
+      _crashlytics.recordError(error, stack, fatal: false);
 }
