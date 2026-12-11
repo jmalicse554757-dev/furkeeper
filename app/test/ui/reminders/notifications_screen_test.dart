@@ -134,8 +134,10 @@ void main() {
     final NotificationRepositoryFake notifications =
         NotificationRepositoryFake();
     await _open(tester, notifications: notifications);
+    // The overdue heartworm reminder shows in both Today and Earlier, so the
+    // text matches more than once; scroll to (and tap) the first match.
     await tester.scrollUntilVisible(
-      find.text('Heartworm prevention is overdue'),
+      find.text('Heartworm prevention is overdue').first,
       200,
     );
     await tester.tap(find.text('Heartworm prevention is overdue').first);

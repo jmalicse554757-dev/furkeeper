@@ -460,44 +460,57 @@ class _Chips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final ClinicFilter f in ClinicFilter.values) ...[
-            Semantics(
-              button: true,
-              selected: f == selected,
-              inMutuallyExclusiveGroup: true,
-              label: f.label,
-              onTap: () => onSelected(f),
-              excludeSemantics: true,
-              child: Material(
-                color: f == selected ? AppColors.ink : AppColors.white,
-                shape: const StadiumBorder(),
-                elevation: f == selected ? 0 : 2,
-                shadowColor: const Color(0x22111827),
-                child: InkWell(
-                  customBorder: const StadiumBorder(),
-                  onTap: () => onSelected(f),
-                  child: Container(
-                    height: AppSpacing.minTouchTarget,
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    alignment: Alignment.center,
-                    child: Text(
-                      f.label,
-                      style: AppTextStyles.body.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: f == selected ? AppColors.white : AppColors.ink,
+    // Fade the right edge so it's clear the chips scroll sideways when they
+    // don't all fit (fix/small-screen-text). Paint-only: taps still land.
+    return ShaderMask(
+      shaderCallback: (Rect rect) => const LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: [Colors.black, Colors.black, Colors.transparent],
+        stops: [0.0, 0.92, 1.0],
+      ).createShader(rect),
+      blendMode: BlendMode.dstIn,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final ClinicFilter f in ClinicFilter.values) ...[
+              Semantics(
+                button: true,
+                selected: f == selected,
+                inMutuallyExclusiveGroup: true,
+                label: f.label,
+                onTap: () => onSelected(f),
+                excludeSemantics: true,
+                child: Material(
+                  color: f == selected ? AppColors.ink : AppColors.white,
+                  shape: const StadiumBorder(),
+                  elevation: f == selected ? 0 : 2,
+                  shadowColor: const Color(0x22111827),
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: () => onSelected(f),
+                    child: Container(
+                      height: AppSpacing.minTouchTarget,
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      alignment: Alignment.center,
+                      child: Text(
+                        f.label,
+                        style: AppTextStyles.body.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: f == selected
+                              ? AppColors.white
+                              : AppColors.ink,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
+              const SizedBox(width: 8),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

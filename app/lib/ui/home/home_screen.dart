@@ -16,6 +16,7 @@ import 'package:furkeeper/ui/core/widgets/secondary_button.dart';
 import 'package:furkeeper/ui/home/widgets/home_care_widgets.dart';
 import 'package:furkeeper/ui/home/home_viewmodel.dart';
 import 'package:furkeeper/ui/core/widgets/loading_skeleton_view.dart';
+import 'package:furkeeper/ui/core/widgets/responsive_text.dart';
 import 'package:furkeeper/ui/pets/my_pets_screen.dart';
 import 'package:furkeeper/ui/pets/my_pets_viewmodel.dart';
 import 'package:furkeeper/ui/pets/no_pets_view.dart';
@@ -189,10 +190,8 @@ class _NoPetsHome extends StatelessWidget {
                         ),
                         Semantics(
                           header: true,
-                          child: Text(
+                          child: FittedTitle(
                             vm.firstName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: AppTextStyles.display.copyWith(fontSize: 26),
                           ),
                         ),
@@ -261,7 +260,9 @@ class _Header extends StatelessWidget {
     final Widget title = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        // Scale down to fit beside the buttons instead of breaking a word or
+        // clipping the name to "J…" on a narrow screen (fix/small-screen-text).
+        FittedTitle(
           greeting,
           style: AppTextStyles.bodySmall.copyWith(
             fontSize: 13,
@@ -270,10 +271,8 @@ class _Header extends StatelessWidget {
         ),
         Semantics(
           header: true,
-          child: Text(
+          child: FittedTitle(
             name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: AppTextStyles.display.copyWith(fontSize: 28),
           ),
         ),

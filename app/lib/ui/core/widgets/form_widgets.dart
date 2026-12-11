@@ -338,6 +338,9 @@ class DateField extends StatelessWidget {
                       height: AppSpacing.buttonHeight,
                       padding: const EdgeInsets.only(left: AppSpacing.s16),
                       alignment: Alignment.centerLeft,
+                      // A field value is never scaled down; it shows at full
+                      // size. When the text is large the caller stacks this
+                      // field full width so the date fits (fix/small-screen-text).
                       child: Text(
                         date == null ? placeholder : textOf(date),
                         maxLines: 1,

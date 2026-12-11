@@ -364,32 +364,45 @@ class _PetFormScreenState extends State<PetFormScreen> {
     ),
   ];
 
-  Widget _breedAndBirthday() => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Expanded(
-        child: AppTextField(
-          label: 'Breed',
-          controller: _breed,
-          hint: 'e.g. Aspin',
-          maxUtf16Units: PetLimits.breed,
-          textCapitalization: TextCapitalization.words,
-          onChanged: _vm.setBreed,
-        ),
-      ),
-      const SizedBox(width: AppSpacing.s16),
-      Expanded(
-        child: DateField(
-          label: 'Birthday',
-          labelSuffix: '(optional)',
-          value: _vm.birthday,
-          errorText: _vm.birthdayError,
-          onTap: _pickBirthday,
-          onClear: () => _vm.setBirthday(null),
-        ),
-      ),
-    ],
-  );
+  Widget _breedAndBirthday() {
+    final Widget breed = AppTextField(
+      label: 'Breed',
+      controller: _breed,
+      hint: 'e.g. Aspin',
+      maxUtf16Units: PetLimits.breed,
+      textCapitalization: TextCapitalization.words,
+      onChanged: _vm.setBreed,
+    );
+    final Widget birthday = DateField(
+      label: 'Birthday',
+      labelSuffix: '(optional)',
+      value: _vm.birthday,
+      errorText: _vm.birthdayError,
+      onTap: _pickBirthday,
+      onClear: () => _vm.setBirthday(null),
+    );
+    // At big text the half-width columns squeeze the date; stack them full
+    // width so the date shows at full size (fix/small-screen-text).
+    final double scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+    if (scale > 1.3) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          breed,
+          const SizedBox(height: AppSpacing.s16),
+          birthday,
+        ],
+      );
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: breed),
+        const SizedBox(width: AppSpacing.s16),
+        Expanded(child: birthday),
+      ],
+    );
+  }
 
   Widget _sexAndWeight() => Row(
     crossAxisAlignment: CrossAxisAlignment.start,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
+import 'package:furkeeper/ui/core/widgets/responsive_text.dart';
 
 /// Page frame for the account screens (prototype 3, 4, 13, 14): white,
 /// 24 px gutter, round Back button, scrolls when the keyboard is up.
@@ -107,11 +108,15 @@ class AuthHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // The headline wraps by word; cap its growth so 200% font does not
+        // run it off the screen (fix/small-screen-text).
         Semantics(
           header: true,
-          child: Text(
-            title,
-            style: AppTextStyles.display.copyWith(letterSpacing: -0.64),
+          child: MaxTextScale(
+            child: Text(
+              title,
+              style: AppTextStyles.display.copyWith(letterSpacing: -0.64),
+            ),
           ),
         ),
         if (text != null) ...[

@@ -14,6 +14,7 @@ import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
 import 'package:furkeeper/ui/pets/widgets/pet_avatar.dart';
 import 'package:furkeeper/ui/pets/edit_pet_screen.dart';
 import 'package:furkeeper/ui/core/widgets/loading_skeleton_view.dart';
+import 'package:furkeeper/ui/core/widgets/responsive_text.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/pets/pet_details_viewmodel.dart';
 import 'package:furkeeper/ui/pets/pet_form_viewmodel.dart';
@@ -437,10 +438,11 @@ class _Stats extends StatelessWidget {
             excludeSemantics: true,
             child: Column(
               children: [
-                Text(
+                // Scale the value to fit its narrow column instead of
+                // clipping (fix/small-screen-text).
+                FittedTitle(
                   value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  alignment: Alignment.center,
                   style: AppTextStyles.title.copyWith(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,

@@ -19,6 +19,7 @@ import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
 import 'package:furkeeper/ui/core/widgets/form_bits.dart';
 import 'package:furkeeper/ui/core/widgets/primary_button.dart';
+import 'package:furkeeper/ui/core/widgets/responsive_text.dart';
 import 'package:furkeeper/ui/core/widgets/secondary_button.dart';
 import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/records/add_record_screen.dart';
@@ -394,9 +395,11 @@ class _RecordDetailsScreenState extends State<RecordDetailsScreen> {
           children: [
             Semantics(
               header: true,
-              child: Text(
-                record.title,
-                style: AppTextStyles.display.copyWith(fontSize: 26),
+              child: MaxTextScale(
+                child: Text(
+                  record.title,
+                  style: AppTextStyles.display.copyWith(fontSize: 26),
+                ),
               ),
             ),
             Text(
@@ -624,6 +627,14 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final double scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+    final Text labelText = Text(
+      label,
+      style: AppTextStyles.body.copyWith(color: AppColors.gray),
+    );
+    final TextStyle valueStyle = AppTextStyles.body.copyWith(
+      fontWeight: FontWeight.w700,
+    );
     return MergeSemantics(
       child: Container(
         constraints: const BoxConstraints(minHeight: 60),
@@ -631,22 +642,34 @@ class _DetailRow extends StatelessWidget {
         decoration: const BoxDecoration(
           border: Border(bottom: BorderSide(color: AppColors.divider)),
         ),
-        child: Row(
-          children: [
-            Text(
-              label,
-              style: AppTextStyles.body.copyWith(color: AppColors.gray),
-            ),
-            const SizedBox(width: AppSpacing.s16),
-            Expanded(
-              child: Text(
-                value,
-                textAlign: TextAlign.end,
-                style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w700),
+        // When the text is large the side-by-side row leaves the value column
+        // too narrow and a lot number breaks one letter per line; stack the
+        // value under the label so it gets the full width (fix/small-screen-text).
+        child: scale > 1.3
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  labelText,
+                  const SizedBox(height: 4),
+                  Text(value, style: valueStyle),
+                ],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Flexible so a long label at big text wraps instead of
+                  // pushing the row off-screen (fix/small-screen-text).
+                  Flexible(child: labelText),
+                  const SizedBox(width: AppSpacing.s16),
+                  Expanded(
+                    child: Text(
+                      value,
+                      textAlign: TextAlign.end,
+                      style: valueStyle,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
       ),
     );
   }

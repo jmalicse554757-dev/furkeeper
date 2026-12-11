@@ -16,6 +16,7 @@ import 'package:furkeeper/ui/pets/widgets/memorial.dart';
 import 'package:furkeeper/ui/pets/widgets/my_pet_card.dart';
 import 'package:furkeeper/utils/buddy_help.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_help_button.dart';
+import 'package:furkeeper/ui/core/widgets/responsive_text.dart';
 
 /// My pets (screen 33, prototype v2 page 7): the Pets tab.
 class MyPetsScreen extends StatelessWidget {
@@ -138,7 +139,7 @@ class _Header extends StatelessWidget {
             children: [
               Semantics(
                 header: true,
-                child: Text(
+                child: FittedTitle(
                   'My pets',
                   style: AppTextStyles.display.copyWith(fontSize: 28),
                 ),

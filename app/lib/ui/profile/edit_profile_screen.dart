@@ -20,6 +20,7 @@ import 'package:furkeeper/ui/core/widgets/form_bits.dart';
 import 'package:furkeeper/ui/core/widgets/form_widgets.dart';
 import 'package:furkeeper/ui/core/widgets/password_checklist.dart';
 import 'package:furkeeper/ui/core/widgets/primary_button.dart';
+import 'package:furkeeper/ui/core/widgets/responsive_text.dart';
 import 'package:furkeeper/ui/profile/edit_profile_viewmodel.dart';
 import 'package:furkeeper/ui/profile/widgets/city_picker_sheet.dart';
 import 'package:furkeeper/ui/profile/widgets/phone_input.dart';
@@ -339,7 +340,9 @@ class _EditProfileBodyState extends State<_EditProfileBody> {
                         padding: const EdgeInsets.only(top: 8),
                         child: Semantics(
                           header: true,
-                          child: Text(
+                          // Scale down to one line so big text can't wrap the
+                          // title down over the avatar (fix/small-screen-text).
+                          child: FittedTitle(
                             EditProfileScreen.title,
                             style: AppTextStyles.headline.copyWith(
                               color: AppColors.white,

@@ -8,6 +8,7 @@ import 'package:furkeeper/app/theme/app_colors.dart';
 import 'package:furkeeper/app/theme/app_spacing.dart';
 import 'package:furkeeper/app/theme/app_text_styles.dart';
 import 'package:furkeeper/ui/core/widgets/app_assets.dart';
+import 'package:furkeeper/ui/core/widgets/responsive_text.dart';
 import 'package:furkeeper/ui/offline/no_internet_view.dart';
 import 'package:furkeeper/ui/onboarding/splash_viewmodel.dart';
 import 'package:furkeeper/ui/onboarding/widgets/buddy_parade.dart';
@@ -137,20 +138,24 @@ class _SplashScreenState extends State<SplashScreen> {
           ),
         ),
         const SizedBox(height: AppSpacing.s24),
-        const Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: 'Fur',
-                style: TextStyle(color: AppColors.teal),
-              ),
-              TextSpan(
-                text: 'Keeper',
-                style: TextStyle(color: AppColors.teal900),
-              ),
-            ],
+        // "FurKeeper" is one word with no break point; cap the scale so big
+        // text can't run it off the screen (fix/small-screen-text).
+        const MaxTextScale(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: 'Fur',
+                  style: TextStyle(color: AppColors.teal),
+                ),
+                TextSpan(
+                  text: 'Keeper',
+                  style: TextStyle(color: AppColors.teal900),
+                ),
+              ],
+            ),
+            style: _wordmarkStyle,
           ),
-          style: _wordmarkStyle,
         ),
         const SizedBox(height: AppSpacing.s8),
         Text(
