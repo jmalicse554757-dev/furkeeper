@@ -11,6 +11,7 @@ import 'package:furkeeper/data/repositories/notification/notification_repository
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
 import 'package:furkeeper/data/repositories/record/record_repository_fake.dart';
 import 'package:furkeeper/data/repositories/reminder/reminder_repository_fake.dart';
+import 'package:furkeeper/ui/core/widgets/buddy_image.dart';
 import 'package:furkeeper/ui/records/record_details_screen.dart';
 import 'package:furkeeper/ui/reminders/notifications_screen.dart';
 
@@ -153,39 +154,49 @@ void main() {
     expect(find.text(NotificationsScreen.offTitle), findsNothing);
   });
 
-  testWidgets('nothing yet: the empty text', (tester) async {
-    await _open(tester, records: const []);
-    expect(find.text(NotificationsScreen.emptyTitle), findsOneWidget);
-  });
-
-  testWidgets('Home: the bell has a dot while something is unread', (
+  testWidgets('all caught up: the friendly empty state with one Buddy', (
     tester,
   ) async {
-    tester.view
-      ..physicalSize = const Size(1170, 2532)
-      ..devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-    final NotificationRepositoryFake notifications =
-        NotificationRepositoryFake();
-    final GoRouter router = await pumpApp(
-      tester,
-      petRepository: PetRepositoryFake(pets: [_bantay]),
-      recordRepository: RecordRepositoryFake(records: _records()),
-      notificationRepository: notifications,
-    );
-    expect(find.bySemanticsLabel('Notifications, new'), findsOneWidget);
-
-    router.pushNamed(AppRouteNames.notifications);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(NotificationsScreen.markAllLabel));
-    await tester.pumpAndSettle();
-    router.pop();
-    await tester.pumpAndSettle();
-    // Home builds a fresh feed: everything is read now.
-    router.goNamed(AppRouteNames.pets);
-    await tester.pumpAndSettle();
-    router.goNamed(AppRouteNames.home);
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('Notifications'), findsOneWidget);
+    await _open(tester, records: const []);
+    expect(find.text(NotificationsScreen.emptyTitle), findsOneWidget);
+    // The status card is hidden when empty, so the only Buddy is the empty
+    // state's.
+    expect(find.byType(BuddyImage), findsOneWidget);
+    expect(find.text(NotificationsScreen.checkedTitle(null)), findsNothing);
   });
+
+  testWidgets(
+    'Home: the bell shows an unread count, cleared by Mark all read',
+    (tester) async {
+      tester.view
+        ..physicalSize = const Size(1170, 2532)
+        ..devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final NotificationRepositoryFake notifications =
+          NotificationRepositoryFake();
+      final GoRouter router = await pumpApp(
+        tester,
+        petRepository: PetRepositoryFake(pets: [_bantay]),
+        recordRepository: RecordRepositoryFake(records: _records()),
+        notificationRepository: notifications,
+      );
+      expect(
+        find.bySemanticsLabel(RegExp(r'^Notifications, \d+ unread$')),
+        findsOneWidget,
+      );
+
+      router.pushNamed(AppRouteNames.notifications);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(NotificationsScreen.markAllLabel));
+      await tester.pumpAndSettle();
+      router.pop();
+      await tester.pumpAndSettle();
+      // Home builds a fresh feed: everything is read now.
+      router.goNamed(AppRouteNames.pets);
+      await tester.pumpAndSettle();
+      router.goNamed(AppRouteNames.home);
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Notifications'), findsOneWidget);
+    },
+  );
 }

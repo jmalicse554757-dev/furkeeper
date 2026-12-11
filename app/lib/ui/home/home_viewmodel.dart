@@ -170,7 +170,10 @@ class HomeViewModel extends ChangeNotifier {
   final NotificationFeed? feed;
 
   /// The coral dot on the bell: something unread.
-  bool get hasUnreadNotifications => (feed?.unreadCount ?? 0) > 0;
+  bool get hasUnreadNotifications => unreadNotificationCount > 0;
+
+  /// B8: the unread count on the bell (reminders + updates).
+  int get unreadNotificationCount => feed?.unreadCount ?? 0;
   final SessionState _session;
   final DateTime Function() _clock;
   StreamSubscription<PetsState>? _sub;

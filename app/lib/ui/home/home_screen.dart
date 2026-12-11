@@ -106,7 +106,7 @@ class _HomeWithPets extends StatelessWidget {
                 _Header(
                   greeting: vm.greeting,
                   name: vm.firstName,
-                  unread: vm.hasUnreadNotifications,
+                  unreadCount: vm.unreadNotificationCount,
                 ),
                 const SizedBox(height: AppSpacing.s24),
                 const BuddyTip(
@@ -243,11 +243,11 @@ class _Header extends StatelessWidget {
   const _Header({
     required this.greeting,
     required this.name,
-    this.unread = false,
+    this.unreadCount = 0,
   });
 
-  /// M5: the coral dot on the bell.
-  final bool unread;
+  /// B8: the unread count badge on the bell.
+  final int unreadCount;
 
   final String greeting;
   final String name;
@@ -299,7 +299,7 @@ class _Header extends StatelessWidget {
         icon: Icons.notifications_none_rounded,
         background: AppColors.buttonGray,
         color: AppColors.ink,
-        dot: unread,
+        count: unreadCount,
         onTap: () => context.pushNamed(AppRouteNames.notifications),
       ),
       const SosPill(),
