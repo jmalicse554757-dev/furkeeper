@@ -32,6 +32,9 @@ class EditProfileScreen extends StatelessWidget {
   const EditProfileScreen({super.key});
 
   static const String title = 'Edit profile';
+
+  /// Shown on the root messenger after a successful save (survives the pop).
+  static const String savedMessage = 'Profile saved.';
   static const String coverLabel = 'Change cover';
   static const String photoLabel = 'Change profile photo';
   static const String nameLabel = 'Full name';
@@ -168,7 +171,12 @@ class _EditProfileBodyState extends State<_EditProfileBody> {
     final EditProfileViewModel viewModel = _viewModel;
     await viewModel.save.execute();
     if (!mounted) return;
-    if (viewModel.saved) Navigator.of(context).pop(true);
+    if (viewModel.saved) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(EditProfileScreen.savedMessage)),
+      );
+      Navigator.of(context).pop(true);
+    }
   }
 
   Future<void> _onBack() async {

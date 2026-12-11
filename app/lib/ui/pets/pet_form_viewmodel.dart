@@ -335,6 +335,11 @@ class PetFormViewModel extends ChangeNotifier {
   static const String pendingSyncMessage =
       "Saved on this phone. It will sync when you're back online.";
 
+  /// After a successful online save: `<Name> added.` when adding, else
+  /// "Changes saved." ([pendingSyncMessage] shows instead when offline).
+  String get savedMessage =>
+      mode == PetFormMode.edit ? 'Changes saved.' : '${_name.trim()} added.';
+
   @override
   void dispose() {
     _disposed = true;

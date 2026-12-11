@@ -416,6 +416,10 @@ class RecordFormViewModel extends ChangeNotifier {
   static const String pendingSyncMessage =
       "Saved on this phone. It will sync when you're back online.";
 
+  /// After a successful online save (add or edit); offline shows
+  /// [pendingSyncMessage] instead, never both.
+  static const String savedMessage = 'Record saved.';
+
   @override
   void dispose() {
     _disposed = true;

@@ -114,17 +114,25 @@ class _PetFormScreenState extends State<PetFormScreen> {
     final File? stale = _vm.staleImage;
     if (stale != null) await FileImage(stale).evict();
     if (!mounted) return;
-    if (result.value.pendingSync) {
-      // The root messenger keeps it on screen after pop / go(home).
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(PetFormViewModel.pendingSyncMessage)),
-      );
-    }
+    // The first pet routes to Allow notifications (15), which is its own
+    // confirmation; a snackbar there would cover its buttons. Elsewhere the
+    // root messenger keeps the note on screen after pop / go(home). Offline
+    // shows the pending-sync note instead of "added."; never both.
     if (await _vm.askForReminders()) {
       if (mounted) context.goNamed(AppRouteNames.allowNotifications);
       return;
     }
-    if (mounted) _exit();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result.value.pendingSync
+              ? PetFormViewModel.pendingSyncMessage
+              : _vm.savedMessage,
+        ),
+      ),
+    );
+    _exit();
   }
 
   Future<void> _pickBirthday() async {
