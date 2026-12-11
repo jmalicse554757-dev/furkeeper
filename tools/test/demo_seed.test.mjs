@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 
 import {
   DEMO_PET_IDS,
+  DEMO_SEEDS,
   addDays,
   addMonths,
   addYears,
   atMidnight,
   buildSeedDocs,
+  demoPetId,
   describe,
   parseToday,
 } from '../demo_seed/plan.mjs';
@@ -55,19 +57,32 @@ test('buildSeedDocs needs a uid', () => {
   assert.throws(() => buildSeedDocs({ uid: '', today: TODAY }), /uid/);
 });
 
-test('buildSeedDocs makes the three demo pets at fixed ids', () => {
+test('demoPetId is a deterministic 20-char id that passes isPetId', () => {
+  // Must match firestore.rules isPetId: ^[A-Za-z0-9]{20}$ (lastPetId relies
+  // on it). Deterministic, so --reset finds the same docs.
+  for (const seed of DEMO_SEEDS) {
+    const id = demoPetId(seed);
+    assert.match(id, /^[A-Za-z0-9]{20}$/, `id shape: ${seed}`);
+    assert.ok(id.startsWith('DEMO'), `tag prefix: ${seed}`);
+    assert.equal(id, demoPetId(seed), 'stable across calls');
+  }
+  assert.equal(new Set(DEMO_PET_IDS).size, 3, 'the three ids are distinct');
+});
+
+test('buildSeedDocs makes the three demo pets at the derived ids', () => {
   const { pets } = buildSeedDocs({ uid: 'u1', today: TODAY });
   assert.deepEqual(pets.map((p) => p.id), DEMO_PET_IDS);
   for (const p of pets) {
     assert.ok([...Object.keys(p.data)].every((k) => PET_KEYS.has(k)), `pet keys: ${p.id}`);
+    assert.ok(![...Object.keys(p.data)].includes('tag'), 'no extra tag field (validPet)');
     assert.equal(typeof p.data.name, 'string');
     assert.ok(['dog', 'cat'].includes(p.data.species));
     assert.equal(p.data.passedAway, false);
     assert.ok(p.data.birthday instanceof Date);
   }
-  const rex = pets.find((p) => p.id === 'demo-rex');
+  const rex = pets.find((p) => p.id === demoPetId('rex'));
   assert.ok(sameDay(rex.data.birthday, addYears(TODAY, -2)), 'Rex birthday = today 2y ago');
-  const luna = pets.find((p) => p.id === 'demo-luna');
+  const luna = pets.find((p) => p.id === demoPetId('luna'));
   assert.ok(sameDay(luna.data.birthday, addMonths(TODAY, -5)), 'Luna born 5 months ago');
 });
 
@@ -97,7 +112,7 @@ test('every record matches the app shape and the due-date rules', () => {
 test('the full-history pet covers every type and all four due states', () => {
   const t = atMidnight(TODAY);
   const { records } = buildSeedDocs({ uid: 'u1', today: TODAY });
-  const max = records.filter((r) => r.petId === 'demo-max').map((r) => r.data);
+  const max = records.filter((r) => r.petId === demoPetId('max')).map((r) => r.data);
   assert.deepEqual(
     new Set(max.map((r) => r.type)),
     RECORD_TYPES,
@@ -112,7 +127,7 @@ test('the full-history pet covers every type and all four due states', () => {
 
 test('pets carry paired weights for the "since last birthday/month" rows', () => {
   const { records } = buildSeedDocs({ uid: 'u1', today: TODAY });
-  for (const petId of ['demo-rex', 'demo-luna']) {
+  for (const petId of [demoPetId('rex'), demoPetId('luna')]) {
     const weights = records.filter((r) => r.petId === petId && r.data.type === 'weight');
     assert.ok(weights.length >= 2, `${petId} has two or more weights`);
   }
@@ -122,7 +137,7 @@ test('describe lists each pet with its record count', () => {
   const docs = buildSeedDocs({ uid: 'u1', today: TODAY });
   const lines = describe(docs);
   assert.equal(lines.length, 3);
-  assert.match(lines[0], /^pet demo-rex \(Rex, dog\) \+ \d+ record/);
+  assert.match(lines[0], /^pet Rex \(dog, DEMO[a-f0-9]{16}\) \+ \d+ record/);
 });
 
 test('parseArgs refuses any project but furkeeper-dev', () => {

@@ -105,8 +105,12 @@ npm run clinic-flags -- --project furkeeper-dev
 ## Demo seed — `demo_seed/seed.mjs`
 Fills a **test account** with sample pets and records for the Monday CRUD check and the demo video.
 Only ever touches `furkeeper-dev` (it refuses any other project) and only the test account's own
-pets at fixed `demo-*` ids, so `--reset` removes exactly what it added and nothing a person entered.
-No photos (they stay on the phone). Dry run unless `--apply`; every write is logged in `adminLog`.
+pets at fixed 20-char `DEMO…` ids (derived from a seed name; the tag lives in the id, not a doc
+field, so the data still passes `validPet`), so `--reset` removes exactly what it added and nothing a
+person entered. Like the app's add-pet batch (BR-07), it moves `users.petCount`/`lastPetId` so
+Profile shows the right count and the app can delete a demo pet; `--reset` moves them back. The test
+account must already exist (sign in once in the app first). No photos (they stay on the phone). Dry
+run unless `--apply`; every write is logged in `adminLog`.
 
 Get the test account's uid from the Firebase console (Authentication → the test user → User UID).
 `--today` sets the day the data is built around (defaults to the laptop's date); use the demo day so

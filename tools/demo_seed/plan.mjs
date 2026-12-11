@@ -7,12 +7,27 @@
 // Dates are stored at local midnight, like the app. Records with a next due
 // carry remind {d3,d1,d0}. No photos (they live on the phone).
 //
-// Doc ids are fixed "demo-*" ids: re-running overwrites instead of
-// duplicating, and --reset deletes exactly these (the tag the planner asked
-// for).
+// The pet id is the reset tag: a fixed 20-char id derived from a seed name,
+// always starting "DEMO". It is deterministic, so re-running overwrites
+// instead of duplicating and --reset deletes exactly these. The tag lives in
+// the id, not a doc field, because validPet/validRecord in firestore.rules
+// allow no extra field and the Rules must not change. The id also has to be
+// 20 alphanumeric chars (isPetId): a pet's id becomes the user doc's
+// lastPetId, and an id of the wrong shape would fail validUser and block
+// every later user-doc write (that was the bug).
+import { createHash } from 'node:crypto';
 
-/** The three demo pets' fixed ids (the reset tag). */
-export const DEMO_PET_IDS = ['demo-rex', 'demo-luna', 'demo-max'];
+/** The seed names of the demo pets, in order. */
+export const DEMO_SEEDS = ['rex', 'luna', 'max'];
+
+/** A fixed 20-char [A-Za-z0-9] pet id for [seed] (isPetId in firestore.rules). */
+export function demoPetId(seed) {
+  const hash = createHash('sha256').update(`furkeeper-demo:${seed}`).digest('hex');
+  return `DEMO${hash.slice(0, 16)}`; // "DEMO" + 16 hex = 20 alphanumeric chars
+}
+
+/** The three demo pets' ids (the reset tag), derived from [DEMO_SEEDS]. */
+export const DEMO_PET_IDS = DEMO_SEEDS.map(demoPetId);
 
 /** [date] at local midnight (how the app stores birthdays and dateGiven). */
 export function atMidnight(date) {
@@ -113,17 +128,18 @@ function pet({ name, species, birthday, breed, sex, createdAt }) {
 export function buildSeedDocs({ uid, today }) {
   if (!uid) throw new Error('A test-account uid is required (--uid).');
   const t = atMidnight(today);
+  const [rex, luna, max] = DEMO_PET_IDS;
 
   const pets = [
-    { id: 'demo-rex', data: pet({
+    { id: rex, seed: 'rex', data: pet({
       name: 'Rex', species: 'dog', breed: 'Aspin', sex: 'male',
       birthday: addYears(t, -2),
     }) },
-    { id: 'demo-luna', data: pet({
+    { id: luna, seed: 'luna', data: pet({
       name: 'Luna', species: 'cat', breed: 'Puspin', sex: 'female',
       birthday: addMonths(t, -5),
     }) },
-    { id: 'demo-max', data: pet({
+    { id: max, seed: 'max', data: pet({
       name: 'Max', species: 'dog', breed: 'Labrador', sex: 'male',
       birthday: addYears(t, -3),
     }) },
@@ -131,54 +147,54 @@ export function buildSeedDocs({ uid, today }) {
 
   const records = [
     // Rex — weights straddling the last birthday and today.
-    { petId: 'demo-rex', id: 'demo-rex-w1', data: record({
+    { petId: rex, id: 'w1', data: record({
       type: 'weight', title: 'Weight', dateGiven: addDays(addYears(t, -1), 2),
       weightKg: 9.0,
     }) },
-    { petId: 'demo-rex', id: 'demo-rex-w2', data: record({
+    { petId: rex, id: 'w2', data: record({
       type: 'weight', title: 'Weight', dateGiven: addDays(t, -2), weightKg: 11.0,
     }) },
-    { petId: 'demo-rex', id: 'demo-rex-rabies', data: record({
+    { petId: rex, id: 'rabies', data: record({
       type: 'vaccine', title: 'Anti-rabies', dateGiven: addDays(t, -60),
       nextDue: addDays(t, 305), product: 'Nobivac',
     }) },
 
     // Luna — weights straddling last month and today.
-    { petId: 'demo-luna', id: 'demo-luna-w1', data: record({
+    { petId: luna, id: 'w1', data: record({
       type: 'weight', title: 'Weight', dateGiven: addDays(addMonths(t, -1), 1),
       weightKg: 2.0,
     }) },
-    { petId: 'demo-luna', id: 'demo-luna-w2', data: record({
+    { petId: luna, id: 'w2', data: record({
       type: 'weight', title: 'Weight', dateGiven: addDays(t, -2), weightKg: 2.6,
     }) },
 
     // Max — the full history.
-    { petId: 'demo-max', id: 'demo-max-rabies', data: record({
+    { petId: max, id: 'rabies', data: record({
       type: 'vaccine', title: 'Anti-rabies', dateGiven: addDays(t, -375),
       nextDue: addDays(t, -10), product: 'Nobivac', // overdue
     }) },
-    { petId: 'demo-max', id: 'demo-max-deworm', data: record({
+    { petId: max, id: 'deworm', data: record({
       type: 'deworming', title: 'Deworming', dateGiven: addDays(t, -90),
       nextDue: t, product: 'Drontal', // due today
     }) },
-    { petId: 'demo-max', id: 'demo-max-flea', data: record({
+    { petId: max, id: 'flea', data: record({
       type: 'flea_tick', title: 'Flea and tick', dateGiven: addDays(t, -27),
       nextDue: addDays(t, 3), product: 'Frontline', // due in 3 days
     }) },
-    { petId: 'demo-max', id: 'demo-max-heartworm', data: record({
+    { petId: max, id: 'heartworm', data: record({
       type: 'heartworm', title: 'Heartworm', dateGiven: addDays(t, -30),
       nextDue: addDays(t, 1), product: 'Heartgard', suggested: true, // a guide suggestion
     }) },
-    { petId: 'demo-max', id: 'demo-max-med', data: record({
+    { petId: max, id: 'med', data: record({
       type: 'medication', title: 'Amoxicillin', dateGiven: addDays(t, -5), // one-off
     }) },
-    { petId: 'demo-max', id: 'demo-max-visit', data: record({
+    { petId: max, id: 'visit', data: record({
       type: 'vet_visit', title: 'Checkup', dateGiven: addDays(t, -20), // one-off
     }) },
-    { petId: 'demo-max', id: 'demo-max-w1', data: record({
+    { petId: max, id: 'w1', data: record({
       type: 'weight', title: 'Weight', dateGiven: addDays(t, -180), weightKg: 18.0,
     }) },
-    { petId: 'demo-max', id: 'demo-max-w2', data: record({
+    { petId: max, id: 'w2', data: record({
       type: 'weight', title: 'Weight', dateGiven: addDays(t, -2), weightKg: 20.0,
     }) },
   ];
@@ -191,7 +207,7 @@ export function describe(docs) {
   const lines = [];
   for (const p of docs.pets) {
     const count = docs.records.filter((r) => r.petId === p.id).length;
-    lines.push(`pet ${p.id} (${p.data.name}, ${p.data.species}) + ${count} record(s)`);
+    lines.push(`pet ${p.data.name} (${p.data.species}, ${p.id}) + ${count} record(s)`);
   }
   return lines;
 }

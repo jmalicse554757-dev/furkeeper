@@ -7,11 +7,15 @@
 //   npm run demo-seed -- --project furkeeper-dev --uid <uid> --reset --apply  (remove)
 //
 // It only ever touches furkeeper-dev (it refuses any other project) and only
-// the test account's own pets at the fixed "demo-*" ids: --reset deletes
+// the test account's own pets at the fixed "DEMO…" ids: --reset deletes
 // exactly those, nothing a person added. No photos (they live on the phone).
-// Every write is a dry run unless --apply, and each one is logged in adminLog
-// (BR-40): who, the action and the path only, never the sample contents.
+// Like the app's add-pet batch (BR-07), it moves users/{uid}.petCount and
+// lastPetId so Profile shows the right count and the app can delete a demo
+// pet; --reset moves them back. Every write is a dry run unless --apply, and
+// each one is logged in adminLog (BR-40): who, the action and the path only,
+// never the sample contents.
 import { pathToFileURL } from 'node:url';
+import { FieldValue } from 'firebase-admin/firestore';
 import {
   adminIdentity,
   chunks,
@@ -28,6 +32,7 @@ import {
 } from './plan.mjs';
 
 const PROJECT = 'furkeeper-dev';
+const MAX_PETS = 20; // BR-07
 
 export function parseArgs(argv) {
   const args = { apply: false, project: null, uid: null, today: null, reset: false, list: false };
@@ -56,17 +61,36 @@ function modeLine(args) {
     : `DRY RUN on ${args.project}: nothing is written. Add --apply to write.`;
 }
 
-function petRef(db, uid, petId) {
-  return db.collection('users').doc(uid).collection('pets').doc(petId);
+function userRef(db, uid) {
+  return db.collection('users').doc(uid);
 }
 
-/** {ref,data} set-ops for the pets and records, each paired with an adminLog entry. */
+function petRef(db, uid, petId) {
+  return userRef(db, uid).collection('pets').doc(petId);
+}
+
+/** The signed-up user doc, or a clear error if the account has none yet. */
+async function requireUser(db, uid) {
+  const snap = await userRef(db, uid).get();
+  if (!snap.exists) {
+    throw new Error(
+      `No user doc for ${uid}. Sign in once in the app so the account exists, then run this again.`,
+    );
+  }
+  return snap;
+}
+
+/**
+ * {ref,data[,merge]} set-ops for the pets, records and the user counter, each
+ * paired with an adminLog entry. [lastPetId] is the last demo pet; the counter
+ * moves +[docs.pets.length] and points at it, like the app's add-pet batch.
+ */
 function seedOps(db, uid, docs, by, todayText) {
   const ops = [];
-  const log = (path) =>
+  const log = (path, action = 'demo_seed') =>
     ops.push({
       ref: db.collection('adminLog').doc(),
-      data: logEntry(by, 'demo_seed', { uid, path, today: todayText }),
+      data: logEntry(by, action, { uid, path, today: todayText }),
     });
   for (const pet of docs.pets) {
     const ref = petRef(db, uid, pet.id);
@@ -78,56 +102,88 @@ function seedOps(db, uid, docs, by, todayText) {
     ops.push({ ref, data: rec.data });
     log(ref.path);
   }
+  const last = docs.pets[docs.pets.length - 1];
+  const ref = userRef(db, uid);
+  ops.push({
+    ref,
+    data: { petCount: FieldValue.increment(docs.pets.length), lastPetId: last.id },
+    merge: true,
+  });
+  log(ref.path);
   return ops;
 }
 
 async function commitSets(db, ops) {
   for (const group of chunks(ops, 500)) {
     const batch = db.batch();
-    for (const op of group) batch.set(op.ref, op.data);
+    for (const op of group) batch.set(op.ref, op.data, op.merge ? { merge: true } : {});
     await batch.commit();
   }
 }
 
-/** The refs of every tool-created doc for [uid]: each demo pet's records, then the pet. */
-async function findDemoRefs(db, uid) {
-  const refs = [];
+/** The demo pets that exist for [uid], and all of their record refs. */
+async function findDemo(db, uid) {
+  const petRefs = [];
+  const recordRefs = [];
   for (const petId of DEMO_PET_IDS) {
     const ref = petRef(db, uid, petId);
     const records = await ref.collection('records').get();
-    for (const doc of records.docs) refs.push(doc.ref);
+    for (const doc of records.docs) recordRefs.push(doc.ref);
     const pet = await ref.get();
-    if (pet.exists) refs.push(ref);
+    if (pet.exists) petRefs.push(ref);
   }
-  return refs;
+  return { petRefs, recordRefs };
 }
 
-async function commitDeletes(db, refs, by, uid) {
-  for (const group of chunks(refs, 499)) {
+/**
+ * Deletes [recordRefs] then [petRefs], and moves the user counter back
+ * (-petRefs.length, lastPetId = the last removed pet), all logged. The
+ * counter change rides in the same batch as the last deletes.
+ */
+async function commitDeletes(db, uid, { petRefs, recordRefs }, by) {
+  const deletes = [...recordRefs, ...petRefs];
+  const groups = chunks(deletes, 450);
+  if (!groups.length) groups.push([]);
+  for (let i = 0; i < groups.length; i++) {
     const batch = db.batch();
-    for (const ref of group) batch.delete(ref);
+    for (const ref of groups[i]) batch.delete(ref);
+    const last = i === groups.length - 1;
+    if (last && petRefs.length) {
+      batch.set(
+        userRef(db, uid),
+        {
+          petCount: FieldValue.increment(-petRefs.length),
+          lastPetId: petRefs[petRefs.length - 1].id,
+        },
+        { merge: true },
+      );
+    }
     batch.set(
       db.collection('adminLog').doc(),
-      logEntry(by, 'demo_reset', { uid, removed: group.length }),
+      logEntry(by, 'demo_reset', { uid, removedPets: last ? petRefs.length : 0, removed: groups[i].length }),
     );
     await batch.commit();
   }
 }
 
 async function runReset(db, args, by) {
-  const refs = await findDemoRefs(db, args.uid);
-  console.log(`${args.apply ? 'Removing' : 'Would remove'} ${refs.length} demo doc(s):`);
-  const lines = refs.map((r) => r.path);
-  for (const l of args.list ? lines : lines.slice(0, 20)) console.log(`  ${l}`);
-  if (!args.list && lines.length > 20) {
-    console.log(`  … and ${lines.length - 20} more (add --list to see all).`);
+  const found = await findDemo(db, args.uid);
+  const paths = [...found.recordRefs, ...found.petRefs].map((r) => r.path);
+  console.log(
+    `${args.apply ? 'Removing' : 'Would remove'} ${found.petRefs.length} demo pet(s) ` +
+      `and ${found.recordRefs.length} record(s); user petCount -${found.petRefs.length}:`,
+  );
+  for (const l of args.list ? paths : paths.slice(0, 20)) console.log(`  ${l}`);
+  if (!args.list && paths.length > 20) {
+    console.log(`  … and ${paths.length - 20} more (add --list to see all).`);
   }
   if (!args.apply) {
     console.log('Dry run: nothing written. Run again with --apply to remove.');
     return;
   }
-  if (refs.length) await commitDeletes(db, refs, by, args.uid);
-  console.log(`Done: removed ${refs.length} demo doc(s).`);
+  await requireUser(db, args.uid);
+  await commitDeletes(db, args.uid, found, by);
+  console.log(`Done: removed ${found.petRefs.length} pet(s) and ${found.recordRefs.length} record(s).`);
 }
 
 async function runSeed(db, args, by) {
@@ -135,11 +191,22 @@ async function runSeed(db, args, by) {
   const todayText = isoDate(today);
   const docs = buildSeedDocs({ uid: args.uid, today });
   console.log(`Day used: ${todayText}.`);
-  console.log(`${args.apply ? 'Writing' : 'Would write'} ${docs.pets.length} pet(s) and ${docs.records.length} record(s):`);
+  console.log(
+    `${args.apply ? 'Writing' : 'Would write'} ${docs.pets.length} pet(s) and ` +
+      `${docs.records.length} record(s); user petCount +${docs.pets.length}:`,
+  );
   for (const l of describe(docs)) console.log(`  ${l}`);
   if (!args.apply) {
     console.log('Dry run: nothing written. Run again with --apply to write.');
     return;
+  }
+  const user = await requireUser(db, args.uid);
+  const current = user.get('petCount') ?? 0;
+  if (current + docs.pets.length > MAX_PETS) {
+    throw new Error(
+      `The account already has ${current} pet(s); adding ${docs.pets.length} would pass the ` +
+        `${MAX_PETS}-pet limit (BR-07). Remove some pets, or use a fresh test account.`,
+    );
   }
   await commitSets(db, seedOps(db, args.uid, docs, by, todayText));
   console.log('Done.');
