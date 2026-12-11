@@ -94,8 +94,9 @@ class HomeViewModel extends ChangeNotifier {
   /// Birthday celebrations already shown (on this phone).
   final BirthdayRepository? _birthdays;
 
-  /// Waiting cards: [month] null = a birthday, else a monthly card.
-  final List<({String petId, int? month})> _birthdayQueue = [];
+  /// Waiting cards: [month] null = a birthday, else a monthly card; [year]
+  /// and [month] are from the check, so the seen key matches the card.
+  final List<({String petId, int year, int? month})> _birthdayQueue = [];
   final Set<String> _birthdayChecked = {};
   bool _birthdayOpen = false;
 
@@ -119,7 +120,7 @@ class HomeViewModel extends ChangeNotifier {
         seen = true;
       }
       if (seen || _disposed) continue;
-      _birthdayQueue.add((petId: pet.id, month: month));
+      _birthdayQueue.add((petId: pet.id, year: now.year, month: month));
       notifyListeners();
     }
   }
@@ -130,12 +131,9 @@ class HomeViewModel extends ChangeNotifier {
   String? takeBirthday() {
     if (_birthdayOpen || _askReminders || _birthdayQueue.isEmpty) return null;
     _birthdayOpen = true;
-    final (:String petId, :int? month) = _birthdayQueue.removeAt(0);
-    final DateTime now = _clock();
+    final (:String petId, :int year, :int? month) = _birthdayQueue.removeAt(0);
     unawaited(
-      _birthdays
-          ?.markSeen(petId, now.year, month: month)
-          .catchError((Object _) {}),
+      _birthdays?.markSeen(petId, year, month: month).catchError((Object _) {}),
     );
     return petId;
   }
