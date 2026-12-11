@@ -11,6 +11,7 @@ import 'package:furkeeper/data/repositories/buddy/buddy_voice_repository.dart';
 import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
+import 'package:furkeeper/utils/care_schedule.dart';
 import 'package:furkeeper/utils/care_status.dart';
 import 'package:furkeeper/utils/command.dart';
 import 'package:furkeeper/utils/result.dart';
@@ -43,6 +44,8 @@ class RecordDetailsViewModel extends ChangeNotifier {
     });
     toggleRemind = Command1<RecordWrite, RemindWhen>(_toggleRemind);
     delete = Command0<RecordWrite>(_delete);
+    markDone = Command0<RecordWrite>(_markDone);
+    undoDone = Command1<RecordWrite, String>(_undoDone);
     speak = Command0<VoiceOutcome>(_speak)..addListener(notifyListeners);
     if (fromReminder && _voice != null) {
       _autoPending = true;
@@ -152,6 +155,11 @@ class RecordDetailsViewModel extends ChangeNotifier {
   late final Command1<RecordWrite, RemindWhen> toggleRemind;
   late final Command0<RecordWrite> delete;
 
+  /// BR-14: marks this record done (adds the next one). The 5 s Undo passes
+  /// the new record's id to [undoDone].
+  late final Command0<RecordWrite> markDone;
+  late final Command1<RecordWrite, String> undoDone;
+
   List<File> _photos = const [];
   DateTime? _photosFor;
   bool _photosLoaded = false;
@@ -214,6 +222,16 @@ class RecordDetailsViewModel extends ChangeNotifier {
     return s != null && s != CareStatus.done && !readOnly;
   }
 
+  /// BR-14: "Mark as done" shows for the same open item (a one-off record,
+  /// a done one or the memorial has no next due to repeat, so no button).
+  bool get canMarkDone => showsReminders;
+
+  /// The new record's id after a successful [markDone], for [undoDone].
+  String? get doneNextId => switch (markDone.result) {
+    Ok<RecordWrite>(:final RecordWrite value) => value.recordId,
+    _ => null,
+  };
+
   bool remindOn(RemindWhen when) {
     final PetRecord? r = record;
     if (r == null) return false;
@@ -275,11 +293,34 @@ class RecordDetailsViewModel extends ChangeNotifier {
     return _records.deleteRecord(p, r);
   }
 
+  Future<Result<RecordWrite>> _markDone() async {
+    final Pet? p = pet;
+    final PetRecord? r = record;
+    final RecordDraft? next = (p == null || r == null)
+        ? null
+        : CareSchedule.nextAfterDone(p, r, today);
+    if (p == null || r == null || next == null) {
+      return const Result.error(PetException(PetError.unknown));
+    }
+    return _records.markDone(p, r, next);
+  }
+
+  Future<Result<RecordWrite>> _undoDone(String nextId) async {
+    final Pet? p = pet;
+    final PetRecord? r = record;
+    if (p == null || r == null) {
+      return const Result.error(PetException(PetError.unknown));
+    }
+    return _records.undoMarkDone(p, r, nextId);
+  }
+
   /// The last failed action's text, or null.
   String? get actionError {
     for (final Result<RecordWrite>? result in [
       toggleRemind.result,
       delete.result,
+      markDone.result,
+      undoDone.result,
     ]) {
       if (result case Error(error: final PetException e)) {
         return e.error.message;
@@ -296,6 +337,8 @@ class RecordDetailsViewModel extends ChangeNotifier {
     _recordSub.cancel();
     toggleRemind.dispose();
     delete.dispose();
+    markDone.dispose();
+    undoDone.dispose();
     speak
       ..removeListener(notifyListeners)
       ..dispose();

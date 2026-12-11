@@ -77,7 +77,13 @@ void main() {
         records: RecordRepositoryFake(records: [_rabies()]),
       );
       final Finder share = find.text(RecordDetailsScreen.shareLabel);
-      await tester.scrollUntilVisible(share, 200);
+      // Scroll past the open-record "Mark as done" button to the bottom.
+      await tester.scrollUntilVisible(
+        find.text(RecordDetailsScreen.deleteLabel),
+        200,
+      );
+      await tester.ensureVisible(share);
+      await tester.pumpAndSettle();
       await tester.tap(share);
       await tester.pumpAndSettle();
       expect(

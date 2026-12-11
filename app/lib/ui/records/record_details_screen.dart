@@ -13,11 +13,14 @@ import 'package:furkeeper/data/models/pet_record.dart';
 import 'package:furkeeper/data/models/record_type.dart';
 import 'package:furkeeper/data/models/user_settings.dart';
 import 'package:furkeeper/data/repositories/buddy/buddy_voice_repository.dart';
+import 'package:furkeeper/data/repositories/pet/pet_error.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository.dart';
 import 'package:furkeeper/data/repositories/record/record_repository.dart';
 import 'package:furkeeper/ui/core/widgets/auth_scaffold.dart';
 import 'package:furkeeper/ui/core/widgets/form_bits.dart';
+import 'package:furkeeper/ui/core/widgets/primary_button.dart';
 import 'package:furkeeper/ui/core/widgets/secondary_button.dart';
+import 'package:furkeeper/ui/pets/pet_delete_queue.dart';
 import 'package:furkeeper/ui/records/add_record_screen.dart';
 import 'package:furkeeper/ui/records/record_details_viewmodel.dart';
 import 'package:furkeeper/ui/records/widgets/record_visuals.dart';
@@ -69,6 +72,10 @@ class RecordDetailsScreen extends StatefulWidget {
   static const String speakLabel = 'Hear the reminder';
 
   static const String goneMessage = 'This record is no longer here.';
+  static const String markDoneLabel = 'Mark as done';
+
+  /// How long the "Undo" shows after Mark as done (same as Home, BR-14).
+  static const Duration undoWindow = Duration(seconds: 5);
   static const String deleteLabel = 'Delete this record';
   static const String shareLabel = 'Share with my vet';
   static const String rabiesLaw = 'Required yearly by law (RA 9482)';
@@ -124,6 +131,49 @@ class _RecordDetailsScreenState extends State<RecordDetailsScreen> {
 
   Future<void> _edit(Pet pet, PetRecord record) async {
     openRecordForm(context, pet, record: record);
+  }
+
+  /// BR-14: marks done, then a 5 s "Undo" (same as Home). The record stays
+  /// on screen as "Marked done"; Undo brings it back.
+  Future<void> _markDone(Pet pet, PetRecord record) async {
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    await _vm.markDone.execute();
+    if (!mounted) return;
+    final String? nextId = _vm.doneNextId;
+    if (nextId == null) {
+      final String text = switch (_vm.markDone.result) {
+        Error(error: final PetException e) => e.error.message,
+        _ => PetError.unknown.message,
+      };
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(text)));
+      return;
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          padding: EdgeInsets.zero,
+          duration: RecordDetailsScreen.undoWindow,
+          persist: false,
+          content: UndoCountdown(
+            message: '${record.title} done for ${pet.name}.',
+            window: RecordDetailsScreen.undoWindow,
+            onUndo: () {
+              messenger.hideCurrentSnackBar();
+              _vm.undoDone.execute(nextId).then((_) {
+                final Result<RecordWrite>? result = _vm.undoDone.result;
+                if (result case Error(error: final PetException e)) {
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(e.error.message)),
+                  );
+                }
+              });
+            },
+          ),
+        ),
+      );
   }
 
   Future<void> _confirmDelete() async {
@@ -285,6 +335,15 @@ class _RecordDetailsScreenState extends State<RecordDetailsScreen> {
             if (error != null) ...[
               const SizedBox(height: AppSpacing.s16),
               InlineError(error),
+            ],
+            if (_vm.canMarkDone) ...[
+              const SizedBox(height: AppSpacing.s32),
+              PrimaryButton(
+                label: RecordDetailsScreen.markDoneLabel,
+                icon: Icons.check_rounded,
+                busy: _vm.markDone.running,
+                onPressed: () => _markDone(pet, record),
+              ),
             ],
             const SizedBox(height: AppSpacing.s32),
             SecondaryButton(

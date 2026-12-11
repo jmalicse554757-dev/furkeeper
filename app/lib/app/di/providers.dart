@@ -315,6 +315,9 @@ List<SingleChildWidget> appProviders({
       users: context.read<UserRepository>(),
       notifications: context.read<LocalNotificationService>(),
       prefs: context.read<LocalPrefsService>(),
+      // Caught background errors go to Crashlytics as non-fatal (only while
+      // the user's crash consent is on; PII-free).
+      reportError: context.read<CrashReportingRepository>().recordNonFatal,
     )..start(),
     dispose: (_, repository) => repository.dispose(),
   ),

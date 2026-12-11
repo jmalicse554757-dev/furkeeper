@@ -36,9 +36,10 @@ class NotificationsScreen extends StatelessWidget {
     (n) => '$n checked your list',
     none: 'We checked your list',
   );
-  static const String emptyTitle = 'No notifications yet';
+  static const String emptyTitle = "You're all caught up";
   static const String emptyBody =
-      'Reminders show up here 3 days before, 1 day before and on the day.';
+      'New reminders and updates will show up here — 3 days before, 1 day '
+      'before and on the day.';
 
   void _back(BuildContext context) {
     if (context.canPop()) {
@@ -111,7 +112,10 @@ class NotificationsScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppSpacing.s24),
-                _MochiCard(line: vm.mochiLine, urgent: vm.needYouCount > 0),
+                // B8: the caught-up empty state carries its own Buddy, so the
+                // status card would just repeat it.
+                if (!vm.loading && !vm.isEmpty)
+                  _MochiCard(line: vm.mochiLine, urgent: vm.needYouCount > 0),
                 if (vm.remindersAllowed == false) ...[
                   const SizedBox(height: AppSpacing.s16),
                   _OffCard(
@@ -444,8 +448,11 @@ class _Empty extends StatelessWidget {
       padding: const EdgeInsets.only(top: AppSpacing.s32),
       child: Column(
         children: [
+          const ExcludeSemantics(child: BuddyImage(height: 96)),
+          const SizedBox(height: AppSpacing.s16),
           Text(
             NotificationsScreen.emptyTitle,
+            textAlign: TextAlign.center,
             style: AppTextStyles.title.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: AppSpacing.s8),
