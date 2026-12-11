@@ -236,7 +236,17 @@ class _UndoCountdownState extends State<UndoCountdown>
                 child: Row(
                   children: [
                     Expanded(
-                      child: ExcludeSemantics(child: Text(widget.message)),
+                      // Cap at two lines so the snackbar can't grow to three
+                      // at big text and cover the buttons under it; the full
+                      // message still reads out via the Semantics label above
+                      // (fix/small-screen-text).
+                      child: ExcludeSemantics(
+                        child: Text(
+                          widget.message,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ),
                     Semantics(
                       button: true,

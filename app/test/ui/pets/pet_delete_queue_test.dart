@@ -335,4 +335,48 @@ void main() {
       expect(find.text('Kaido deleted.'), findsNothing);
     });
   });
+
+  group('UndoCountdown at big text', () {
+    const String longMessage = 'Anti-rabies vaccine done for Bantay the dog.';
+
+    testWidgets('message stays within two lines and never overflows', (
+      tester,
+    ) async {
+      tester.view
+        ..physicalSize = const Size(360, 640)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                UndoCountdown(
+                  message: longMessage,
+                  window: Duration(seconds: 5),
+                  onUndo: _noop,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(tester.takeException(), isNull);
+      final Text message = tester.widget(find.text(longMessage));
+      expect(message.maxLines, 2);
+      expect(message.overflow, TextOverflow.ellipsis);
+
+      // Dispose the countdown's ticker cleanly.
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
 }
+
+void _noop() {}

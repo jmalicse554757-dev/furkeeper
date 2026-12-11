@@ -18,6 +18,7 @@ import 'package:furkeeper/data/models/species.dart';
 import 'package:furkeeper/data/repositories/clinic/clinic_repository_fake.dart';
 import 'package:furkeeper/data/repositories/pet/pet_repository_fake.dart';
 import 'package:furkeeper/data/repositories/record/record_repository_fake.dart';
+import 'package:furkeeper/data/repositories/reminder/reminder_repository_fake.dart';
 import 'package:furkeeper/ui/core/session/session_state.dart';
 import 'package:furkeeper/ui/core/widgets/responsive_text.dart';
 
@@ -123,6 +124,25 @@ void main() {
       expect(await scaleInside(2.0), closeTo(1.3, 0.001));
       expect(await scaleInside(1.1), closeTo(1.1, 0.001));
     });
+  });
+
+  testWidgets('Notifications empty state keeps its title in view at 200%', (
+    tester,
+  ) async {
+    await useScreen(tester, textScale: 2.0);
+    final GoRouter router = await pumpApp(
+      tester,
+      reminderRepository: ReminderRepositoryFake(isAllowed: true, shown: true),
+    );
+    router.pushNamed(AppRouteNames.notifications);
+    await tester.pumpAndSettle();
+    final Finder title = find.text("You're all caught up");
+    expect(title, findsOneWidget);
+    // #94: the "caught up" title must be on screen without scrolling.
+    final double viewHeight =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    expect(tester.getBottomLeft(title).dy, lessThan(viewHeight));
+    expectNoOverflow(tester);
   });
 
   group('screens fit 360×640', () {
