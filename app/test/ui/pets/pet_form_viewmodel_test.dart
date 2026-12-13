@@ -153,11 +153,12 @@ void main() {
       expect(s.repo.added!.birthday, DateTime(2026, 11, 16));
     });
 
-    test('birthday picker: today back to 40 years; opens on the value', () {
+    test('birthday picker: today back to 40 years; opens ~2 years back', () {
       final _Setup s = _Setup();
       expect(s.vm.birthdayLastDate, DateTime(2026, 11, 16));
       expect(s.vm.birthdayFirstDate, DateTime(1986, 11, 16));
-      expect(s.vm.birthdayInitialDate, DateTime(2026, 11, 16));
+      // No birthday yet: the picker opens two years before today.
+      expect(s.vm.birthdayInitialDate, DateTime(2024, 11, 16));
       s.vm.setBirthday(DateTime(2024, 8, 12));
       expect(s.vm.birthdayInitialDate, DateTime(2024, 8, 12));
     });

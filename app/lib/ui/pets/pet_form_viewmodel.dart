@@ -159,8 +159,14 @@ class PetFormViewModel extends ChangeNotifier {
 
   DateTime get birthdayLastDate => _today;
 
-  /// Where the picker opens: the current value, or today.
-  DateTime get birthdayInitialDate => _birthday ?? _today;
+  /// Where the picker opens: the current value, or ~2 years before today
+  /// (the picker opens year-first, so a sensible year is already in view).
+  DateTime get birthdayInitialDate {
+    final DateTime? value = _birthday;
+    if (value != null) return value;
+    final DateTime today = _today;
+    return DateTime(today.year - 2, today.month, today.day);
+  }
 
   DateTime get _today {
     final DateTime now = _now();

@@ -150,6 +150,8 @@ class _PetFormScreenState extends State<PetFormScreen> {
       initialDate: initial,
       firstDate: _vm.birthdayFirstDate,
       lastDate: _vm.birthdayLastDate,
+      // Owners usually know the year first; open on the year grid.
+      initialDatePickerMode: DatePickerMode.year,
       helpText: 'Birthday',
     );
     if (picked != null) _vm.setBirthday(picked);
