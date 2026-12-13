@@ -39,6 +39,35 @@ void main() {
       },
     );
 
+    test('otherSpecies is saved only when the species is Other', () {
+      expect(
+        newPetToMap(
+          const PetDraft(
+            name: 'Pip',
+            species: Species.other,
+            otherSpecies: 'Guinea pig',
+          ),
+        ),
+        {
+          'name': 'Pip',
+          'species': 'other',
+          'otherSpecies': 'Guinea pig',
+          'passedAway': false,
+        },
+      );
+      // Ignored for any other species.
+      expect(
+        newPetToMap(
+          const PetDraft(
+            name: 'Kaido',
+            species: Species.dog,
+            otherSpecies: 'Guinea pig',
+          ),
+        ),
+        {'name': 'Kaido', 'species': 'dog', 'passedAway': false},
+      );
+    });
+
     test('missing and blank optional fields are left out, never ""', () {
       expect(
         newPetToMap(
@@ -103,6 +132,25 @@ void main() {
       );
       expect(changes.set, isEmpty);
     });
+
+    test('switching away from Other removes otherSpecies', () {
+      final Pet pip = petFromMap('p1', {
+        ...newPetToMap(
+          const PetDraft(
+            name: 'Pip',
+            species: Species.other,
+            otherSpecies: 'Guinea pig',
+          ),
+        ),
+        'createdAt': DateTime(2026, 1, 1),
+      })!;
+      final changes = petChangesToMap(
+        pip,
+        PetDraft.fromPet(pip).copyWith(species: Species.dog),
+      );
+      expect(changes.set, {'species': 'dog'});
+      expect(changes.remove, contains('otherSpecies'));
+    });
   });
 
   group('petFromMap', () {
@@ -120,6 +168,25 @@ void main() {
       expect(pet.weightKg, 12.0);
       expect(pet.passedAway, isFalse);
       expect(pet.createdAt, DateTime(2026, 1, 1));
+    });
+
+    test('reads otherSpecies back; old Other data shows "Other"', () {
+      final Pet pip = petFromMap('p1', {
+        'name': 'Pip',
+        'species': 'other',
+        'otherSpecies': 'Guinea pig',
+        'passedAway': false,
+      })!;
+      expect(pip.otherSpecies, 'Guinea pig');
+      expect(pip.speciesLabel, 'Guinea pig');
+
+      final Pet old = petFromMap('p2', {
+        'name': 'Q',
+        'species': 'other',
+        'passedAway': false,
+      })!;
+      expect(old.otherSpecies, isNull);
+      expect(old.speciesLabel, 'Other');
     });
 
     test('a passed-away pet', () {

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:furkeeper/data/models/species.dart';
 import 'package:furkeeper/data/repositories/pet/pet_firestore_mapping.dart';
 import 'package:furkeeper/utils/pet_validators.dart';
 
@@ -40,15 +41,46 @@ void main() {
       );
     });
 
-    test('allergies: 200 units', () {
+    test('allergies: 500 units', () {
       expect(
-        PetValidators.optionalText('c' * 201, PetLimits.allergies),
-        'c' * 200,
+        PetValidators.optionalText('c' * 501, PetLimits.allergies),
+        'c' * 500,
       );
       expect(
-        PetValidators.optionalText(_dog * 100, PetLimits.allergies),
-        _dog * 100,
+        PetValidators.optionalText(_dog * 250, PetLimits.allergies),
+        _dog * 250,
       );
+    });
+
+    test('otherSpecies: 40 units, cut at whole characters', () {
+      expect(
+        PetValidators.optionalText('  Guinea pig ', PetLimits.otherSpecies),
+        'Guinea pig',
+      );
+      expect(
+        PetValidators.optionalText('g' * 41, PetLimits.otherSpecies),
+        'g' * 40,
+      );
+      expect(
+        PetValidators.optionalText(_dog * 21, PetLimits.otherSpecies),
+        _dog * 20,
+      );
+    });
+  });
+
+  group('otherSpecies required for "Other" (BR-08)', () {
+    test('required only when the species is Other', () {
+      expect(PetValidators.otherSpecies(Species.dog, ''), isNull);
+      expect(PetValidators.otherSpecies(null, ''), isNull);
+      expect(
+        PetValidators.otherSpecies(Species.other, ''),
+        'Please say what kind of pet.',
+      );
+      expect(
+        PetValidators.otherSpecies(Species.other, '   '),
+        'Please say what kind of pet.',
+      );
+      expect(PetValidators.otherSpecies(Species.other, 'Guinea pig'), isNull);
     });
   });
 

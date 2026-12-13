@@ -29,7 +29,9 @@ class AppTextField extends StatefulWidget {
     this.onChanged,
     this.enabled = true,
     this.minHeight = 52,
+    this.minLines,
     this.maxLines = 1,
+    this.showCounter = false,
     this.inputFormatters = const [],
   });
 
@@ -60,8 +62,16 @@ class AppTextField extends StatefulWidget {
   /// The input's height (52 px; the pet form's parent fields use 46).
   final double minHeight;
 
+  /// The field's smallest height in lines (e.g. 2 for allergies). Null = 1.
+  final int? minLines;
+
   /// More than 1 grows the field for longer text (e.g. allergies).
   final int maxLines;
+
+  /// Shows a right-aligned "used/limit" counter below a [maxUtf16Units]
+  /// field. Decorative: hidden from screen readers (the limit is enforced
+  /// as you type).
+  final bool showCounter;
 
   /// Extra typing rules (e.g. DecimalInputFormatter), run before the
   /// [maxUtf16Units] cut.
@@ -114,7 +124,7 @@ class _AppTextFieldState extends State<AppTextField> {
             textCapitalization: widget.textCapitalization,
             onSubmitted: widget.onSubmitted,
             onChanged: widget.onChanged,
-            minLines: 1,
+            minLines: widget.obscure ? 1 : (widget.minLines ?? 1),
             maxLines: widget.obscure ? 1 : widget.maxLines,
             inputFormatters: [
               ...widget.inputFormatters,
@@ -151,6 +161,25 @@ class _AppTextFieldState extends State<AppTextField> {
             ),
           ),
         ),
+        if (widget.showCounter && maxUnits != null)
+          ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4, right: 4),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: AnimatedBuilder(
+                  animation: widget.controller,
+                  builder: (context, _) => Text(
+                    '${widget.controller.text.length}/$maxUnits',
+                    style: AppTextStyles.bodySmall.copyWith(
+                      fontSize: 12,
+                      color: AppColors.gray,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }

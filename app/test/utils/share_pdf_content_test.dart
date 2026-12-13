@@ -167,6 +167,21 @@ void main() {
     expect(off.petFacts, isEmpty);
   });
 
+  test('"Other" species shows the typed kind in the PDF', () {
+    final SharePdfContent c = buildSharePdfContent(
+      pet: const Pet(
+        id: 'p1',
+        name: 'Pip',
+        species: Species.other,
+        otherSpecies: 'Guinea pig',
+      ),
+      records: const [],
+      ownerName: 'Ana Cruz',
+      now: now,
+    );
+    expect(c.petFacts, contains((label: 'Species', value: 'Guinea pig')));
+  });
+
   test('a section turned off is left out; nothing picked → no content', () {
     final SharePdfOptions noVaccines = const SharePdfOptions().withPart(
       SharePdfPart.vaccines,

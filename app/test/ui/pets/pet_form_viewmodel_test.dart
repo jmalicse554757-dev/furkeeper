@@ -153,18 +153,19 @@ void main() {
       expect(s.repo.added!.birthday, DateTime(2026, 11, 16));
     });
 
-    test('birthday picker: today back to 40 years; opens on the value', () {
+    test('birthday picker: today back to 40 years; opens ~2 years back', () {
       final _Setup s = _Setup();
       expect(s.vm.birthdayLastDate, DateTime(2026, 11, 16));
       expect(s.vm.birthdayFirstDate, DateTime(1986, 11, 16));
-      expect(s.vm.birthdayInitialDate, DateTime(2026, 11, 16));
+      // No birthday yet: the picker opens two years before today.
+      expect(s.vm.birthdayInitialDate, DateTime(2024, 11, 16));
       s.vm.setBirthday(DateTime(2024, 8, 12));
       expect(s.vm.birthdayInitialDate, DateTime(2024, 8, 12));
     });
   });
 
   group('add', () {
-    test('the draft: trimmed, limits, empty → null, no allergies', () async {
+    test('the draft: trimmed, limits, empty → null, allergies saved', () async {
       final _Setup s = _Setup();
       s.vm
         ..setName('  ${_dog * 16} ')
@@ -173,7 +174,7 @@ void main() {
         ..setMotherBreed('b' * 60)
         ..setFatherBreed('Aspin ')
         ..setSex(Sex.female)
-        ..setAllergies('ignored on Add');
+        ..setAllergies('  Dust ');
       await s.vm.save.execute();
 
       expect(
@@ -184,9 +185,47 @@ void main() {
           motherBreed: 'b' * PetLimits.breed,
           fatherBreed: 'Aspin',
           sex: Sex.female,
+          allergies: 'Dust',
         ),
       );
       expect(s.vm.save.completed, isTrue);
+    });
+
+    test('Other needs a kind; it is saved trimmed and clears on switch', () async {
+      final _Setup s = _Setup();
+      s.vm
+        ..setName('Pip')
+        ..setSpecies(Species.other);
+      // Required: no kind yet, so Save stays off.
+      expect(s.vm.canSave, isFalse);
+
+      s.vm.setOtherSpecies('  Guinea pig ');
+      expect(s.vm.canSave, isTrue);
+      await s.vm.save.execute();
+      expect(s.repo.added!.species, Species.other);
+      expect(s.repo.added!.otherSpecies, 'Guinea pig');
+    });
+
+    test('an error shows after Save when Other has no kind', () async {
+      final _Setup s = _Setup();
+      s.vm
+        ..setName('Pip')
+        ..setSpecies(Species.other);
+      await s.vm.save.execute();
+      expect(s.vm.otherSpeciesError, 'Please say what kind of pet.');
+      expect(s.repo.added, isNull);
+    });
+
+    test('switching away from Other clears the kind', () async {
+      final _Setup s = _Setup();
+      s.vm
+        ..setName('Pip')
+        ..setSpecies(Species.other)
+        ..setOtherSpecies('Guinea pig')
+        ..setSpecies(Species.dog);
+      expect(s.vm.otherSpecies, '');
+      await s.vm.save.execute();
+      expect(s.repo.added!.otherSpecies, isNull);
     });
 
     test('"Not sure" leaves both parents out', () async {

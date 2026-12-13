@@ -124,13 +124,26 @@ describe('pets: field limits (BR-08)', () => {
     });
   }
 
-  it('allergies: 200 units ok', async () => {
-    await assertSucceeds(addAs(petData({ allergies: 'c'.repeat(200) })));
+  it('allergies: 500 units ok', async () => {
+    await assertSucceeds(addAs(petData({ allergies: 'c'.repeat(500) })));
   });
 
-  it('allergies: 201 units or "" denied', async () => {
-    await assertFails(addAs(petData({ allergies: 'c'.repeat(201) })));
+  it('allergies: 501 units or "" denied', async () => {
+    await assertFails(addAs(petData({ allergies: 'c'.repeat(501) })));
     await assertFails(addAs(petData({ allergies: '' })));
+  });
+
+  it('otherSpecies: 40 units and 20 emoji ok', async () => {
+    await assertSucceeds(addAs(petData({ species: 'other', otherSpecies: 'g'.repeat(40) })));
+    await assertSucceeds(
+      addPetBatch(dbAs(t.env, ALICE), ALICE, PET_2, petData({ species: 'other', otherSpecies: DOG.repeat(20) })),
+    );
+  });
+
+  it('otherSpecies: 41 units, 20 emoji + 1, or "" denied', async () => {
+    await assertFails(addAs(petData({ species: 'other', otherSpecies: 'g'.repeat(41) })));
+    await assertFails(addAs(petData({ species: 'other', otherSpecies: DOG.repeat(20) + 'g' })));
+    await assertFails(addAs(petData({ species: 'other', otherSpecies: '' })));
   });
 
   it('species outside the list denied ("dragon", "Dog")', async () => {

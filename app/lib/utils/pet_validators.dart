@@ -1,11 +1,13 @@
+import 'package:furkeeper/data/models/species.dart';
 import 'package:furkeeper/utils/text_limits.dart';
 
 /// BR-08 limits, the same as `validPet` in firestore.rules. Text limits are
 /// UTF-16 units (an emoji counts 2), like Rules `size()`.
 abstract final class PetLimits {
   static const int name = 30;
+  static const int otherSpecies = 40;
   static const int breed = 50;
-  static const int allergies = 200;
+  static const int allergies = 500;
   static const double minWeightKg = 0.05;
   static const double maxWeightKg = 150;
 }
@@ -15,6 +17,13 @@ abstract final class PetLimits {
 abstract final class PetValidators {
   static String? name(String value) =>
       value.trim().isEmpty ? 'Please enter a name.' : null;
+
+  /// The kind typed in for "Other": required (1+ char after trimming) only
+  /// when [species] is [Species.other]. Optional for every other species.
+  static String? otherSpecies(Species? species, String value) =>
+      species == Species.other && value.trim().isEmpty
+      ? 'Please say what kind of pet.'
+      : null;
 
   /// The weight typed in kg ("12.5", "12,5" or "12"), or null when it's
   /// empty or not a number.

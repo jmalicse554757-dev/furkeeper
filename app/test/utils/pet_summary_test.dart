@@ -49,4 +49,19 @@ void main() {
       'Muning, in loving memory',
     );
   });
+
+  test('"Other" shows the typed kind, falling back to "Other"', () {
+    const Pet pip = Pet(
+      id: 'p5',
+      name: 'Pip',
+      species: Species.other,
+      otherSpecies: 'Guinea pig',
+    );
+    expect(speciesBreedLine(pip), 'Guinea pig');
+    expect(detailsLine(pip, now), 'Guinea pig');
+    expect(petCardLabel(pip), 'Pip, Guinea pig, view details');
+
+    const Pet old = Pet(id: 'p6', name: 'Q', species: Species.other);
+    expect(speciesBreedLine(old), 'Other');
+  });
 }

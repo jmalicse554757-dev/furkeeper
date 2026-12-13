@@ -68,4 +68,31 @@ void main() {
     );
     expect(allergies.size.height, greaterThan(52));
   });
+
+  testWidgets('showCounter shows used/limit and updates on typing', (
+    tester,
+  ) async {
+    final TextEditingController controller = TextEditingController(text: 'ab');
+    addTearDown(controller.dispose);
+    await _pump(
+      tester,
+      AppTextField(
+        label: 'Notes',
+        controller: controller,
+        maxUtf16Units: 500,
+        showCounter: true,
+        minLines: 2,
+        maxLines: 5,
+      ),
+    );
+    expect(find.text('2/500'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'abcd');
+    await tester.pump();
+    expect(find.text('4/500'), findsOneWidget);
+    // An emoji counts 2 UTF-16 units, like the Rules.
+    await tester.enterText(find.byType(TextField), '🐶');
+    await tester.pump();
+    expect(find.text('2/500'), findsOneWidget);
+  });
 }

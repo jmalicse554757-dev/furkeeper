@@ -49,6 +49,7 @@ class PetFormViewModel extends ChangeNotifier {
     if (editing != null) {
       _name = editing.name;
       _species = editing.species;
+      _otherSpecies = editing.otherSpecies ?? '';
       _breed = editing.breed ?? '';
       _birthday = editing.birthday;
       _sex = editing.sex;
@@ -80,6 +81,7 @@ class PetFormViewModel extends ChangeNotifier {
 
   String _name = '';
   Species? _species;
+  String _otherSpecies = '';
   String _breed = '';
   DateTime? _birthday;
   Sex? _sex;
@@ -117,6 +119,7 @@ class PetFormViewModel extends ChangeNotifier {
 
   String get name => _name;
   Species? get species => _species;
+  String get otherSpecies => _otherSpecies;
   String get breed => _breed;
   DateTime? get birthday => _birthday;
   Sex? get sex => _sex;
@@ -132,7 +135,13 @@ class PetFormViewModel extends ChangeNotifier {
   }
 
   void setName(String value) => _set(() => _name = value);
-  void setSpecies(Species value) => _set(() => _species = value);
+
+  /// Changing away from "Other" hides and clears the typed-in kind.
+  void setSpecies(Species value) => _set(() {
+    _species = value;
+    if (value != Species.other) _otherSpecies = '';
+  });
+  void setOtherSpecies(String value) => _set(() => _otherSpecies = value);
   void setBreed(String value) => _set(() => _breed = value);
   void setBirthday(DateTime? value) => _set(() => _birthday = value);
   void setSex(Sex? value) => _set(() => _sex = value);
@@ -150,8 +159,14 @@ class PetFormViewModel extends ChangeNotifier {
 
   DateTime get birthdayLastDate => _today;
 
-  /// Where the picker opens: the current value, or today.
-  DateTime get birthdayInitialDate => _birthday ?? _today;
+  /// Where the picker opens: the current value, or ~2 years before today
+  /// (the picker opens year-first, so a sensible year is already in view).
+  DateTime get birthdayInitialDate {
+    final DateTime? value = _birthday;
+    if (value != null) return value;
+    final DateTime today = _today;
+    return DateTime(today.year - 2, today.month, today.day);
+  }
 
   DateTime get _today {
     final DateTime now = _now();
@@ -215,9 +230,16 @@ class PetFormViewModel extends ChangeNotifier {
 
   /// Save is enabled once there's a name and a species (spec 5).
   bool get canSave =>
-      _name.trim().isNotEmpty && _species != null && !save.running;
+      _name.trim().isNotEmpty &&
+      _species != null &&
+      (_species != Species.other || _otherSpecies.trim().isNotEmpty) &&
+      !save.running;
 
   String? get nameError => _showErrors ? PetValidators.name(_name) : null;
+
+  String? get otherSpeciesError => _showErrors
+      ? PetValidators.otherSpecies(_species, _otherSpecies)
+      : null;
 
   String? get weightError => _showErrors ? PetValidators.weight(_weight) : null;
 
@@ -227,6 +249,7 @@ class PetFormViewModel extends ChangeNotifier {
   bool get _valid =>
       PetValidators.name(_name) == null &&
       _species != null &&
+      PetValidators.otherSpecies(_species, _otherSpecies) == null &&
       PetValidators.weight(_weight) == null &&
       PetValidators.birthday(_birthday, _now()) == null;
 
@@ -235,6 +258,7 @@ class PetFormViewModel extends ChangeNotifier {
   List<Object?> _snapshot() => [
     _name.trim(),
     _species,
+    _otherSpecies.trim(),
     _breed.trim(),
     _birthday,
     _sex,
@@ -260,6 +284,10 @@ class PetFormViewModel extends ChangeNotifier {
   PetDraft _draft() => PetDraft(
     name: PetValidators.nameValue(_name),
     species: _species!,
+    // Only "Other" keeps the typed-in kind.
+    otherSpecies: _species == Species.other
+        ? PetValidators.optionalText(_otherSpecies, PetLimits.otherSpecies)
+        : null,
     breed: PetValidators.optionalText(_breed, PetLimits.breed),
     motherBreed: _parentsNotSure
         ? null
@@ -270,10 +298,7 @@ class PetFormViewModel extends ChangeNotifier {
     sex: _sex,
     birthday: _birthday,
     weightKg: PetValidators.parseWeight(_weight),
-    // Allergies are on Edit pet only; Add keeps none.
-    allergies: mode == PetFormMode.edit
-        ? PetValidators.optionalText(_allergies, PetLimits.allergies)
-        : null,
+    allergies: PetValidators.optionalText(_allergies, PetLimits.allergies),
   );
 
   PhotoChange get _photoChange {
