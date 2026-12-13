@@ -222,6 +222,20 @@ void main() {
       expect(find.text(PetFormScreen.notSureNote), findsOneWidget);
     });
 
+    testWidgets('the birthday picker opens in year mode, on today − 2 years', (
+      tester,
+    ) async {
+      await _App().open(tester);
+
+      await _tap(tester, find.bySemanticsLabel('Birthday, not set'));
+
+      // DatePickerMode.year shows the year grid (YearPicker), not the day
+      // grid, and the default year (today − 2) is a selectable year.
+      expect(find.byType(YearPicker), findsOneWidget);
+      final int defaultYear = DateTime.now().year - 2;
+      expect(find.widgetWithText(YearPicker, '$defaultYear'), findsOneWidget);
+    });
+
     testWidgets('a wrong weight shows the error after Save', (tester) async {
       final _App app = _App();
       await app.open(tester);
