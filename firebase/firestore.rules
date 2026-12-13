@@ -257,11 +257,12 @@ service cloud.firestore {
 
       // The whole pet as it will be after the write (BR-08, BR-10).
       function validPet(d) {
-        return d.keys().hasOnly(['name', 'species', 'breed', 'motherBreed', 'fatherBreed', 'sex', 'birthday',
-                                 'weightKg', 'allergies', 'passedAway', 'passedAwayAt', 'createdAt', 'updatedAt'])
+        return d.keys().hasOnly(['name', 'species', 'otherSpecies', 'breed', 'motherBreed', 'fatherBreed', 'sex',
+                                 'birthday', 'weightKg', 'allergies', 'passedAway', 'passedAwayAt', 'createdAt', 'updatedAt'])
           && d.keys().hasAll(['name', 'species', 'passedAway', 'createdAt', 'updatedAt'])
           && d.name is string && d.name.size() <= 30 && d.name.trim().size() >= 1
           && d.species in ['dog', 'cat', 'rabbit', 'bird', 'hamster', 'reptile', 'other']
+          && optText(d, 'otherSpecies', 40)
           && optText(d, 'breed', 50)
           && optText(d, 'motherBreed', 50)
           && optText(d, 'fatherBreed', 50)

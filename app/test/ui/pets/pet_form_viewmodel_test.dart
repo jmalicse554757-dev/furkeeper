@@ -189,6 +189,43 @@ void main() {
       expect(s.vm.save.completed, isTrue);
     });
 
+    test('Other needs a kind; it is saved trimmed and clears on switch', () async {
+      final _Setup s = _Setup();
+      s.vm
+        ..setName('Pip')
+        ..setSpecies(Species.other);
+      // Required: no kind yet, so Save stays off.
+      expect(s.vm.canSave, isFalse);
+
+      s.vm.setOtherSpecies('  Guinea pig ');
+      expect(s.vm.canSave, isTrue);
+      await s.vm.save.execute();
+      expect(s.repo.added!.species, Species.other);
+      expect(s.repo.added!.otherSpecies, 'Guinea pig');
+    });
+
+    test('an error shows after Save when Other has no kind', () async {
+      final _Setup s = _Setup();
+      s.vm
+        ..setName('Pip')
+        ..setSpecies(Species.other);
+      await s.vm.save.execute();
+      expect(s.vm.otherSpeciesError, 'Please say what kind of pet.');
+      expect(s.repo.added, isNull);
+    });
+
+    test('switching away from Other clears the kind', () async {
+      final _Setup s = _Setup();
+      s.vm
+        ..setName('Pip')
+        ..setSpecies(Species.other)
+        ..setOtherSpecies('Guinea pig')
+        ..setSpecies(Species.dog);
+      expect(s.vm.otherSpecies, '');
+      await s.vm.save.execute();
+      expect(s.repo.added!.otherSpecies, isNull);
+    });
+
     test('"Not sure" leaves both parents out', () async {
       final _Setup s = _Setup();
       s.vm

@@ -19,6 +19,10 @@ abstract class Pet with _$Pet {
     required String id,
     required String name,
     required Species species,
+
+    /// The kind typed in when [species] is [Species.other] (BR-08). Only
+    /// saved for "Other"; null or empty on old data shows "Other".
+    String? otherSpecies,
     String? breed,
     String? motherBreed,
     String? fatherBreed,
@@ -42,6 +46,17 @@ abstract class Pet with _$Pet {
 
   /// "Not sure" on the form = both parents' breeds unknown.
   bool get parentsUnknown => motherBreed == null && fatherBreed == null;
+
+  /// What to show for the species everywhere a pet is listed (card, Info,
+  /// PDF): the typed-in kind when "Other" is picked and filled, else the
+  /// species label. Old "Other" data with no kind falls back to "Other".
+  String get speciesLabel {
+    final String? other = otherSpecies;
+    if (species == Species.other && other != null && other.isNotEmpty) {
+      return other;
+    }
+    return species.label;
+  }
 }
 
 /// What the Add pet / Edit pet form saves. Empty optional values are null
@@ -51,6 +66,7 @@ abstract class PetDraft with _$PetDraft {
   const factory PetDraft({
     required String name,
     required Species species,
+    String? otherSpecies,
     String? breed,
     String? motherBreed,
     String? fatherBreed,
@@ -64,6 +80,7 @@ abstract class PetDraft with _$PetDraft {
   factory PetDraft.fromPet(Pet pet) => PetDraft(
     name: pet.name,
     species: pet.species,
+    otherSpecies: pet.otherSpecies,
     breed: pet.breed,
     motherBreed: pet.motherBreed,
     fatherBreed: pet.fatherBreed,

@@ -47,6 +47,9 @@ class _PetFormScreenState extends State<PetFormScreen> {
   late final TextEditingController _name = TextEditingController(
     text: _vm.name,
   );
+  late final TextEditingController _otherSpecies = TextEditingController(
+    text: _vm.otherSpecies,
+  );
   late final TextEditingController _breed = TextEditingController(
     text: _vm.breed,
   );
@@ -67,6 +70,7 @@ class _PetFormScreenState extends State<PetFormScreen> {
   void dispose() {
     for (final TextEditingController c in [
       _name,
+      _otherSpecies,
       _breed,
       _weight,
       _mother,
@@ -349,6 +353,13 @@ class _PetFormScreenState extends State<PetFormScreen> {
     ];
   }
 
+  /// Keep the hidden text field empty when the species changes away from
+  /// "Other" (the ViewModel clears its own copy too).
+  void _onSpeciesSelected(Species value) {
+    if (value != Species.other) _otherSpecies.clear();
+    _vm.setSpecies(value);
+  }
+
   List<Widget> _species() => [
     const ExcludeSemantics(child: FieldLabel('Species')),
     const SizedBox(height: 4),
@@ -359,9 +370,21 @@ class _PetFormScreenState extends State<PetFormScreen> {
         options: Species.values,
         labelOf: (s) => s.label,
         selected: _vm.species,
-        onSelected: _vm.setSpecies,
+        onSelected: _onSpeciesSelected,
       ),
     ),
+    if (_vm.species == Species.other) ...[
+      const SizedBox(height: AppSpacing.s16),
+      AppTextField(
+        label: 'What kind of pet?',
+        controller: _otherSpecies,
+        hint: 'e.g. Guinea pig',
+        errorText: _vm.otherSpeciesError,
+        maxUtf16Units: PetLimits.otherSpecies,
+        textCapitalization: TextCapitalization.words,
+        onChanged: _vm.setOtherSpecies,
+      ),
+    ],
   ];
 
   Widget _breedAndBirthday() {

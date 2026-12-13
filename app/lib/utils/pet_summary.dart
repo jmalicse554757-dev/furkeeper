@@ -12,8 +12,9 @@ String weightText(double kg) {
   return '$number kg';
 }
 
-/// My pets: "Cat · Persian" (just "Cat" without a breed).
-String speciesBreedLine(Pet pet) => [pet.species.label, ?pet.breed].join(' · ');
+/// My pets: "Cat · Persian" (just "Cat" without a breed). For "Other" the
+/// typed-in kind shows in place of "Other".
+String speciesBreedLine(Pet pet) => [pet.speciesLabel, ?pet.breed].join(' · ');
 
 /// My pets: "2 yrs 2 mos · 3.5 kg"; null when both are unknown.
 String? ageWeightLine(Pet pet, DateTime now) {
@@ -28,7 +29,7 @@ String? ageWeightLine(Pet pet, DateTime now) {
 /// Pet details: "Aspin · Male · 2 yrs 2 mos". Without a breed the species
 /// is shown instead, so the line is never just "Male".
 String detailsLine(Pet pet, DateTime now) => [
-  pet.breed ?? pet.species.label,
+  pet.breed ?? pet.speciesLabel,
   ?pet.sex?.label,
   ?ageText(pet.birthday, now),
 ].join(' · ');
@@ -36,4 +37,4 @@ String detailsLine(Pet pet, DateTime now) => [
 /// What TalkBack reads for a My pets card.
 String petCardLabel(Pet pet) => pet.passedAway
     ? '${pet.name}, in loving memory'
-    : '${pet.name}, ${pet.species.label}, view details';
+    : '${pet.name}, ${pet.speciesLabel}, view details';

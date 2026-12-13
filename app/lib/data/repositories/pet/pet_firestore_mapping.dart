@@ -7,6 +7,7 @@ import 'package:furkeeper/data/models/species.dart';
 abstract final class PetFields {
   static const String name = 'name';
   static const String species = 'species';
+  static const String otherSpecies = 'otherSpecies';
   static const String breed = 'breed';
   static const String motherBreed = 'motherBreed';
   static const String fatherBreed = 'fatherBreed';
@@ -21,6 +22,7 @@ abstract final class PetFields {
 
   /// The optional keys a form can set or clear.
   static const List<String> optional = [
+    otherSpecies,
     breed,
     motherBreed,
     fatherBreed,
@@ -49,6 +51,10 @@ String? _text(String? value) {
 
 /// The draft's optional fields as stored values (missing = null).
 Map<String, Object?> _optionalValues(PetDraft draft) => {
+  // Only "Other" keeps a typed-in kind; any other species clears it.
+  PetFields.otherSpecies: draft.species == Species.other
+      ? _text(draft.otherSpecies)
+      : null,
   PetFields.breed: _text(draft.breed),
   PetFields.motherBreed: _text(draft.motherBreed),
   PetFields.fatherBreed: _text(draft.fatherBreed),
@@ -122,6 +128,7 @@ Pet? petFromMap(String id, Map<String, Object?> data) {
     id: id,
     name: name,
     species: species,
+    otherSpecies: text(PetFields.otherSpecies),
     breed: text(PetFields.breed),
     motherBreed: text(PetFields.motherBreed),
     fatherBreed: text(PetFields.fatherBreed),

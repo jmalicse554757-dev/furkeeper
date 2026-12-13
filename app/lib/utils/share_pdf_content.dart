@@ -201,7 +201,7 @@ SharePdfContent buildSharePdfContent({
   if (options.includes(SharePdfPart.petInfo)) {
     final String? age = ageText(pet.birthday, now);
     facts.addAll([
-      (label: 'Species', value: pet.species.label),
+      (label: 'Species', value: pet.speciesLabel),
       if ((pet.breed ?? '').isNotEmpty) (label: 'Breed', value: pet.breed!),
       if (pet.sex != null) (label: 'Sex', value: pet.sex!.label),
       if (pet.birthday != null)

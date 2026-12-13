@@ -168,6 +168,46 @@ void main() {
       );
     });
 
+    testWidgets('"Other" reveals the "What kind of pet?" field (required)', (
+      tester,
+    ) async {
+      final _App app = _App();
+      await app.open(tester);
+      expect(find.text('What kind of pet?'), findsNothing);
+
+      await tester.enterText(_field('Name'), 'Pip');
+      await _tap(tester, find.text('Other'));
+      expect(find.text('What kind of pet?'), findsOneWidget);
+      // Required: a name and Other but no kind keeps Save off.
+      expect(_saveButton(tester).onPressed, isNull);
+
+      await tester.enterText(_field('What kind of pet?'), 'Guinea pig');
+      await tester.pump();
+      expect(_saveButton(tester).onPressed, isNotNull);
+
+      await _tap(tester, find.text('Save pet'));
+      expect(app.repo.pets.single.species, Species.other);
+      expect(app.repo.pets.single.otherSpecies, 'Guinea pig');
+    });
+
+    testWidgets('switching off "Other" hides and clears the kind', (
+      tester,
+    ) async {
+      await _App().open(tester);
+      await _tap(tester, find.text('Other'));
+      await tester.enterText(_field('What kind of pet?'), 'Guinea pig');
+      await tester.pump();
+
+      await _tap(tester, find.text('Dog'));
+      expect(find.text('What kind of pet?'), findsNothing);
+
+      await _tap(tester, find.text('Other'));
+      expect(
+        tester.widget<TextField>(_field('What kind of pet?')).controller!.text,
+        '',
+      );
+    });
+
     testWidgets('"Not sure" hides the parents and shows the note', (
       tester,
     ) async {

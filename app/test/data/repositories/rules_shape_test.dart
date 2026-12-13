@@ -131,9 +131,12 @@ void main() {
   });
 
   group('pets (validPet)', () {
+    // "Other" so otherSpecies is part of the written shape (it is only
+    // saved for Other); this must line up with the Rules key list.
     const PetDraft full = PetDraft(
       name: 'Kaido',
-      species: Species.dog,
+      species: Species.other,
+      otherSpecies: 'Guinea pig',
       breed: 'Aspin',
       motherBreed: 'Shih Tzu',
       fatherBreed: 'Aspin',
@@ -201,6 +204,10 @@ void main() {
 
     test('text and weight limits match the Rules', () {
       expect(_rules, contains('d.name.size() <= ${PetLimits.name}'));
+      expect(
+        _rules,
+        contains("optText(d, 'otherSpecies', ${PetLimits.otherSpecies})"),
+      );
       expect(_rules, contains("optText(d, 'breed', ${PetLimits.breed})"));
       expect(_rules, contains("optText(d, 'motherBreed', ${PetLimits.breed})"));
       expect(_rules, contains("optText(d, 'fatherBreed', ${PetLimits.breed})"));

@@ -62,6 +62,39 @@ void main() {
       expect(kaido.copyWith(motherBreed: null).parentsUnknown, isTrue);
     });
 
+    test('speciesLabel: typed kind for Other, species label otherwise', () {
+      expect(kaido.speciesLabel, 'Dog');
+      const Pet pip = Pet(
+        id: 'p2',
+        name: 'Pip',
+        species: Species.other,
+        otherSpecies: 'Guinea pig',
+      );
+      expect(pip.speciesLabel, 'Guinea pig');
+    });
+
+    test('speciesLabel falls back to "Other" when the kind is empty', () {
+      const Pet old = Pet(id: 'p3', name: 'Q', species: Species.other);
+      expect(old.speciesLabel, 'Other');
+      const Pet blank = Pet(
+        id: 'p4',
+        name: 'Q',
+        species: Species.other,
+        otherSpecies: '',
+      );
+      expect(blank.speciesLabel, 'Other');
+    });
+
+    test('PetDraft.fromPet copies otherSpecies', () {
+      const Pet pip = Pet(
+        id: 'p2',
+        name: 'Pip',
+        species: Species.other,
+        otherSpecies: 'Guinea pig',
+      );
+      expect(PetDraft.fromPet(pip).otherSpecies, 'Guinea pig');
+    });
+
     test('toString never shows the name or health notes (15.7)', () {
       expect(kaido.toString(), isNot(contains('Kaido')));
       expect(kaido.toString(), isNot(contains('Chicken')));
