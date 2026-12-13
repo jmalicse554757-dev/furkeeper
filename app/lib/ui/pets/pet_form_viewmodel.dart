@@ -298,10 +298,7 @@ class PetFormViewModel extends ChangeNotifier {
     sex: _sex,
     birthday: _birthday,
     weightKg: PetValidators.parseWeight(_weight),
-    // Allergies are on Edit pet only; Add keeps none.
-    allergies: mode == PetFormMode.edit
-        ? PetValidators.optionalText(_allergies, PetLimits.allergies)
-        : null,
+    allergies: PetValidators.optionalText(_allergies, PetLimits.allergies),
   );
 
   PhotoChange get _photoChange {

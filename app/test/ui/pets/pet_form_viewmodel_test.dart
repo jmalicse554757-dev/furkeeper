@@ -165,7 +165,7 @@ void main() {
   });
 
   group('add', () {
-    test('the draft: trimmed, limits, empty → null, no allergies', () async {
+    test('the draft: trimmed, limits, empty → null, allergies saved', () async {
       final _Setup s = _Setup();
       s.vm
         ..setName('  ${_dog * 16} ')
@@ -174,7 +174,7 @@ void main() {
         ..setMotherBreed('b' * 60)
         ..setFatherBreed('Aspin ')
         ..setSex(Sex.female)
-        ..setAllergies('ignored on Add');
+        ..setAllergies('  Dust ');
       await s.vm.save.execute();
 
       expect(
@@ -185,6 +185,7 @@ void main() {
           motherBreed: 'b' * PetLimits.breed,
           fatherBreed: 'Aspin',
           sex: Sex.female,
+          allergies: 'Dust',
         ),
       );
       expect(s.vm.save.completed, isTrue);

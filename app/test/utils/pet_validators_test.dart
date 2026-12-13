@@ -41,14 +41,14 @@ void main() {
       );
     });
 
-    test('allergies: 200 units', () {
+    test('allergies: 500 units', () {
       expect(
-        PetValidators.optionalText('c' * 201, PetLimits.allergies),
-        'c' * 200,
+        PetValidators.optionalText('c' * 501, PetLimits.allergies),
+        'c' * 500,
       );
       expect(
-        PetValidators.optionalText(_dog * 100, PetLimits.allergies),
-        _dog * 100,
+        PetValidators.optionalText(_dog * 250, PetLimits.allergies),
+        _dog * 250,
       );
     });
 

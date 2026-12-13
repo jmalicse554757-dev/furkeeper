@@ -7,7 +7,7 @@ abstract final class PetLimits {
   static const int name = 30;
   static const int otherSpecies = 40;
   static const int breed = 50;
-  static const int allergies = 200;
+  static const int allergies = 500;
   static const double minWeightKg = 0.05;
   static const double maxWeightKg = 150;
 }

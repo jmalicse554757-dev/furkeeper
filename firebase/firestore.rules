@@ -266,7 +266,7 @@ service cloud.firestore {
           && optText(d, 'breed', 50)
           && optText(d, 'motherBreed', 50)
           && optText(d, 'fatherBreed', 50)
-          && optText(d, 'allergies', 200)
+          && optText(d, 'allergies', 500)
           && (!('sex' in d) || d.sex in ['male', 'female'])
           && (!('birthday' in d) || (d.birthday is timestamp && d.birthday <= request.time))
           && (!('weightKg' in d) || (d.weightKg is number && d.weightKg >= 0.05 && d.weightKg <= 150))

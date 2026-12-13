@@ -124,12 +124,12 @@ describe('pets: field limits (BR-08)', () => {
     });
   }
 
-  it('allergies: 200 units ok', async () => {
-    await assertSucceeds(addAs(petData({ allergies: 'c'.repeat(200) })));
+  it('allergies: 500 units ok', async () => {
+    await assertSucceeds(addAs(petData({ allergies: 'c'.repeat(500) })));
   });
 
-  it('allergies: 201 units or "" denied', async () => {
-    await assertFails(addAs(petData({ allergies: 'c'.repeat(201) })));
+  it('allergies: 501 units or "" denied', async () => {
+    await assertFails(addAs(petData({ allergies: 'c'.repeat(501) })));
     await assertFails(addAs(petData({ allergies: '' })));
   });
 

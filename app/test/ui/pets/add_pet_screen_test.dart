@@ -82,7 +82,8 @@ void main() {
       expect(find.text('Add your first pet'), findsOneWidget);
       expect(find.bySemanticsLabel('Back'), findsNothing);
       expect(find.text('Save pet'), findsOneWidget);
-      expect(find.text('Allergies and conditions'), findsNothing);
+      // Allergies & conditions is now on Add too (Dec 13 phone test).
+      expect(find.text('Allergies & conditions'), findsOneWidget);
     });
 
     testWidgets('normal: Back, "Add a pet", no bubble, no Skip', (

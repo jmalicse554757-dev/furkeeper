@@ -71,13 +71,16 @@ void main() {
     );
     expect(find.text(' (optional)'), findsNWidgets(2));
     expect(find.text(' (vets often ask)'), findsOneWidget);
-    expect(find.text('e.g. chicken, skin allergy'), findsOneWidget);
+    expect(
+      find.text('e.g. Allergic to chicken · heart murmur'),
+      findsOneWidget,
+    );
 
     expect(find.text('Edit pet'), findsOneWidget);
     expect(_text(tester, 'Name'), 'Kaido');
     expect(_text(tester, 'Breed'), 'Aspin');
     expect(_text(tester, 'Weight (kg)'), '12');
-    expect(_text(tester, 'Allergies and conditions'), 'Chicken');
+    expect(_text(tester, 'Allergies & conditions'), 'Chicken');
     expect(find.text('Save changes'), findsOneWidget);
     expect(find.bySemanticsLabel('Back'), findsOneWidget);
   });
