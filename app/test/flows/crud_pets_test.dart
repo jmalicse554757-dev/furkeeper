@@ -140,6 +140,49 @@ void main() {
     expect(find.text('Changes saved.'), findsOneWidget);
   });
 
+  testWidgets('U: Edit pet saves Allergies & conditions and closes the form', (
+    tester,
+  ) async {
+    final PetRepositoryFake pets = PetRepositoryFake(pets: [_bantay]);
+    final GoRouter router = await _app(tester, pets);
+    await _openPet(tester, router, _bantay.id);
+    router.pushNamed(
+      AppRouteNames.editPet,
+      pathParameters: {AppRouteParams.petId: _bantay.id},
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      _field('Allergies & conditions'),
+      'Allergic to chicken',
+    );
+    await _tap(tester, find.text('Save changes'));
+
+    expect(pets.pets.single.allergies, 'Allergic to chicken');
+    // The form closed and we are back on Pet details, which shows it.
+    expect(find.text('Save changes'), findsNothing);
+    expect(find.byType(PetDetailsScreen), findsOneWidget);
+    expect(find.text('Allergic to chicken'), findsWidgets);
+    expect(find.text('None'), findsNothing);
+  });
+
+  testWidgets('C: add a pet with Allergies & conditions saves them', (
+    tester,
+  ) async {
+    final PetRepositoryFake pets = PetRepositoryFake();
+    final GoRouter router = await _app(tester, pets);
+    router.pushNamed(AppRouteNames.addPet);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(_field('Name'), 'Milo');
+    await _tap(tester, find.text('Dog'));
+    await tester.enterText(_field('Allergies & conditions'), 'Dust mites');
+    await tester.pump();
+    await _tap(tester, find.text('Save pet'));
+
+    expect(pets.pets.single.allergies, 'Dust mites');
+  });
+
   // ---------- Move to memorial and back ----------
 
   testWidgets('U: Move to memorial (confirm) + gentle message, then back', (
