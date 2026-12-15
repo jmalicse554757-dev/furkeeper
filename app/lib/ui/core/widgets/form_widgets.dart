@@ -33,7 +33,7 @@ class ChoicePills<T> extends StatelessWidget {
       spacing: AppSpacing.s8,
       children: [
         for (final T option in options)
-          _Pill(
+          ChoicePill(
             label: labelOf(option),
             selected: option == selected,
             onTap: () => onSelected(option),
@@ -43,23 +43,33 @@ class ChoicePills<T> extends StatelessWidget {
   }
 }
 
-class _Pill extends StatelessWidget {
-  const _Pill({
+/// One pill in a [ChoicePills] row, also used on the vet map's filter row.
+/// Selected = Teal 700 fill + white text; else card-gray fill + ink text.
+/// A 38 px pill inside a 48 px tap area.
+class ChoicePill extends StatelessWidget {
+  const ChoicePill({
+    super.key,
     required this.label,
     required this.selected,
     required this.onTap,
+    this.mutuallyExclusive = true,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
+  /// One of a single-choice group (default; TalkBack reads "selected").
+  /// False = an independent on/off toggle (reads "on" / "off").
+  final bool mutuallyExclusive;
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
+      selected: mutuallyExclusive ? selected : null,
+      toggled: mutuallyExclusive ? null : selected,
+      inMutuallyExclusiveGroup: mutuallyExclusive,
       label: label,
       onTap: onTap,
       excludeSemantics: true,

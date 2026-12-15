@@ -14,9 +14,8 @@ import 'package:furkeeper/ui/clinics/empty_clinics_view.dart';
 import 'package:furkeeper/ui/clinics/vet_map_viewmodel.dart';
 import 'package:furkeeper/ui/clinics/widgets/clinic_map.dart';
 import 'package:furkeeper/ui/clinics/widgets/clinic_pin.dart';
-import 'package:furkeeper/ui/clinics/widgets/place_picker.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_tip.dart';
-import 'package:furkeeper/utils/ph_places.dart';
+import 'package:furkeeper/ui/core/widgets/form_widgets.dart';
 import 'package:furkeeper/utils/buddy_help.dart';
 import 'package:furkeeper/ui/core/widgets/buddy_help_button.dart';
 
@@ -236,11 +235,6 @@ class _VetMapScreenState extends State<VetMapScreen> {
     }
   }
 
-  Future<void> _pickPlace() async {
-    final PhPlace? place = await showPlacePicker(context);
-    if (place != null) await _vm.choosePlace(place);
-  }
-
   void _open(Clinic c, {double? km}) => context.pushNamed(
     AppRouteNames.clinicDetails,
     pathParameters: {AppRouteParams.clinicId: c.id},
@@ -270,6 +264,17 @@ class _VetMapScreenState extends State<VetMapScreen> {
                     hits: hits,
                     onOpen: (c) => _open(c),
                     padding: _mapPadding,
+                  ),
+                ),
+                // The map key: a small chip in the top-left corner, just
+                // under the strip (always on screen since Dec 15).
+                Positioned(
+                  left: AppSpacing.s16,
+                  right: AppSpacing.s16,
+                  top: _mapPadding.top,
+                  child: const Align(
+                    alignment: Alignment.centerLeft,
+                    child: MapLegend(),
                   ),
                 ),
                 // M5: a solid white strip so the search box and chips don't
@@ -311,31 +316,14 @@ class _VetMapScreenState extends State<VetMapScreen> {
                                   ],
                                 ),
                                 const SizedBox(height: 12),
+                                // One filter row (declutter, Dec 15): the
+                                // map key moved to a corner chip and the SOS
+                                // bar became a button on the map.
                                 _Chips(
-                                  selected: _vm.filter,
-                                  onSelected: _vm.setFilter,
-                                ),
-                                const SizedBox(height: 8),
-                                // At big text the map key and the tip move into the list
-                                // sheet so the map keeps a visible band.
-                                if (!_bigText(context)) ...[
-                                  const MapLegend(),
-                                  const SizedBox(height: 8),
-                                ],
-                                // Side by side; the SOS pill goes under the
-                                // area pill when big text needs the room.
-                                Wrap(
-                                  alignment: WrapAlignment.spaceBetween,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: [
-                                    _AreaPill(
-                                      label: _vm.centreLabel,
-                                      onTap: _pickPlace,
-                                    ),
-                                    _SosButton(onTap: _vm.applySos),
-                                  ],
+                                  filter: _vm.filter,
+                                  nearMe: _vm.nearMe,
+                                  onFilter: _vm.setFilter,
+                                  onNearYou: _vm.useMyLocation,
                                 ),
                                 if (!_bigText(context))
                                   const BuddyTip(
@@ -451,120 +439,49 @@ class _SearchBox extends StatelessWidget {
   }
 }
 
-/// All / Open 24/7 / Exotics / Pet shops: selected = ink pill.
+/// The one filter row (same pill look as the Care tab): All · Near you ·
+/// Open 24/7 · Exotics · Pet shops. "Near you" is a location toggle (GPS);
+/// the other four pick a single filter.
 class _Chips extends StatelessWidget {
-  const _Chips({required this.selected, required this.onSelected});
+  const _Chips({
+    required this.filter,
+    required this.nearMe,
+    required this.onFilter,
+    required this.onNearYou,
+  });
 
-  final ClinicFilter selected;
-  final ValueChanged<ClinicFilter> onSelected;
+  final ClinicFilter filter;
+  final bool nearMe;
+  final ValueChanged<ClinicFilter> onFilter;
+  final VoidCallback onNearYou;
 
   @override
   Widget build(BuildContext context) {
-    // Fade the right edge so it's clear the chips scroll sideways when they
-    // don't all fit (fix/small-screen-text). Paint-only: taps still land.
-    return ShaderMask(
-      shaderCallback: (Rect rect) => const LinearGradient(
-        begin: Alignment.centerLeft,
-        end: Alignment.centerRight,
-        colors: [Colors.black, Colors.black, Colors.transparent],
-        stops: [0.0, 0.92, 1.0],
-      ).createShader(rect),
-      blendMode: BlendMode.dstIn,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final ClinicFilter f in ClinicFilter.values) ...[
-              Semantics(
-                button: true,
-                selected: f == selected,
-                inMutuallyExclusiveGroup: true,
-                label: f.label,
-                onTap: () => onSelected(f),
-                excludeSemantics: true,
-                child: Material(
-                  color: f == selected ? AppColors.ink : AppColors.white,
-                  shape: const StadiumBorder(),
-                  elevation: f == selected ? 0 : 2,
-                  shadowColor: const Color(0x22111827),
-                  child: InkWell(
-                    customBorder: const StadiumBorder(),
-                    onTap: () => onSelected(f),
-                    child: Container(
-                      height: AppSpacing.minTouchTarget,
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      alignment: Alignment.center,
-                      child: Text(
-                        f.label,
-                        style: AppTextStyles.body.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: f == selected
-                              ? AppColors.white
-                              : AppColors.ink,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-            ],
-          ],
-        ),
-      ),
+    Widget filterChip(ClinicFilter f) => ChoicePill(
+      label: f.label,
+      selected: filter == f,
+      onTap: () => onFilter(f),
     );
-  }
-}
-
-class _AreaPill extends StatelessWidget {
-  const _AreaPill({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Area: $label. Change area',
-      onTap: onTap,
-      excludeSemantics: true,
-      child: Material(
-        color: AppColors.white,
-        shape: const StadiumBorder(),
-        elevation: 2,
-        shadowColor: const Color(0x22111827),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.place_outlined,
-                  size: 18,
-                  color: AppColors.teal,
-                ),
-                const SizedBox(width: 6),
-                // Long place names shrink instead of overflowing.
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.bodySmall.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                ),
-                const Icon(Icons.expand_more_rounded, size: 18),
-              ],
-            ),
+    // One line that scrolls sideways when the chips don't all fit.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          filterChip(ClinicFilter.all),
+          const SizedBox(width: AppSpacing.s8),
+          ChoicePill(
+            label: 'Near you',
+            selected: nearMe,
+            mutuallyExclusive: false,
+            onTap: onNearYou,
           ),
-        ),
+          const SizedBox(width: AppSpacing.s8),
+          filterChip(ClinicFilter.open247),
+          const SizedBox(width: AppSpacing.s8),
+          filterChip(ClinicFilter.exotics),
+          const SizedBox(width: AppSpacing.s8),
+          filterChip(ClinicFilter.petShops),
+        ],
       ),
     );
   }
@@ -712,11 +629,10 @@ class _ListSheet extends StatelessWidget {
                 hit: h,
                 onTap: () => onOpen(h.clinic, km: h.distanceKm),
               ),
-          // Big text: the map key and the tip live here, after the list
-          // (see the strip), so the first card shows at the start.
+          // Big text: the Buddy tip lives here, after the list (the map key
+          // is a corner chip), so the first card shows at the start.
           if (_VetMapScreenState._bigText(context)) ...[
             const SizedBox(height: AppSpacing.s16),
-            const MapLegend(),
             const BuddyTip(
               screen: BuddyTips.vetMap,
               padding: EdgeInsets.only(top: AppSpacing.s8),
@@ -822,48 +738,6 @@ class _TopStrip extends StatelessWidget {
               offset: Offset(0, 2),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// M4: the red "SOS · 24/7" pill: Open 24/7 on, verified first (BR-22).
-class _SosButton extends StatelessWidget {
-  const _SosButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: VetMapScreen.sosLabel,
-      onTap: onTap,
-      excludeSemantics: true,
-      child: Material(
-        color: AppColors.red,
-        shape: const StadiumBorder(),
-        elevation: 2,
-        shadowColor: const Color(0x22111827),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(
-              minHeight: AppSpacing.minTouchTarget,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            alignment: Alignment.center,
-            child: Text(
-              VetMapScreen.sosText,
-              maxLines: 1,
-              style: AppTextStyles.body.copyWith(
-                fontWeight: FontWeight.w800,
-                color: AppColors.white,
-              ),
-            ),
-          ),
         ),
       ),
     );

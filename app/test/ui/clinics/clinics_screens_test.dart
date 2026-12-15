@@ -86,18 +86,20 @@ void main() {
   });
 
   group('Vet map (9, page 11)', () {
-    testWidgets('search, chips, area, list with badges, OSM credit', (
+    testWidgets('search, chips, list with badges, OSM credit', (
       tester,
     ) async {
       await _vets(tester);
       expect(find.text(VetMapScreen.searchHint), findsOneWidget);
-      for (final String chip in ['All', 'Open 24/7', 'Exotics', 'Pet shops']) {
+      for (final String chip in [
+        'All',
+        'Near you',
+        'Open 24/7',
+        'Exotics',
+        'Pet shops',
+      ]) {
         expect(find.bySemanticsLabel(chip), findsWidgets);
       }
-      expect(
-        find.textContaining('Poblacion (downtown), Davao City'),
-        findsOneWidget,
-      );
       expect(find.text('Nearby vets'), findsOneWidget);
       expect(find.text('3 clinics'), findsOneWidget);
       expect(find.text('Sample Animal Hospital'), findsOneWidget);
@@ -130,20 +132,20 @@ void main() {
       expect(find.text('Sample Vet Clinic'), findsOneWidget);
     });
 
-    testWidgets('the area pill opens the place list (no geocoding)', (
-      tester,
-    ) async {
-      final ClinicRepositoryFake clinics = ClinicRepositoryFake();
-      await _vets(tester, clinics: clinics);
-      await tester.tap(find.bySemanticsLabel(RegExp('^Area: ')));
+    testWidgets('the Near you chip searches around the phone', (tester) async {
+      final ClinicRepositoryFake clinics = ClinicRepositoryFake(
+        clinics: [_verified],
+      );
+      // Far from the starting place: the search centre must move to it.
+      await _vets(
+        tester,
+        clinics: clinics,
+        location: FakeLocationService(position: (14.5995, 120.9842)),
+      );
+      await tester.tap(find.bySemanticsLabel('Near you'));
       await tester.pumpAndSettle();
-      expect(find.text('Choose your area'), findsOneWidget);
-      await tester.enterText(find.byType(TextField).last, 'talomo');
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Talomo'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Talomo, Davao City'), findsWidgets);
-      expect(clinics.lastCentre, (7.0450, 125.5750));
+      expect(clinics.lastCentre, (14.5995, 120.9842));
+      expect(find.textContaining('Near you'), findsWidgets);
     });
 
     testWidgets('a row opens Clinic details with the distance', (tester) async {
