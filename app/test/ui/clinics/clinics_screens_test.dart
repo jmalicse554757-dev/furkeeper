@@ -265,7 +265,10 @@ void main() {
     ) async {
       // _verified and _shop are ~150 m apart: one circle at zoom 14.
       await _vets(tester);
-      expect(find.bySemanticsLabel('2 places here. Zoom in'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('2 clinics, tap to zoom in'),
+        findsOneWidget,
+      );
       expect(find.byType(ClusterPin), findsOneWidget);
       expect(find.byType(ClinicPin), findsWidgets);
       expect(find.bySemanticsLabel('Sample Vet Clinic'), findsOneWidget);
@@ -286,6 +289,9 @@ void main() {
         find.bySemanticsLabel('Sample Pet Shop, pet shop'),
         findsOneWidget,
       );
+      // Teardrop markers: vet = white medical cross, pet shop = white paw.
+      expect(find.byIcon(Icons.local_hospital), findsWidgets);
+      expect(find.byIcon(Icons.pets_rounded), findsWidgets);
     });
 
     testWidgets('SOS from Home: Open 24/7 on (BR-22)', (tester) async {
