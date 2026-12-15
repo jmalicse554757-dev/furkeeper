@@ -108,18 +108,8 @@ void main() {
 
     await _tap(tester, find.text('Not now'));
 
-    expect(find.textContaining('Poblacion'), findsWidgets);
-  });
-
-  testWidgets('M6-A3 the area pill opens Choose your area and moves the map', (
-    tester,
-  ) async {
-    final GoRouter router = await _vets(tester, clinics: [_verified]);
-    router.go(AppPaths.vets);
-    await tester.pumpAndSettle();
-
-    await _tap(tester, find.textContaining('Poblacion').first);
-    expect(find.textContaining('Choose your area'), findsWidgets);
+    expect(find.byType(VetMapScreen), findsOneWidget);
+    expect(find.text(VetMapScreen.searchHint), findsOneWidget);
   });
 
   // ---------- B) Vet map (page 11) ----------

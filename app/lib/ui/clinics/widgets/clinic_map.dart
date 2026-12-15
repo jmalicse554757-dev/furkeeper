@@ -256,7 +256,7 @@ class _PinLayerState extends State<_PinLayer> {
                     child: ClinicPin(kind: g.hits.first.clinic.kind),
                   )
                 : _Tap(
-                    label: '${g.hits.length} places here. Zoom in',
+                    label: '${g.hits.length} clinics, tap to zoom in',
                     onTap: () => _zoomTo(g),
                     child: ClusterPin(count: g.hits.length),
                   ),

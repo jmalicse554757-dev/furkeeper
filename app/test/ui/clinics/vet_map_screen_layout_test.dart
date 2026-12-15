@@ -109,9 +109,9 @@ void main() {
         _expectInside(credit, screen, 'credit (screen)');
         _expectInside(credit, visible, 'credit (band)');
         expect(find.byType(MapCredit).hitTestable(), findsOneWidget);
-        // Big text: the map key moves from the strip into the list sheet
-        // (after the clinic list since Dec 9, so it may not be built yet).
-        if (scale < 1.5) expect(find.byType(MapLegend), findsOneWidget);
+        // The map key is a chip in the map's corner now (Dec 15): always on
+        // screen, never in the top strip.
+        expect(find.byType(MapLegend), findsOneWidget);
         final bool keyInStrip = find
             .descendant(
               of: find.byKey(VetMapScreen.stripKey),
@@ -119,7 +119,7 @@ void main() {
             )
             .evaluate()
             .isNotEmpty;
-        expect(keyInStrip, scale < 1.5);
+        expect(keyInStrip, isFalse);
 
         // The focused pin: fully in the band and clear of the credit.
         final Rect pin = tester.getRect(_mapPins);

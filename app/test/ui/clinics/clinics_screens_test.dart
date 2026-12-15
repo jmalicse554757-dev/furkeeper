@@ -86,18 +86,20 @@ void main() {
   });
 
   group('Vet map (9, page 11)', () {
-    testWidgets('search, chips, area, list with badges, OSM credit', (
+    testWidgets('search, chips, list with badges, OSM credit', (
       tester,
     ) async {
       await _vets(tester);
       expect(find.text(VetMapScreen.searchHint), findsOneWidget);
-      for (final String chip in ['All', 'Open 24/7', 'Exotics', 'Pet shops']) {
+      for (final String chip in [
+        'All',
+        'Near you',
+        'Open 24/7',
+        'Exotics',
+        'Pet shops',
+      ]) {
         expect(find.bySemanticsLabel(chip), findsWidgets);
       }
-      expect(
-        find.textContaining('Poblacion (downtown), Davao City'),
-        findsOneWidget,
-      );
       expect(find.text('Nearby vets'), findsOneWidget);
       expect(find.text('3 clinics'), findsOneWidget);
       expect(find.text('Sample Animal Hospital'), findsOneWidget);
@@ -130,20 +132,20 @@ void main() {
       expect(find.text('Sample Vet Clinic'), findsOneWidget);
     });
 
-    testWidgets('the area pill opens the place list (no geocoding)', (
-      tester,
-    ) async {
-      final ClinicRepositoryFake clinics = ClinicRepositoryFake();
-      await _vets(tester, clinics: clinics);
-      await tester.tap(find.bySemanticsLabel(RegExp('^Area: ')));
+    testWidgets('the Near you chip searches around the phone', (tester) async {
+      final ClinicRepositoryFake clinics = ClinicRepositoryFake(
+        clinics: [_verified],
+      );
+      // Far from the starting place: the search centre must move to it.
+      await _vets(
+        tester,
+        clinics: clinics,
+        location: FakeLocationService(position: (14.5995, 120.9842)),
+      );
+      await tester.tap(find.bySemanticsLabel('Near you'));
       await tester.pumpAndSettle();
-      expect(find.text('Choose your area'), findsOneWidget);
-      await tester.enterText(find.byType(TextField).last, 'talomo');
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Talomo'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Talomo, Davao City'), findsWidgets);
-      expect(clinics.lastCentre, (7.0450, 125.5750));
+      expect(clinics.lastCentre, (14.5995, 120.9842));
+      expect(find.textContaining('Near you'), findsWidgets);
     });
 
     testWidgets('a row opens Clinic details with the distance', (tester) async {
@@ -220,7 +222,7 @@ void main() {
       expect(c.dy, lessThan(tester.getTopLeft(find.byType(MapCredit)).dy));
     });
 
-    testWidgets('M4: the red SOS · 24/7 pill turns on Open 24/7 (BR-22)', (
+    testWidgets('M4: the round SOS button turns on Open 24/7 (BR-22)', (
       tester,
     ) async {
       await _vets(
@@ -230,17 +232,18 @@ void main() {
       expect(find.text('2 clinics'), findsOneWidget);
       final Finder sos = find.bySemanticsLabel(VetMapScreen.sosLabel);
       expect(sos, findsOneWidget);
-      expect(find.text(VetMapScreen.sosText), findsOneWidget);
+      // A round red button, at least 48 dp.
       expect(tester.getSize(sos).height, greaterThanOrEqualTo(48));
-      final Material pill = tester.widget<Material>(
+      final Material button = tester.widget<Material>(
         find
             .ancestor(
-              of: find.text(VetMapScreen.sosText),
+              of: find.byIcon(Icons.emergency_rounded),
               matching: find.byType(Material),
             )
             .first,
       );
-      expect(pill.color, AppColors.red);
+      expect(button.color, AppColors.red);
+      expect(button.shape, isA<CircleBorder>());
       // The "Open 24/7" chip stays.
       expect(find.bySemanticsLabel('Open 24/7'), findsOneWidget);
       await tester.tap(sos);
@@ -265,7 +268,10 @@ void main() {
     ) async {
       // _verified and _shop are ~150 m apart: one circle at zoom 14.
       await _vets(tester);
-      expect(find.bySemanticsLabel('2 places here. Zoom in'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('2 clinics, tap to zoom in'),
+        findsOneWidget,
+      );
       expect(find.byType(ClusterPin), findsOneWidget);
       expect(find.byType(ClinicPin), findsWidgets);
       expect(find.bySemanticsLabel('Sample Vet Clinic'), findsOneWidget);
@@ -286,6 +292,9 @@ void main() {
         find.bySemanticsLabel('Sample Pet Shop, pet shop'),
         findsOneWidget,
       );
+      // Teardrop markers: vet = white medical cross, pet shop = white paw.
+      expect(find.byIcon(Icons.local_hospital), findsWidgets);
+      expect(find.byIcon(Icons.pets_rounded), findsWidgets);
     });
 
     testWidgets('SOS from Home: Open 24/7 on (BR-22)', (tester) async {
