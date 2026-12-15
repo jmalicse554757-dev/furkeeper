@@ -362,6 +362,30 @@ describe('pets: update (BR-08)', () => {
     const db = await seeded();
     await assertFails(editPet(db, PET_1, { passedAway: deleteField() }));
   });
+
+  // Dec 15 demo bug: Edit pet saves these two and they must pass Rules.
+  it('allergies can be edited, up to 500 units, and cleared', async () => {
+    const db = await seeded();
+    await assertSucceeds(editPet(db, PET_1, { allergies: 'Allergic to chicken' }));
+    await assertSucceeds(editPet(db, PET_1, { allergies: 'c'.repeat(500) }));
+    await assertSucceeds(editPet(db, PET_1, { allergies: DOG.repeat(250) }));
+    await assertFails(editPet(db, PET_1, { allergies: 'c'.repeat(501) }));
+    await assertFails(editPet(db, PET_1, { allergies: '' }));
+    await assertSucceeds(editPet(db, PET_1, { allergies: deleteField() }));
+  });
+
+  it('otherSpecies can be edited with species "other", and cleared', async () => {
+    const db = await seeded();
+    await assertSucceeds(
+      editPet(db, PET_1, { species: 'other', otherSpecies: 'Guinea pig' }),
+    );
+    await assertSucceeds(editPet(db, PET_1, { otherSpecies: 'c'.repeat(40) }));
+    await assertFails(editPet(db, PET_1, { otherSpecies: 'c'.repeat(41) }));
+    await assertFails(editPet(db, PET_1, { otherSpecies: '' }));
+    await assertSucceeds(
+      editPet(db, PET_1, { species: 'dog', otherSpecies: deleteField() }),
+    );
+  });
 });
 
 describe('pets: passed away (BR-10)', () => {
