@@ -137,6 +137,38 @@ void main() {
     expect(find.byType(Opacity), findsNothing);
   });
 
+  // Dec 15 demo bug: the My pets card showed the face even with a photo.
+  testWidgets('My pets tile shows the saved photo; the face is the fallback', (
+    tester,
+  ) async {
+    final PetRepositoryFake repo = PetRepositoryFake()..withPhoto.add('d1');
+    await _pump(tester, const PetTile(pet: _dog), repo: repo);
+    await tester.pump();
+
+    final Image image = tester.widget<Image>(find.byType(Image));
+    expect(image.image, isA<FileImage>());
+    expect((image.image as FileImage).file.path, 'pets/d1.jpg');
+    expect(image.fit, BoxFit.cover);
+    expect(image.errorBuilder, isNotNull); // a broken file shows the face
+    expect(find.byType(SvgPicture), findsNothing);
+
+    // A pet with no photo on this phone: the species face instead.
+    await _pump(tester, const PetTile(pet: _cat));
+    await tester.pump();
+    expect(find.byType(Image), findsNothing);
+    expect(_asset(tester), AppAssets.faceCat);
+  });
+
+  testWidgets('Home avatar row shows the saved photo too', (tester) async {
+    final PetRepositoryFake repo = PetRepositoryFake()..withPhoto.add('d1');
+    await _pump(tester, const PetAvatar(pet: _dog, size: 56), repo: repo);
+    await tester.pump();
+    expect(
+      (tester.widget<Image>(find.byType(Image)).image as FileImage).file.path,
+      'pets/d1.jpg',
+    );
+  });
+
   testWidgets('avatars are decorative (not read by TalkBack)', (tester) async {
     final SemanticsHandle semantics = tester.ensureSemantics();
     await _pump(tester, const PetAvatar(pet: _dog, size: 96, ring: true));

@@ -104,6 +104,80 @@ void main() {
     expect(router.canPop(), isFalse);
   });
 
+  // Dec 15 demo bugs: Allergies and the "Other" kind must load into the
+  // form, save, close it, and still be there when Edit is reopened.
+  testWidgets('edit Allergies → saved, the form closes, reopen shows it', (
+    tester,
+  ) async {
+    final PetRepositoryFake repo = PetRepositoryFake(pets: [_kaido]);
+    final GoRouter router = await _open(tester, repo);
+    expect(_text(tester, 'Allergies & conditions'), 'Chicken');
+
+    await tester.enterText(
+      _field('Allergies & conditions'),
+      'Allergic to chicken · heart murmur',
+    );
+    await tester.pump();
+    await _tap(tester, find.text('Save changes'));
+
+    expect(repo.pets.single.allergies, 'Allergic to chicken · heart murmur');
+    // The form closed.
+    expect(find.text('Save changes'), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+
+    // Reopening Edit pet shows the saved value.
+    router.pushNamed(
+      AppRouteNames.editPet,
+      pathParameters: {AppRouteParams.petId: _kaido.id},
+    );
+    await tester.pumpAndSettle();
+    expect(
+      _text(tester, 'Allergies & conditions'),
+      'Allergic to chicken · heart murmur',
+    );
+  });
+
+  testWidgets('edit the "Other" kind → saved, the form closes, reopen shows it', (
+    tester,
+  ) async {
+    final Pet exotic = _kaido.copyWith(
+      species: Species.other,
+      otherSpecies: 'Guinea pig',
+    );
+    final PetRepositoryFake repo = PetRepositoryFake(pets: [exotic]);
+    final GoRouter router = await _open(tester, repo, petId: exotic.id);
+    expect(_text(tester, 'What kind of pet?'), 'Guinea pig');
+
+    await tester.enterText(_field('What kind of pet?'), 'Sugar glider');
+    await tester.pump();
+    await _tap(tester, find.text('Save changes'));
+
+    expect(repo.pets.single.otherSpecies, 'Sugar glider');
+    expect(find.text('Save changes'), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+
+    router.pushNamed(
+      AppRouteNames.editPet,
+      pathParameters: {AppRouteParams.petId: exotic.id},
+    );
+    await tester.pumpAndSettle();
+    expect(_text(tester, 'What kind of pet?'), 'Sugar glider');
+  });
+
+  testWidgets('Edit pet: the birthday picker opens in year mode, no future', (
+    tester,
+  ) async {
+    await _open(tester, PetRepositoryFake(pets: [_kaido]));
+
+    await _tap(tester, find.bySemanticsLabel('Birthday, not set'));
+
+    // The year grid, starting a couple of years back, and nothing ahead.
+    expect(find.byType(YearPicker), findsOneWidget);
+    final int thisYear = DateTime.now().year;
+    expect(find.widgetWithText(YearPicker, '${thisYear - 2}'), findsOneWidget);
+    expect(find.widgetWithText(YearPicker, '${thisYear + 1}'), findsNothing);
+  });
+
   testWidgets('a red "Remove photo" link under the photo (not in the sheet)', (
     tester,
   ) async {
