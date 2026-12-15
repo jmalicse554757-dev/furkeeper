@@ -270,9 +270,13 @@ class _VetMapScreenState extends State<VetMapScreen> {
                   left: AppSpacing.s16,
                   right: AppSpacing.s16,
                   top: _mapPadding.top,
-                  child: const Align(
-                    alignment: Alignment.centerLeft,
-                    child: MapLegend(),
+                  // Decoration only: a tap meant for a pin under it still
+                  // lands (TalkBack still reads the key).
+                  child: const IgnorePointer(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: MapLegend(),
+                    ),
                   ),
                 ),
                 // M5: a solid white strip so the search box and chips don't
@@ -727,7 +731,7 @@ class _ClinicRow extends StatelessWidget {
   }
 }
 
-/// M5: a solid white strip behind the search box, chips and area row, so
+/// M5: a solid white strip behind the search box and the filter chips, so
 /// the map doesn't show through. Never takes taps.
 class _TopStrip extends StatelessWidget {
   const _TopStrip();
