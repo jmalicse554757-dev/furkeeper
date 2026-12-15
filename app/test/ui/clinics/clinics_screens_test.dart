@@ -222,7 +222,7 @@ void main() {
       expect(c.dy, lessThan(tester.getTopLeft(find.byType(MapCredit)).dy));
     });
 
-    testWidgets('M4: the red SOS · 24/7 pill turns on Open 24/7 (BR-22)', (
+    testWidgets('M4: the round SOS button turns on Open 24/7 (BR-22)', (
       tester,
     ) async {
       await _vets(
@@ -232,17 +232,18 @@ void main() {
       expect(find.text('2 clinics'), findsOneWidget);
       final Finder sos = find.bySemanticsLabel(VetMapScreen.sosLabel);
       expect(sos, findsOneWidget);
-      expect(find.text(VetMapScreen.sosText), findsOneWidget);
+      // A round red button, at least 48 dp.
       expect(tester.getSize(sos).height, greaterThanOrEqualTo(48));
-      final Material pill = tester.widget<Material>(
+      final Material button = tester.widget<Material>(
         find
             .ancestor(
-              of: find.text(VetMapScreen.sosText),
+              of: find.byIcon(Icons.emergency_rounded),
               matching: find.byType(Material),
             )
             .first,
       );
-      expect(pill.color, AppColors.red);
+      expect(button.color, AppColors.red);
+      expect(button.shape, isA<CircleBorder>());
       // The "Open 24/7" chip stays.
       expect(find.bySemanticsLabel('Open 24/7'), findsOneWidget);
       await tester.tap(sos);

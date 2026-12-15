@@ -43,9 +43,6 @@ class VetMapScreen extends StatefulWidget {
   static const String searchHint = 'Search vets near you';
   static const String myLocationLabel = 'Use my location';
 
-  /// M4: the SOS pill on the map and what TalkBack reads.
-  static const String sosText = 'SOS · 24/7';
-
   /// Test handles for the layout checks (strip, list sheet).
   static const Key stripKey = Key('vet-map-strip');
   static const Key sheetKey = Key('vet-map-sheet');
@@ -58,7 +55,8 @@ class VetMapScreen extends StatefulWidget {
   /// A clinic card in the list sheet (tests).
   static Key rowKey(String clinicId) =>
       ValueKey<String>('clinic-row:$clinicId');
-  static const String sosLabel = 'Emergency: show 24/7 clinics';
+  /// M4: the round SOS button on the map and what TalkBack reads.
+  static const String sosLabel = 'SOS, find a 24/7 vet now';
 
   @override
   State<VetMapScreen> createState() => _VetMapScreenState();
@@ -346,6 +344,16 @@ class _VetMapScreenState extends State<VetMapScreen> {
                     final double sheetTop = _bodyHeight * sheet + _aboveSheet;
                     return Stack(
                       children: [
+                        // M4: a round red SOS button on the map, above the
+                        // my-location button: opens Open 24/7 (BR-22).
+                        Positioned(
+                          right: AppSpacing.s16,
+                          bottom:
+                              sheetTop +
+                              AppSpacing.minTouchTarget +
+                              AppSpacing.s8,
+                          child: _SosButton(onTap: _vm.applySos),
+                        ),
                         Positioned(
                           right: AppSpacing.s16,
                           bottom: sheetTop,
@@ -738,6 +746,41 @@ class _TopStrip extends StatelessWidget {
               offset: Offset(0, 2),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// M4: a small round red SOS button on the map (above my-location). Opens
+/// the map with Open 24/7 on, verified clinics first (BR-22).
+class _SosButton extends StatelessWidget {
+  const _SosButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: VetMapScreen.sosLabel,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: SizedBox(
+        width: AppSpacing.minTouchTarget,
+        height: AppSpacing.minTouchTarget,
+        child: Material(
+          color: AppColors.red,
+          shape: const CircleBorder(),
+          elevation: 3,
+          shadowColor: const Color(0x33000000),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: const Center(
+              child: Icon(Icons.emergency_rounded, color: AppColors.white),
+            ),
+          ),
         ),
       ),
     );
